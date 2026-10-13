@@ -79,4 +79,3 @@ class Attendance:
         query = "UPDATE attendance SET status = %s WHERE attendance_id = %s"
         db.execute_query(query, (status, attendance_id))
         return True
-#
