@@ -46,17 +46,51 @@ export const api = {
   },
 
   // Student endpoints
-  async registerStudent(formData: FormData) {
+  async registerStudent(formData: FormData): Promise<{
+    success: boolean;
+    message?: string;
+    student_id?: number;
+    photos_analyzed?: number;
+  }> {
     const response = await fetch(`${API_BASE_URL}/api/students/register`, {
       method: 'POST',
       body: formData,
     });
-    return response.json();
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.message || 'Failed to register student');
+    }
+
+    return data;
   },
 
   async getAllStudents(): Promise<{ success: boolean; students: Student[] }> {
     const response = await fetch(`${API_BASE_URL}/api/students/`);
-    return response.json();
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.message || 'Failed to load students');
+    }
+
+    return data;
+  },
+
+  async updateStudent(
+    updatedStudent: Pick<Student, 'student_id' | 'name' | 'email' | 'class'>
+  ): Promise<{ success: boolean; message?: string }> {
+    const res = await fetch(`${API_BASE_URL}/api/students/update/${updatedStudent.student_id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updatedStudent),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.detail || data.message || 'Failed to update student');
+    }
+
+    return data;
   },
 
   async getStudentsByClass(className: string): Promise<{ success: boolean; students: Student[] }> {

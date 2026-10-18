@@ -11,6 +11,9 @@ class Student:
             INSERT INTO students (student_name, class, email, face_embeddings)
             VALUES (%s, %s, %s, %s)
         """
+        exists = db.fetch_one("SELECT 1 FROM students WHERE email = %s", (email,),)
+        if exists:
+            raise ValueError("A student with this email already exists")
         # face_embeddings peut être une chaîne JSON ou un objet
         if isinstance(face_embeddings, str):
             embeddings_json = face_embeddings
@@ -18,6 +21,8 @@ class Student:
             embeddings_json = json.dumps(face_embeddings)
         
         student_id = db.execute_query(query, (name, class_name, email, embeddings_json))
+        if student_id is None:
+            raise RuntimeError("Student registration failed while saving to the database")
         return student_id
     
     @staticmethod

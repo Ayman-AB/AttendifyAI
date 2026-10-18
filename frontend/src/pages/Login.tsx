@@ -135,6 +135,7 @@ export default function Login() {
                   className="input-field pl-10 pr-10"
                   placeholder="Enter password"
                   required
+                  
                 />
                 <button
                   type="button"

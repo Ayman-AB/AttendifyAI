@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from typing import List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from models.student import Student
 from models.database import db
 from utils.face_recognition import face_engine
@@ -19,6 +19,11 @@ class StudentResponse(BaseModel):
     
     class Config:
         from_attributes = True
+
+class StudentUpdateRequest(BaseModel):
+    name: str | None = None
+    email: str | None = None
+    class_name: str | None = Field(default=None, alias="class")
 
 class StudentsListResponse(BaseModel):
     success: bool
@@ -64,7 +69,10 @@ async def register_student(
         
         # Sauvegarder dans la base de données
         embeddings_data = {'embeddings': all_embeddings}
-        student_id = Student.create(name, class_name, email, json.dumps(embeddings_data))
+        try:
+            student_id = Student.create(name, class_name, email, json.dumps(embeddings_data))
+        except ValueError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
         
         return {
             "success": True,
@@ -156,3 +164,27 @@ async def get_class_students(class_name: str):
         return {"success": True, "class": class_name, "students": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/update/{student_id}")
+async def update_student(student_id : int, body : StudentUpdateRequest):
+    """Update Student information """
+    try:
+        student = Student.get_by_id(student_id)
+        if not student:
+            raise HTTPException(status_code=404, detail="Étudiant non trouvé")
+        success = Student.update(
+            student_id,
+            name=body.name,
+            class_name=body.class_name,
+            email=body.email,
+        )
+        if success: 
+            return {"success": True}
+        else:
+            return {"success": False}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e
