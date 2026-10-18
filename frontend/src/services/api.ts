@@ -102,7 +102,13 @@ export const api = {
     const response = await fetch(`${API_BASE_URL}/api/students/${studentId}`, {
       method: 'DELETE',
     });
-    return response.json();
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.message || 'Failed to delete student');
+    }
+
+    return data;
   },
 
   // Attendance endpoints

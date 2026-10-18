@@ -17,6 +17,14 @@ import { api, Student } from '../services/api';
 import Notification from '../components/Notification';
 import FileUpload from '../components/FileUpload';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
   Badge,
   Button,
   Card,
@@ -63,9 +71,11 @@ export default function StudentsList() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
   const [currentEditingStudent, setCurrentEditingStudent] = useState<Student | null>(null);
+  const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
   const [formData, setFormData] = useState({ name: '', email: '', class: '' });
   const [photos, setPhotos] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingStudentId, setDeletingStudentId] = useState<number | null>(null);
   const [notification, setNotification] = useState<{
     type: 'success' | 'error' | 'info';
     message: string;
@@ -234,6 +244,38 @@ export default function StudentsList() {
       });
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteStudent = async (student: Student) => {
+    setDeletingStudentId(student.student_id);
+    setNotification(null);
+
+    try {
+      const response = await api.deleteStudent(student.student_id);
+      if (!response.success) {
+        throw new Error(response.message || 'Failed to delete student');
+      }
+
+      setNotification({
+        type: 'success',
+        message: response.message || 'Student deleted successfully.',
+      });
+
+      if (classFilter) {
+        await loadStudentsByClass(classFilter);
+      } else {
+        await loadStudents();
+      }
+      setStudentToDelete(null);
+    } catch (error) {
+      setNotification({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Failed to delete student',
+      });
+    } finally {
+      setDeletingStudentId(null);
+      setStudentToDelete(null);
     }
   };
 
@@ -428,11 +470,13 @@ export default function StudentsList() {
                           type="button"
                           variant="ghost"
                           size="sm"
+                          onClick={() => setStudentToDelete(student)}
+                          disabled={deletingStudentId === student.student_id}
                           aria-label={`Delete ${student.name}`}
                           className="h-8 rounded-md px-2.5 text-slate-500 hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                         >
                           <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                          Delete
+                          {deletingStudentId === student.student_id ? 'Deleting...' : 'Delete'}
                         </Button>
                       </div>
                     </TableCell>
@@ -681,6 +725,45 @@ export default function StudentsList() {
         </DialogContent>
       )}
     </Dialog>
+    <AlertDialog
+      open={studentToDelete !== null}
+      onOpenChange={(open) => {
+        if (!open && deletingStudentId === null) {
+          setStudentToDelete(null);
+        }
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete this student?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {studentToDelete
+              ? `This will permanently delete ${studentToDelete.name} and their associated records. This action cannot be undone.`
+              : 'This action cannot be undone.'}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel
+            variant="outline"
+            size="default"
+            disabled={deletingStudentId !== null}
+          >
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              if (studentToDelete) {
+                void handleDeleteStudent(studentToDelete);
+              }
+            }}
+            disabled={deletingStudentId !== null}
+            className="bg-red-600 text-white hover:bg-red-700"
+          >
+            {deletingStudentId !== null ? 'Deleting...' : 'Delete student'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     </>
   );
 }
