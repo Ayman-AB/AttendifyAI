@@ -14,6 +14,7 @@ import StudentsList from './pages/StudentsList';
 import Absences from './pages/Absences';
 import ProfessorsList from './pages/ProfessorsList';
 import ProfessorDashboard from './pages/ProfessorDashboard';
+import VerifyAttendance from './pages/VerifyAttendance';
 
 // Protected Route Components
 function AdminRoute({ children }: { children: React.ReactNode }) {
@@ -47,11 +48,15 @@ function AppRoutes() {
       {/* Admin Routes */}
       <Route path="/admin" element={<AdminRoute><Dashboard /></AdminRoute>} />
       <Route path="/admin/students" element={<AdminRoute><StudentsList /></AdminRoute>} />
+      <Route path="/admin/register" element={<AdminRoute><RegisterStudent /></AdminRoute>} />
       <Route path="/admin/absences" element={<AdminRoute><Absences /></AdminRoute>} />
+      <Route path="/admin/verify" element={<AdminRoute><VerifyAttendance /></AdminRoute>} />
+      <Route path="/verify" element={<AdminRoute><VerifyAttendance /></AdminRoute>} />
       <Route path="/admin/professors" element={<AdminRoute><ProfessorsList /></AdminRoute>} />
 
       {/* Professor Routes */}
       <Route path="/professor" element={<ProfessorRoute><ProfessorDashboard /></ProfessorRoute>} />
+      <Route path="/professor/verify" element={<ProfessorRoute><VerifyAttendance /></ProfessorRoute>} />
 
       {/* Default redirect */}
       <Route path="*" element={<Navigate to="/login" replace />} />

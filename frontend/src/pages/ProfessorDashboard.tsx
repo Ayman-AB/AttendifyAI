@@ -5,6 +5,8 @@ import { api, AttendanceResult } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import FileUpload from '../components/FileUpload';
 import AttendanceResults from '../components/AttendanceResults';
+import WebcamCapture from '../components/WebcamCapture';
+import CaptureModeSwitcher, { CaptureMode } from '../components/CaptureModeSwitcher';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -19,6 +21,7 @@ const itemVariants = {
 export default function ProfessorDashboard() {
   const { user } = useAuth();
   const [photo, setPhoto] = useState<File[]>([]);
+  const [captureMode, setCaptureMode] = useState<CaptureMode>('webcam');
   const [selectedClass, setSelectedClass] = useState('');
   const [courseName, setCourseName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -49,9 +52,8 @@ export default function ProfessorDashboard() {
 
     try {
       const formData = new FormData();
-      // Use the correct field names expected by the backend
-      formData.append('session_date', new Date().toISOString().split('T')[0]); // Today's date in YYYY-MM-DD format
-      formData.append('course_name', courseName); // Course name is required
+      formData.append('session_date', new Date().toISOString().split('T')[0]);
+      formData.append('course_name', courseName);
       formData.append('class', selectedClass);
       formData.append('group_photo', photo[0]);
 
@@ -108,15 +110,15 @@ export default function ProfessorDashboard() {
               <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Sessions Today</p>
-              <p className="text-lg font-semibold text-slate-900 dark:text-white">0</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Status</p>
+              <p className="text-lg font-semibold text-emerald-600 dark:text-emerald-400">Ready</p>
             </div>
           </div>
         </div>
         <div className="card p-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-violet-50 dark:bg-violet-900/20">
-              <Users className="w-5 h-5 text-violet-600 dark:text-violet-400" />
+            <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-900/20">
+              <Users className="w-5 h-5 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
               <p className="text-sm text-slate-500 dark:text-slate-400">Classes</p>
@@ -131,13 +133,13 @@ export default function ProfessorDashboard() {
         <motion.div variants={itemVariants} className="card p-6">
           <h2 className="text-lg font-medium text-slate-900 dark:text-white mb-4 flex items-center gap-2">
             <Camera className="w-5 h-5" />
-            Verify Attendance
+            Vérifier la Présence
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                Select Class *
+                Sélectionner la Classe *
               </label>
               <select
                 value={selectedClass}
@@ -145,7 +147,7 @@ export default function ProfessorDashboard() {
                 className="input-field"
                 required
               >
-                <option value="">Choose a class</option>
+                <option value="">Choisir une classe</option>
                 {classes.map((cls) => (
                   <option key={cls} value={cls}>{cls}</option>
                 ))}
@@ -153,29 +155,45 @@ export default function ProfessorDashboard() {
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                Course Name *
+                Nom du Cours *
               </label>
               <input
                 type="text"
                 value={courseName}
                 onChange={(e) => setCourseName(e.target.value)}
                 className="input-field"
-                placeholder="e.g., Mathematics"
+                placeholder="Ex : Python, Intelligence Artificielle..."
                 required
               />
             </div>
           </div>
 
           <div className="mb-6">
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Upload Group Photo *
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+              Photo de la Classe *
             </label>
-            <FileUpload
-              multiple={false}
-              maxFiles={1}
-              onChange={setPhoto}
-              label="Click or drag to upload the classroom photo"
+
+            <CaptureModeSwitcher
+              mode={captureMode}
+              onModeChange={(mode) => {
+                setCaptureMode(mode);
+                setPhoto([]);
+              }}
             />
+
+            {captureMode === 'webcam' ? (
+              <WebcamCapture
+                onCapture={(file) => setPhoto([file])}
+                onReset={() => setPhoto([])}
+              />
+            ) : (
+              <FileUpload
+                multiple={false}
+                maxFiles={1}
+                onChange={setPhoto}
+                label="Cliquez ou glissez pour uploader une photo de groupe"
+              />
+            )}
           </div>
 
           <button
@@ -186,12 +204,12 @@ export default function ProfessorDashboard() {
             {isLoading ? (
               <>
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Analyzing...
+                Analyse en cours...
               </>
             ) : (
               <>
                 <Upload className="w-5 h-5" />
-                Verify Attendance
+                Lancer la Vérification
               </>
             )}
           </button>
@@ -200,7 +218,7 @@ export default function ProfessorDashboard() {
         <motion.div variants={itemVariants}>
           <AttendanceResults results={result} />
           <button onClick={resetForm} className="btn-secondary mt-4 w-full">
-            New Verification
+            Nouvelle Vérification
           </button>
         </motion.div>
       )}
