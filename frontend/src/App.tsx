@@ -38,6 +38,9 @@ function AppRoutes() {
 
   return (
     <Routes>
+      {/* Route de Test Direct sans login */}
+      <Route path="/test-cam" element={<div className="p-6 bg-slate-50 dark:bg-slate-900 min-h-screen"><VerifyAttendance /></div>} />
+
       {/* Public Route */}
       <Route path="/login" element={
         role === 'admin' ? <Navigate to="/admin" replace /> :
