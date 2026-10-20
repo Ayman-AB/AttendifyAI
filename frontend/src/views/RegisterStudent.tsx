@@ -1,5 +1,7 @@
+'use client';
+
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   UserPlus, ArrowLeft, Camera, 
@@ -23,7 +25,7 @@ const itemVariants = {
 };
 
 export default function RegisterStudent() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -75,7 +77,7 @@ export default function RegisterStudent() {
           message: `Étudiant enregistré avec succès! (${response.photos_analyzed} photos analysées)`,
         });
         setTimeout(() => {
-          navigate('/students');
+          router.push('/admin/students');
         }, 2000);
       } else {
         setNotification({
@@ -130,7 +132,7 @@ export default function RegisterStudent() {
       {/* Header */}
       <motion.div variants={itemVariants} className="mb-6">
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => router.back()}
           className="flex items-center text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-white mb-4 transition-colors group text-sm"
         >
           <ArrowLeft className="w-4 h-4 mr-1.5 group-hover:-translate-x-0.5 transition-transform" />
@@ -262,7 +264,7 @@ export default function RegisterStudent() {
           
           <button
             type="button"
-            onClick={() => navigate('/')}
+            onClick={() => router.push('/admin')}
             className="btn-secondary"
           >
             Annuler

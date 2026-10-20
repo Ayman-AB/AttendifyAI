@@ -1,18 +1,27 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { LogIn, Mail, Lock, Eye, EyeOff, Shield, GraduationCap } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
-  const navigate = useNavigate();
-  const { login, loginAsAdmin } = useAuth();
+  const router = useRouter();
+  const { role, isLoading: isLoadingAuth, login, loginAsAdmin } = useAuth();
   const [loginType, setLoginType] = useState<'professor' | 'admin'>('professor');
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!isLoadingAuth) {
+      if (role === 'admin') router.replace('/admin');
+      if (role === 'professor') router.replace('/professor');
+    }
+  }, [role, isLoadingAuth, router]);
 
   const handleProfessorLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,7 +33,7 @@ export default function Login() {
       
       if (response.success && response.professor) {
         login(response.professor);
-        navigate('/professor');
+        router.push('/professor');
       } else {
         setError(response.message || 'Invalid credentials');
       }
@@ -40,7 +49,7 @@ export default function Login() {
     // Simple admin access (in production, add proper authentication)
     if (formData.password === 'admin123') {
       loginAsAdmin();
-      navigate('/admin');
+      router.push('/admin');
     } else {
       setError('Invalid admin password');
     }
