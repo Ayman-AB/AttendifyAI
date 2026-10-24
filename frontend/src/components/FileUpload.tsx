@@ -56,7 +56,7 @@ export default function FileUpload({
             accept={accept}
             onChange={handleFileChange}
             className="hidden"
-            disabled={!multiple && files.length >= 1}
+            disabled={multiple ? files.length >= maxFiles : files.length >= 1}
           />
           <Upload className="h-8 w-8 text-slate-400 mx-auto mb-2" />
           <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{label}</p>

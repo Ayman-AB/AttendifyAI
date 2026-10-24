@@ -72,10 +72,13 @@ export default function StudentsList() {
   const [showEditForm, setShowEditForm] = useState(false);
   const [currentEditingStudent, setCurrentEditingStudent] = useState<Student | null>(null);
   const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
+  const [studentToClearProfiles, setStudentToClearProfiles] = useState<Student | null>(null);
+  const [photoUploadResetKey, setPhotoUploadResetKey] = useState(0);
   const [formData, setFormData] = useState({ name: '', email: '', class: '' });
   const [photos, setPhotos] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingStudentId, setDeletingStudentId] = useState<number | null>(null);
+  const [clearingProfilesStudentId, setClearingProfilesStudentId] = useState<number | null>(null);
   const [notification, setNotification] = useState<{
     type: 'success' | 'error' | 'info';
     message: string;
@@ -192,7 +195,7 @@ export default function StudentsList() {
       if (response.success) {
         setNotification({
           type: 'success',
-          message: `Étudiant enregistré avec succès! (${response.photos_analyzed} photos analysées)`,
+          message: `Étudiant enregistré avec succès! (${response.photos_analyzed} photos analyzed; ${response.duplicates_skipped ?? 0} exact duplicates skipped)`,
         });
         setShowAddForm(false);
         setFormData({ name: '', email: '', class: '' });
@@ -225,17 +228,43 @@ export default function StudentsList() {
     setNotification(null);
 
     try {
-      const response = await api.updateStudent(currentEditingStudent);
+      let response: {
+        success: boolean;
+        message?: string;
+        photos_added?: number;
+        duplicates_skipped?: number;
+      };
+      if (photos.length > 0) {
+        const data = new FormData();
+        data.append('name', currentEditingStudent.name);
+        data.append('email', currentEditingStudent.email);
+        data.append('class', currentEditingStudent.class);
+        photos.forEach((photo) => data.append('photos', photo));
+        response = await api.updateStudentWithPhotos(
+          currentEditingStudent.student_id,
+          data
+        );
+      } else {
+        response = await api.updateStudent(currentEditingStudent);
+      }
+
       if (!response.success) {
         throw new Error(response.message || 'Failed to update student');
       }
 
+      const photoSummary =
+        response.photos_added !== undefined
+          ? ` ${response.photos_added} added; ${response.duplicates_skipped ?? 0} duplicate ${
+              response.duplicates_skipped === 1 ? 'face was' : 'faces were'
+            } skipped.`
+          : '';
       setNotification({
         type: 'success',
-        message: 'Student updated successfully.',
+        message: `Student updated successfully.${photoSummary}`,
       });
       setShowEditForm(false);
       setCurrentEditingStudent(null);
+      setPhotos([]);
       await loadStudents();
     } catch (error) {
       setNotification({
@@ -279,7 +308,39 @@ export default function StudentsList() {
     }
   };
 
+  const handleClearFaceProfiles = async (student: Student) => {
+    setClearingProfilesStudentId(student.student_id);
+    setNotification(null);
+
+    try {
+      const response = await api.clearStudentFaceProfiles(student.student_id);
+      setNotification({
+        type: 'success',
+        message: `${response.photos_cleared} face profile${response.photos_cleared === 1 ? '' : 's'} cleared for ${student.name}.`,
+      });
+      setStudentToClearProfiles(null);
+      setCurrentEditingStudent((currentStudent) =>
+        currentStudent?.student_id === student.student_id
+          ? { ...currentStudent, photos_count: 0 }
+          : currentStudent
+      );
+      setPhotos([]);
+      setPhotoUploadResetKey((key) => key + 1);
+      await loadStudents();
+    } catch (error) {
+      setNotification({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Failed to clear student face profiles',
+      });
+    } finally {
+      setClearingProfilesStudentId(null);
+    }
+  };
+
   const uniqueClasses = Array.from(new Set(allStudents.map((s) => s.class).filter(Boolean)));
+  const remainingPhotoSlots = currentEditingStudent
+    ? Math.max(0, 5 - (currentEditingStudent.photos_count ?? 0))
+    : 5;
 
   const inputClass =
     'h-10 rounded-lg border-slate-200 bg-white pl-9 shadow-none focus-visible:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-900';
@@ -457,6 +518,7 @@ export default function StudentsList() {
                           variant="ghost"
                           size="sm"
                           onClick={() => {
+                            setPhotos([]);
                             setCurrentEditingStudent(student);
                             setShowEditForm(true);
                           }}
@@ -601,6 +663,7 @@ export default function StudentsList() {
         setShowEditForm(open);
         if (!open) {
           setCurrentEditingStudent(null);
+          setPhotos([]);
         }
       }}
     >
@@ -616,7 +679,7 @@ export default function StudentsList() {
                 Edit a student
               </DialogTitle>
               <DialogDescription className="mt-1">
-                Enter new  student details .
+                Update student details and add up to five unique face profiles.
               </DialogDescription>
             </div>
           </div>
@@ -679,15 +742,47 @@ export default function StudentsList() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              Photos *
-            </label>
+            <div className="mb-2">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Face photos
+              </label>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                {currentEditingStudent.photos_count ?? 0} of 5 saved; {remainingPhotoSlots} more can be added.
+                Up to 5 photos can be selected per update. Exact duplicate image files are skipped; similar-looking photos are allowed. Uploaded images are not stored.
+              </p>
+            </div>
             <FileUpload
+              key={`${currentEditingStudent.student_id}-${photoUploadResetKey}`}
               multiple={true}
               maxFiles={5}
               onChange={setPhotos}
-              label="Click or drag and drop 1–5 face photos"
+              label="Select up to 5 face photos; exact duplicate files are skipped"
             />
+          </div>
+
+          <div className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50/60 p-4 dark:border-red-900 dark:bg-red-950/20 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-medium text-slate-900 dark:text-white">
+                Remove all face profiles
+              </p>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                Clears this student's saved face embeddings and duplicate-image hashes. The student record stays.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={
+                isSubmitting ||
+                clearingProfilesStudentId !== null ||
+                (currentEditingStudent.photos_count ?? 0) === 0
+              }
+              onClick={() => setStudentToClearProfiles(currentEditingStudent)}
+              className="shrink-0 rounded-lg border-red-300 text-red-700 hover:bg-red-100 hover:text-red-800 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950"
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              Clear all profiles
+            </Button>
           </div>
 
           <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:justify-end">
@@ -696,7 +791,7 @@ export default function StudentsList() {
               variant="outline"
               onClick={() => {
                 setShowEditForm(false);
-                setFormData({ name: '', email: '', class: '' });
+                setCurrentEditingStudent(null);
                 setPhotos([]);
               }}
               className="h-10 rounded-lg px-4"
@@ -725,6 +820,45 @@ export default function StudentsList() {
         </DialogContent>
       )}
     </Dialog>
+    <AlertDialog
+      open={studentToClearProfiles !== null}
+      onOpenChange={(open) => {
+        if (!open && clearingProfilesStudentId === null) {
+          setStudentToClearProfiles(null);
+        }
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Clear all face profiles?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {studentToClearProfiles
+              ? `This removes all saved face profiles for ${studentToClearProfiles.name}. The student record will remain, but face recognition will not work until new photos are added.`
+              : 'This removes all saved face profiles for this student.'}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel
+            variant="outline"
+            size="default"
+            disabled={clearingProfilesStudentId !== null}
+          >
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              if (studentToClearProfiles) {
+                void handleClearFaceProfiles(studentToClearProfiles);
+              }
+            }}
+            disabled={clearingProfilesStudentId !== null}
+            className="bg-red-600 text-white hover:bg-red-700"
+          >
+            {clearingProfilesStudentId !== null ? 'Clearing...' : 'Clear profiles'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     <AlertDialog
       open={studentToDelete !== null}
       onOpenChange={(open) => {

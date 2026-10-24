@@ -49,18 +49,22 @@ class Student:
         updates = []
         params = []
         
-        if name:
+        if name is not None:
             updates.append("student_name = %s")
             params.append(name)
-        if class_name:
+        if class_name is not None:
             updates.append("class = %s")
             params.append(class_name)
-        if email:
+        if email is not None:
             updates.append("email = %s")
             params.append(email)
         if face_embeddings is not None:
             updates.append("face_embeddings = %s")
-            embeddings_json = json.dumps(face_embeddings.tolist())
+            embeddings_json = json.dumps(
+                face_embeddings.tolist()
+                if hasattr(face_embeddings, "tolist")
+                else face_embeddings
+            )
             params.append(embeddings_json)
         
         if not updates:
@@ -69,6 +73,14 @@ class Student:
         params.append(student_id)
         query = f"UPDATE students SET {', '.join(updates)} WHERE student_id = %s"
         db.execute_query(query, params)
+        return True
+
+    @staticmethod
+    def clear_face_profiles(student_id):
+        """Remove the stored face embeddings and image hashes for a student."""
+        query = "UPDATE students SET face_embeddings = %s WHERE student_id = %s"
+        empty_face_data = json.dumps({"embeddings": [], "image_hashes": []})
+        db.execute_query(query, (empty_face_data, student_id))
         return True
     
     @staticmethod

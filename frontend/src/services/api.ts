@@ -6,6 +6,7 @@ export interface Student {
   email: string;
   class: string;
   created_at: string;
+  photos_count?: number;
 }
 
 export interface Professor {
@@ -51,6 +52,7 @@ export const api = {
     message?: string;
     student_id?: number;
     photos_analyzed?: number;
+    duplicates_skipped?: number;
   }> {
     const response = await fetch(`${API_BASE_URL}/api/students/register`, {
       method: 'POST',
@@ -88,6 +90,45 @@ export const api = {
 
     if (!res.ok) {
       throw new Error(data.detail || data.message || 'Failed to update student');
+    }
+
+    return data;
+  },
+
+  async updateStudentWithPhotos(
+    studentId: number,
+    formData: FormData
+  ): Promise<{
+    success: boolean;
+    photos_added: number;
+    duplicates_skipped: number;
+  }> {
+    const response = await fetch(
+      `${API_BASE_URL}/api/students/update/${studentId}/photos`,
+      {
+        method: 'PUT',
+        body: formData,
+      }
+    );
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.message || 'Failed to update student photos');
+    }
+
+    return data;
+  },
+
+  async clearStudentFaceProfiles(
+    studentId: number
+  ): Promise<{ success: boolean; photos_cleared: number; message: string }> {
+    const response = await fetch(`${API_BASE_URL}/api/students/${studentId}/photos`, {
+      method: 'DELETE',
+    });
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.message || 'Failed to clear student face profiles');
     }
 
     return data;
