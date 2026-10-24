@@ -561,7 +561,7 @@ export default function StudentsList() {
                 Add a student
               </DialogTitle>
               <DialogDescription className="mt-1">
-                Enter student details and upload one to five face photos.
+                Enter student details and upload one to five face photos. Assign the student to a class later from the Classes tab.
               </DialogDescription>
             </div>
           </div>
@@ -597,18 +597,6 @@ export default function StudentsList() {
               />
             </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Class
-              </label>
-              <Input
-                type="text"
-                value={formData.class}
-                onChange={(e) => setFormData({ ...formData, class: e.target.value })}
-                className={cn(inputClass, 'pl-3')}
-                placeholder="Ex: Terminale S"
-              />
-            </div>
           </div>
 
           <div>

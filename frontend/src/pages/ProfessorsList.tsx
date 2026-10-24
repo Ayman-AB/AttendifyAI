@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Users, Plus, Trash2, X, Check, Search, 
-  Mail, Building, BookOpen, ToggleLeft, ToggleRight 
+  Mail, Building, BookOpen, ToggleLeft, ToggleRight, Pencil
 } from 'lucide-react';
 import { api, Professor } from '../services/api';
 
@@ -20,6 +20,15 @@ export default function ProfessorsList() {
   const [professors, setProfessors] = useState<Professor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingProfessor, setEditingProfessor] = useState<Professor | null>(null);
+  const [editFormData, setEditFormData] = useState({
+    name: '',
+    email: '',
+    department: '',
+    subject: '',
+  });
+  const [editError, setEditError] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [error, setError] = useState('');
   
@@ -27,7 +36,6 @@ export default function ProfessorsList() {
     name: '',
     email: '',
     password: '',
-    department: '',
     subject: '',
   });
 
@@ -57,7 +65,6 @@ export default function ProfessorsList() {
         name: formData.name,
         email: formData.email,
         password: formData.password,
-        department: formData.department || undefined,
         subject: formData.subject || undefined,
       });
 
@@ -97,8 +104,46 @@ export default function ProfessorsList() {
     }
   };
 
+  const openEditModal = (professor: Professor) => {
+    setEditingProfessor(professor);
+    setEditFormData({
+      name: professor.professor_name,
+      email: professor.email,
+      department: professor.department || '',
+      subject: professor.subject || '',
+    });
+    setEditError('');
+  };
+
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingProfessor) return;
+
+    setIsSavingEdit(true);
+    setEditError('');
+
+    try {
+      const response = await api.updateProfessor(editingProfessor.professor_id, {
+        name: editFormData.name.trim(),
+        email: editFormData.email.trim(),
+        department: editFormData.department.trim(),
+        subject: editFormData.subject.trim(),
+      });
+      if (!response.success) {
+        throw new Error(response.message || 'Failed to update professor');
+      }
+
+      await loadProfessors();
+      setEditingProfessor(null);
+    } catch (error) {
+      setEditError(error instanceof Error ? error.message : 'Failed to update professor');
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
   const resetForm = () => {
-    setFormData({ name: '', email: '', password: '', department: '', subject: '' });
+    setFormData({ name: '', email: '', password: '', subject: '' });
     setError('');
   };
 
@@ -203,7 +248,15 @@ export default function ProfessorsList() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
+                        onClick={() => openEditModal(professor)}
+                        aria-label={`Edit ${professor.professor_name}`}
+                        className="p-1.5 text-slate-400 hover:text-brand-600 transition-colors"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
                         onClick={() => handleDelete(professor.professor_id)}
+                        aria-label={`Delete ${professor.professor_name}`}
                         className="p-1.5 text-slate-400 hover:text-red-500 transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -245,6 +298,9 @@ export default function ProfessorsList() {
                   <X className="w-5 h-5" />
                 </button>
               </div>
+              <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
+                You can assign this professor to a filière and class later from the Classes tab.
+              </p>
 
               {error && (
                 <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-600 dark:text-red-400 text-sm">
@@ -301,22 +357,6 @@ export default function ProfessorsList() {
 
                 <div>
                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                    Department
-                  </label>
-                  <div className="relative">
-                    <Building className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                    <input
-                      type="text"
-                      value={formData.department}
-                      onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                      className="input-field pl-10"
-                      placeholder="e.g., Computer Science"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                     Subject
                   </label>
                   <div className="relative">
@@ -342,6 +382,138 @@ export default function ProfessorsList() {
                   <button type="submit" className="btn-primary flex-1 flex items-center justify-center gap-2">
                     <Check className="w-5 h-5" />
                     Add Professor
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {editingProfessor && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+            onClick={() => {
+              if (!isSavingEdit) setEditingProfessor(null);
+            }}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="card p-6 w-full max-w-md"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+                  Edit Professor
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setEditingProfessor(null)}
+                  disabled={isSavingEdit}
+                  aria-label="Close edit professor form"
+                  className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {editError && (
+                <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-600 dark:text-red-400 text-sm">
+                  {editError}
+                </div>
+              )}
+
+              <form onSubmit={handleEditSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={editFormData.name}
+                    onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                    className="input-field"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                    Email *
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                    <input
+                      type="email"
+                      value={editFormData.email}
+                      onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                      className="input-field pl-10"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                    Department
+                  </label>
+                  <div className="relative">
+                    <Building className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                    <input
+                      type="text"
+                      value={editFormData.department}
+                      onChange={(e) => setEditFormData({ ...editFormData, department: e.target.value })}
+                      className="input-field pl-10"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                    Subject
+                  </label>
+                  <div className="relative">
+                    <BookOpen className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                    <input
+                      type="text"
+                      value={editFormData.subject}
+                      onChange={(e) => setEditFormData({ ...editFormData, subject: e.target.value })}
+                      className="input-field pl-10"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingProfessor(null)}
+                    disabled={isSavingEdit}
+                    className="btn-secondary flex-1"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingEdit}
+                    className="btn-primary flex-1 flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {isSavingEdit ? (
+                      <>
+                        <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Check className="w-5 h-5" />
+                        Save Changes
+                      </>
+                    )}
                   </button>
                 </div>
               </form>

@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Users, CalendarCheck, LayoutDashboard, GraduationCap, Menu, X, Sun, Moon, LogOut } from 'lucide-react';
+import { Users, CalendarCheck, LayoutDashboard, GraduationCap, BookOpen, Menu, X, Sun, Moon, LogOut } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -29,6 +29,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { path: '/admin/students', icon: Users, label: 'Students' },
     { path: '/admin/absences', icon: CalendarCheck, label: 'Absences' },
     { path: '/admin/professors', icon: GraduationCap, label: 'Professors' },
+    { path: '/admin/classes', icon: BookOpen, label: 'Classes' },
   ];
 
   return (

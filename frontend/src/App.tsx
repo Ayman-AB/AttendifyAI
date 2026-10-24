@@ -13,6 +13,7 @@ import RegisterStudent from './pages/RegisterStudent';
 import StudentsList from './pages/StudentsList';
 import Absences from './pages/Absences';
 import ProfessorsList from './pages/ProfessorsList';
+import Classes from './pages/Classes';
 import ProfessorDashboard from './pages/ProfessorDashboard';
 
 // Protected Route Components
@@ -49,6 +50,7 @@ function AppRoutes() {
       <Route path="/admin/students" element={<AdminRoute><StudentsList /></AdminRoute>} />
       <Route path="/admin/absences" element={<AdminRoute><Absences /></AdminRoute>} />
       <Route path="/admin/professors" element={<AdminRoute><ProfessorsList /></AdminRoute>} />
+      <Route path="/admin/classes" element={<AdminRoute><Classes /></AdminRoute>} />
 
       {/* Professor Routes */}
       <Route path="/professor" element={<ProfessorRoute><ProfessorDashboard /></ProfessorRoute>} />

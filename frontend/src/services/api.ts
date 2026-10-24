@@ -19,6 +19,33 @@ export interface Professor {
   created_at: string;
 }
 
+export interface ClassRecord {
+  id: number;
+  name: string;
+  code: string;
+  filiere_code: string;
+  filiere_name: string;
+  year: string;
+  term: string;
+  student_ids: number[];
+  professor_ids: number[];
+}
+
+export interface FiliereOption {
+  code: string;
+  name: string;
+  note: string | null;
+  years: Array<{ value: string; label: string }>;
+}
+
+export interface DashboardStats {
+  total_students: number;
+  total_professors: number;
+  total_classes: number;
+  sessions_this_month: number;
+  attendance_rate: number;
+}
+
 export interface AttendanceResult {
   success: boolean;
   message: string;
@@ -44,6 +71,17 @@ export const api = {
   async checkHealth() {
     const response = await fetch(`${API_BASE_URL}/api/health`);
     return response.json();
+  },
+
+  async getDashboardStats(): Promise<{ success: boolean; stats: DashboardStats }> {
+    const response = await fetch(`${API_BASE_URL}/api/dashboard/stats`);
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.message || 'Failed to load dashboard statistics');
+    }
+
+    return data;
   },
 
   // Student endpoints
@@ -200,7 +238,72 @@ export const api = {
 
   async getAllProfessors(): Promise<{ success: boolean; professors: Professor[] }> {
     const response = await fetch(`${API_BASE_URL}/api/professors/`);
-    return response.json();
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.message || 'Failed to load professors');
+    }
+
+    return data;
+  },
+
+  async getClasses(): Promise<{ success: boolean; classes: ClassRecord[] }> {
+    const response = await fetch(`${API_BASE_URL}/api/classes/`);
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.message || 'Failed to load classes');
+    }
+
+    return data;
+  },
+
+  async getClassOptions(): Promise<{ success: boolean; filieres: FiliereOption[] }> {
+    const response = await fetch(`${API_BASE_URL}/api/classes/options`);
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.message || 'Failed to load class options');
+    }
+
+    return data;
+  },
+
+  async createClass(data: {
+    filiere_code: string;
+    year: string;
+    term: string;
+  }): Promise<{ success: boolean; class: ClassRecord }> {
+    const response = await fetch(`${API_BASE_URL}/api/classes/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.detail || result.message || 'Failed to create class');
+    }
+
+    return result;
+  },
+
+  async updateClassAssignments(
+    classId: number,
+    data: { student_ids: number[]; professor_ids: number[] }
+  ): Promise<{ success: boolean; class: ClassRecord }> {
+    const response = await fetch(`${API_BASE_URL}/api/classes/${classId}/assignments`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.detail || result.message || 'Failed to update class assignments');
+    }
+
+    return result;
   },
 
   async getProfessor(professorId: number): Promise<{ success: boolean; professor: Professor }> {
@@ -220,7 +323,13 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
-    return response.json();
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.detail || result.message || 'Failed to update professor');
+    }
+
+    return result;
   },
 
   async deleteProfessor(professorId: number): Promise<{ success: boolean; message: string }> {

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Users, CheckCircle, UserPlus, Calendar, ArrowRight, TrendingUp, Activity } from 'lucide-react';
+import { Users, GraduationCap, BookOpen, Calendar, ArrowRight, TrendingUp } from 'lucide-react';
 import { api } from '../services/api';
 
 const containerVariants = {
@@ -18,76 +18,103 @@ const itemVariants = {
 };
 
 export default function Dashboard() {
-  const [stats, setStats] = useState({
-    totalStudents: 0,
-    isLoading: true,
-  });
+  const [stats, setStats] = useState<{
+    total_students: number;
+    total_professors: number;
+    total_classes: number;
+    sessions_this_month: number;
+    attendance_rate: number;
+  } | null>(null);
+  const [statsError, setStatsError] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [apiIsOnline, setApiIsOnline] = useState<boolean | null>(null);
 
   useEffect(() => {
-    loadStats();
+    void loadDashboard();
   }, []);
 
-  const loadStats = async () => {
-    try {
-      const response = await api.getAllStudents();
-      if (response.success) {
-        setStats({
-          totalStudents: response.students.length,
-          isLoading: false,
-        });
-      }
-    } catch (error) {
-      console.error('Erreur lors du chargement des statistiques:', error);
-      setStats((prev) => ({ ...prev, isLoading: false }));
+  const loadDashboard = async () => {
+    const [statsResult, healthResult] = await Promise.allSettled([
+      api.getDashboardStats(),
+      api.checkHealth(),
+    ]);
+
+    if (statsResult.status === 'fulfilled' && statsResult.value.success) {
+      setStats(statsResult.value.stats);
+      setStatsError('');
+    } else {
+      setStatsError(
+        statsResult.status === 'rejected'
+          ? statsResult.reason instanceof Error
+            ? statsResult.reason.message
+            : 'Failed to load dashboard statistics'
+          : 'Failed to load dashboard statistics'
+      );
     }
+
+    setApiIsOnline(
+      healthResult.status === 'fulfilled' && healthResult.value.status === 'ok'
+    );
+    setIsLoading(false);
   };
 
   const cards = [
     {
-      title: 'Total Etudiants',
-      value: stats.totalStudents,
+      title: 'Students',
+      value: stats?.total_students ?? 0,
       icon: Users,
-      description: 'Etudiants enregistres',
+      description: 'Registered students',
+      link: '/admin/students',
     },
     {
-      title: 'Sessions',
-      value: 12,
+      title: 'Professors',
+      value: stats?.total_professors ?? 0,
+      icon: GraduationCap,
+      description: 'Professor accounts',
+      link: '/admin/professors',
+    },
+    {
+      title: 'Classes',
+      value: stats?.total_classes ?? 0,
+      icon: BookOpen,
+      description: 'Created class groups',
+      link: '/admin/classes',
+    },
+    {
+      title: 'Sessions this month',
+      value: stats?.sessions_this_month ?? 0,
       icon: Calendar,
-      description: 'Ce mois-ci',
+      description: 'Attendance sessions',
+      link: '/admin/absences',
     },
     {
-      title: 'Taux de Presence',
-      value: 94,
+      title: 'Attendance rate',
+      value: stats?.attendance_rate ?? 0,
       suffix: '%',
       icon: TrendingUp,
-      description: 'Moyenne generale',
-    },
-    {
-      title: 'Detections',
-      value: 1247,
-      icon: Activity,
-      description: 'Visages analyses',
+      description: 'Across all recorded attendance',
+      link: '/admin/absences',
     },
   ];
 
   const actions = [
     {
-      title: 'Enregistrer',
-      description: 'Ajouter un nouvel etudiant avec reconnaissance faciale',
-      icon: UserPlus,
-      link: '/register',
+      title: 'Manage classes',
+      description: 'Create a class and assign students or professors',
+      icon: BookOpen,
+      link: '/admin/classes',
     },
     {
-      title: 'Verifier Presence',
-      description: 'Scanner une photo de groupe pour verification automatique',
-      icon: CheckCircle,
-      link: '/verify',
+      title: 'Review attendance',
+      description: 'View attendance sessions and student absences',
+      icon: Calendar,
+      link: '/admin/absences',
     },
     {
-      title: 'Voir Etudiants',
-      description: 'Consulter et gerer tous les etudiants enregistres',
+      title: 'Manage students',
+      description: 'Register, edit, and manage student profiles',
       icon: Users,
-      link: '/students',
+      link: '/admin/students',
     },
   ];
 
@@ -110,13 +137,18 @@ export default function Dashboard() {
 
       {/* Stats Cards */}
       <motion.div variants={itemVariants}>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {statsError && (
+          <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+            Could not load live dashboard statistics: {statsError}
+          </div>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
           {cards.map((card, index) => {
             const Icon = card.icon;
             return (
-              <motion.div
+              <Link
+                to={card.link}
                 key={index}
-                variants={itemVariants}
                 className="card card-hover p-5"
               >
                 <div className="flex items-center justify-between">
@@ -126,19 +158,20 @@ export default function Dashboard() {
                 </div>
                 <div className="mt-4">
                   <p className="text-2xl font-semibold text-slate-900 dark:text-white">
-                    {stats.isLoading ? (
+                    {isLoading ? (
                       <span className="inline-block w-12 h-7 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
                     ) : (
                       <>
-                        {card.value}{card.suffix}
+                        {card.value}{'suffix' in card ? card.suffix : ''}
                       </>
                     )}
                   </p>
                   <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
                     {card.title}
                   </p>
+                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{card.description}</p>
                 </div>
-              </motion.div>
+              </Link>
             );
           })}
         </div>
@@ -172,7 +205,7 @@ export default function Dashboard() {
                   </p>
                   
                   <div className="flex items-center text-brand-600 dark:text-brand-400 text-sm font-medium mt-4 group-hover:text-brand-700 dark:group-hover:text-brand-300">
-                    <span>Commencer</span>
+                    <span>Open</span>
                     <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
                   </div>
                 </Link>
@@ -182,24 +215,34 @@ export default function Dashboard() {
         </div>
       </motion.div>
 
-      {/* System Status */}
       <motion.div variants={itemVariants} className="card p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="status-dot status-online" />
+            <span className={`status-dot ${apiIsOnline ? 'status-online' : ''}`} />
             <div>
               <p className="text-sm font-medium text-slate-900 dark:text-white">
-                Systeme operationnel
+                {apiIsOnline === null
+                  ? 'Checking API status'
+                  : apiIsOnline
+                    ? 'API is online'
+                    : 'API is unavailable'}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Tous les services fonctionnent normalement
+                {apiIsOnline === null
+                  ? 'Checking backend connection'
+                  : apiIsOnline
+                    ? 'Connected to the backend health endpoint'
+                    : 'Could not connect to the backend health endpoint'}
               </p>
             </div>
           </div>
           <div className="hidden md:flex items-center gap-6 text-xs text-slate-500 dark:text-slate-400">
-            <span>API: <span className="text-emerald-600 dark:text-emerald-400">En ligne</span></span>
-            <span>IA: <span className="text-emerald-600 dark:text-emerald-400">Active</span></span>
-            <span>Base de donnees: <span className="text-emerald-600 dark:text-emerald-400">Connectee</span></span>
+            <span>
+              API:{' '}
+              <span className={apiIsOnline ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
+                {apiIsOnline === null ? 'Checking' : apiIsOnline ? 'Online' : 'Offline'}
+              </span>
+            </span>
           </div>
         </div>
       </motion.div>

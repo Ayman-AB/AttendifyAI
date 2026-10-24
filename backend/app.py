@@ -6,9 +6,12 @@ import uvicorn
 
 from config import get_settings
 from models.database import db
+from models.class_group import ClassGroup
 from routes.students import router as students_router
 from routes.attendance import router as attendance_router
 from routes.professors import router as professors_router
+from routes.classes import router as classes_router
+from routes.dashboard import router as dashboard_router
 
 settings = get_settings()
 
@@ -18,6 +21,7 @@ async def lifespan(app: FastAPI):
     # Startup
     print("🚀 Démarrage de l'application...")
     db.connect()
+    ClassGroup.ensure_schema()
     yield
     # Shutdown
     print("🛑 Arrêt de l'application...")
@@ -44,6 +48,8 @@ app.add_middleware(
 app.include_router(students_router)
 app.include_router(attendance_router)
 app.include_router(professors_router)
+app.include_router(classes_router)
+app.include_router(dashboard_router)
 
 # Root endpoint
 @app.get("/")
@@ -57,6 +63,8 @@ async def root():
             "students": "/api/students",
             "attendance": "/api/attendance",
             "professors": "/api/professors",
+            "classes": "/api/classes",
+            "dashboard": "/api/dashboard/stats",
             "docs": "/docs",
             "redoc": "/redoc"
         }
