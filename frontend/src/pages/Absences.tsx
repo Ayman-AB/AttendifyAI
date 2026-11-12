@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Filter, Calendar, Users, UserCheck, UserX, CalendarCheck, X } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Search, Filter, Calendar, Users, UserCheck, UserX, CalendarCheck, FileDown } from 'lucide-react';
 import { api, Student } from '../services/api';
 import Notification from '../components/Notification';
+import { Badge, Button, Card, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -81,6 +84,107 @@ export default function Absences() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+
+  const generatePDF = (detail: SessionDetail) => {
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 14;
+    const generatedAt = new Date().toLocaleString('fr-FR');
+    const sessionDate = new Date(detail.session.session_date).toLocaleDateString('fr-FR');
+
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, pageWidth, 34, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(18);
+    doc.text('Attendance report', margin, 17);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.text(`Session #${detail.session.session_id}`, margin, 26);
+
+    doc.setTextColor(51, 65, 85);
+    doc.setFontSize(9);
+    doc.text(`Class: ${detail.session.class}`, margin, 44);
+    const courseLines = doc.splitTextToSize(
+      `Course: ${detail.session.course_name}`,
+      pageWidth - margin * 2
+    );
+    doc.text(courseLines, margin, 51);
+
+    const detailsY = 51 + courseLines.length * 5 + 2;
+    doc.text(`Date: ${sessionDate}`, margin, detailsY);
+
+    const summaryY = detailsY + 7;
+    const summaryGap = 4;
+    const summaryWidth = (pageWidth - margin * 2 - summaryGap * 2) / 3;
+    const summaryCards = [
+      { label: 'Total students', value: detail.total, fill: [241, 245, 249], text: [51, 65, 85] },
+      { label: 'Present', value: detail.present_count, fill: [236, 253, 245], text: [4, 120, 87] },
+      { label: 'Absent', value: detail.absent_count, fill: [254, 242, 242], text: [185, 28, 28] },
+    ];
+
+    summaryCards.forEach((card, index) => {
+      const x = margin + index * (summaryWidth + summaryGap);
+      doc.setFillColor(card.fill[0], card.fill[1], card.fill[2]);
+      doc.roundedRect(x, summaryY, summaryWidth, 18, 2, 2, 'F');
+      doc.setTextColor(card.text[0], card.text[1], card.text[2]);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.text(card.label, x + 3, summaryY + 6);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.text(String(card.value), x + summaryWidth - 3, summaryY + 14, { align: 'right' });
+    });
+
+    const students = [...detail.present_students, ...detail.absent_students].sort(
+      (a, b) => a.student_name.localeCompare(b.student_name)
+    );
+
+    autoTable(doc, {
+      startY: summaryY + 25,
+      margin: { left: margin, right: margin, top: 14, bottom: 18 },
+      head: [['#', 'Student ID', 'Student name', 'Email', 'Status']],
+      body: students.map((student, index) => [
+        String(index + 1),
+        String(student.student_id),
+        student.student_name,
+        student.email,
+        student.status === 'present' ? 'Present' : 'Absent',
+      ]),
+      theme: 'striped',
+      styles: {
+        font: 'helvetica',
+        fontSize: 8,
+        cellPadding: 3,
+        textColor: [51, 65, 85],
+        lineColor: [226, 232, 240],
+      },
+      headStyles: {
+        fillColor: [30, 41, 59],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+      },
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      columnStyles: {
+        0: { cellWidth: 10, halign: 'center' },
+        1: { cellWidth: 22 },
+        4: { cellWidth: 24, halign: 'center' },
+      },
+      didDrawPage: (data) => {
+        doc.setDrawColor(226, 232, 240);
+        doc.line(margin, pageHeight - 14, pageWidth - margin, pageHeight - 14);
+        doc.setTextColor(100, 116, 139);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.text(`Generated ${generatedAt}`, margin, pageHeight - 8);
+        doc.text(`Page ${data.pageNumber}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
+      },
+    });
+
+    doc.save(`attendance-session-${detail.session.session_id}.pdf`);
   };
 
   const loadSessionDetail = async (sessionId: number) => {
@@ -249,128 +353,118 @@ export default function Absences() {
         )}
       </motion.div>
 
-      {/* Modal */}
-      <AnimatePresence>
-        {showModal && sessionDetail && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setShowModal(false)}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden"
-            >
-              {/* Modal Header */}
-              <div className="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-700">
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-                    {sessionDetail.session.course_name}
-                  </h2>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                    {sessionDetail.session.class} • {new Date(sessionDetail.session.session_date).toLocaleDateString('fr-FR')}
-                  </p>
+      <Dialog open={showModal} onOpenChange={setShowModal}>
+        {sessionDetail && (
+          <DialogContent className="max-h-[85vh] gap-0 overflow-hidden p-0 sm:max-w-2xl">
+            <DialogHeader className="border-b px-6 py-5 pr-14">
+              <div className="flex items-start gap-3">
+                <div className="rounded-lg bg-primary/10 p-2 text-primary">
+                  <CalendarCheck className="size-5" />
                 </div>
-                <button
-                  onClick={() => setShowModal(false)}
-                  className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:text-slate-300 dark:hover:bg-slate-700 transition"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <div className="min-w-0">
+                  <DialogTitle className="text-lg">
+                    {sessionDetail.session.course_name}
+                  </DialogTitle>
+                  <DialogDescription className="mt-1">
+                    {sessionDetail.session.class} · {new Date(sessionDetail.session.session_date).toLocaleDateString('fr-FR')}
+                  </DialogDescription>
+                </div>
               </div>
+            </DialogHeader>
 
-              {/* Modal Body */}
-              <div className="p-6 overflow-y-auto max-h-[calc(80vh-180px)]">
-                {/* Stats */}
-                <div className="grid grid-cols-3 gap-3 mb-6">
-                  <div className="text-center p-3 bg-slate-50 dark:bg-slate-700/50 rounded-lg">
-                    <Users className="w-5 h-5 text-slate-500 dark:text-slate-400 mx-auto mb-1" />
-                    <p className="text-2xl font-bold text-slate-900 dark:text-white">
-                      {sessionDetail.total}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Total</p>
+            <div className="min-h-0 space-y-6 overflow-y-auto px-6 py-5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <Card size="sm" className="flex-row items-center justify-between gap-3 px-4 py-3 shadow-none">
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground">Total</p>
+                    <p className="mt-1 text-2xl font-semibold leading-none">{sessionDetail.total}</p>
                   </div>
-                  <div className="text-center p-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg">
-                    <UserCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 mx-auto mb-1" />
-                    <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                  <div className="rounded-full bg-muted p-2 text-muted-foreground">
+                    <Users className="size-4" />
+                  </div>
+                </Card>
+                <Card size="sm" className="flex-row items-center justify-between gap-3 border-emerald-200 bg-emerald-50/60 px-4 py-3 shadow-none dark:border-emerald-900 dark:bg-emerald-950/30">
+                  <div>
+                    <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Présents</p>
+                    <p className="mt-1 text-2xl font-semibold leading-none text-emerald-700 dark:text-emerald-300">
                       {sessionDetail.present_count}
                     </p>
-                    <p className="text-xs text-emerald-700 dark:text-emerald-400">Présents</p>
                   </div>
-                  <div className="text-center p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
-                    <UserX className="w-5 h-5 text-red-600 dark:text-red-400 mx-auto mb-1" />
-                    <p className="text-2xl font-bold text-red-600 dark:text-red-400">
+                  <div className="rounded-full bg-emerald-100 p-2 text-emerald-600 dark:bg-emerald-900/50 dark:text-emerald-400">
+                    <UserCheck className="size-4" />
+                  </div>
+                </Card>
+                <Card size="sm" className="flex-row items-center justify-between gap-3 border-red-200 bg-red-50/60 px-4 py-3 shadow-none dark:border-red-900 dark:bg-red-950/30">
+                  <div>
+                    <p className="text-xs font-medium text-red-700 dark:text-red-300">Absents</p>
+                    <p className="mt-1 text-2xl font-semibold leading-none text-red-700 dark:text-red-300">
                       {sessionDetail.absent_count}
                     </p>
-                    <p className="text-xs text-red-700 dark:text-red-400">Absents</p>
                   </div>
-                </div>
-
-                {/* Absent Students List */}
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                    <UserX className="w-4 h-4 text-red-600 dark:text-red-400" />
-                    Étudiants Absents ({filteredAbsentStudents.length})
-                  </h3>
-                  
-                  {filteredAbsentStudents.length === 0 ? (
-                    <div className="text-center py-8">
-                      <UserCheck className="w-12 h-12 text-emerald-400 mx-auto mb-2" />
-                      <p className="text-sm text-slate-500 dark:text-slate-400">
-                        Tous les étudiants sont présents!
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {filteredAbsentStudents.map((student, index) => (
-                        <motion.div
-                          key={student.student_id}
-                          initial={{ opacity: 0, x: -10 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: index * 0.05 }}
-                          className="flex items-center justify-between p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-100 dark:border-red-800"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
-                              <span className="text-sm font-semibold text-red-600 dark:text-red-400">
-                                {student.student_name.charAt(0).toUpperCase()}
-                              </span>
-                            </div>
-                            <div>
-                              <p className="font-medium text-slate-900 dark:text-white">
-                                {student.student_name}
-                              </p>
-                              <p className="text-sm text-slate-500 dark:text-slate-400">
-                                {student.email}
-                              </p>
-                            </div>
-                          </div>
-                          <span className="badge-error">Absent</span>
-                        </motion.div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                  <div className="rounded-full bg-red-100 p-2 text-red-600 dark:bg-red-900/50 dark:text-red-400">
+                    <UserX className="size-4" />
+                  </div>
+                </Card>
               </div>
 
-              {/* Modal Footer */}
-              <div className="p-6 border-t border-slate-200 dark:border-slate-700">
-                <button
-                  onClick={() => setShowModal(false)}
-                  className="btn-secondary w-full"
-                >
-                  Fermer
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
+              <section className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-medium">Étudiants absents</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Liste des absences enregistrées pour cette séance.
+                    </p>
+                  </div>
+                  <Badge variant="destructive">{filteredAbsentStudents.length}</Badge>
+                </div>
+
+                {filteredAbsentStudents.length === 0 ? (
+                  <div className="rounded-lg border border-dashed p-8 text-center">
+                    <UserCheck className="mx-auto mb-2 size-8 text-emerald-500" />
+                    <p className="font-medium">Aucune absence</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Tous les étudiants sont présents.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-hidden rounded-lg border">
+                    <Table>
+                      <TableHeader className="bg-muted/50">
+                        <TableRow>
+                          <TableHead>Étudiant</TableHead>
+                          <TableHead>E-mail</TableHead>
+                          <TableHead className="text-right">Statut</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {filteredAbsentStudents.map((student) => (
+                          <TableRow key={student.student_id}>
+                            <TableCell className="font-medium">{student.student_name}</TableCell>
+                            <TableCell className="text-muted-foreground">{student.email}</TableCell>
+                            <TableCell className="text-right">
+                              <Badge variant="destructive">Absent</Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </section>
+            </div>
+
+            <DialogFooter className="mx-0 mb-0 rounded-none border-t px-6 py-4">
+              <Button variant="outline" onClick={() => setShowModal(false)}>
+                Fermer
+              </Button>
+              <Button onClick={() => generatePDF(sessionDetail)}>
+                <FileDown data-icon="inline-start" />
+                Exporter PDF
+              </Button>
+            </DialogFooter>
+          </DialogContent>
         )}
-      </AnimatePresence>
+      </Dialog>
     </motion.div>
   );
 }
