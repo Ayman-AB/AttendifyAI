@@ -1,5 +1,3 @@
-'use client';
-
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { Professor } from '../services/api';
 
@@ -9,7 +7,6 @@ interface AuthContextType {
   user: Professor | null;
   role: UserRole;
   isAuthenticated: boolean;
-  isLoading: boolean;
   login: (professor: Professor) => void;
   loginAsAdmin: () => void;
   logout: () => void;
@@ -20,22 +17,15 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Professor | null>(null);
   const [role, setRole] = useState<UserRole>(null);
-  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     // Check for stored session
-    try {
-      const storedUser = localStorage.getItem('attendify_user');
-      const storedRole = localStorage.getItem('attendify_role') as UserRole;
-
-      if (storedUser && storedRole) {
-        setUser(JSON.parse(storedUser));
-        setRole(storedRole);
-      }
-    } catch (e) {
-      console.error('Failed to parse auth info from storage', e);
-    } finally {
-      setIsLoading(false);
+    const storedUser = localStorage.getItem('attendify_user');
+    const storedRole = localStorage.getItem('attendify_role') as UserRole;
+    
+    if (storedUser && storedRole) {
+      setUser(JSON.parse(storedUser));
+      setRole(storedRole);
     }
   }, []);
 
@@ -65,7 +55,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       role,
       isAuthenticated: role !== null,
-      isLoading,
       login,
       loginAsAdmin,
       logout,

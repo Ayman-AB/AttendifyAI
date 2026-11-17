@@ -1,12 +1,10 @@
-'use client';
-
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   CheckCircle, ArrowLeft, Scan, Calendar, BookOpen, 
   GraduationCap, Loader2, Camera
 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from 'react-router-dom';
 import { api, AttendanceResult } from '../services/api';
 import FileUpload from '../components/FileUpload';
 import Notification from '../components/Notification';
@@ -26,7 +24,7 @@ const itemVariants = {
 };
 
 export default function VerifyAttendance() {
-  const router = useRouter();
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     session_date: new Date().toISOString().split('T')[0],
     course_name: '',
@@ -109,7 +107,7 @@ export default function VerifyAttendance() {
       {/* Header */}
       <motion.div variants={itemVariants} className="mb-6">
         <button
-          onClick={() => router.back()}
+          onClick={() => navigate(-1)}
           className="flex items-center text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-white mb-4 transition-colors group text-sm"
         >
           <ArrowLeft className="w-4 h-4 mr-1.5 group-hover:-translate-x-0.5 transition-transform" />

@@ -1,14 +1,11 @@
-'use client';
-
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Users, UserPlus, CheckCircle, Home, Menu, X, Sun, Moon } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
+  const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -41,7 +38,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
-            <Link href="/" className="flex items-center group">
+            <Link to="/" className="flex items-center group">
               <div className="w-9 h-9 rounded-lg bg-brand-600 flex items-center justify-center">
                 <span className="text-white font-bold text-lg">A</span>
               </div>
@@ -56,11 +53,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div className="hidden md:flex items-center space-x-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const isActive = pathname === item.path;
+                const isActive = location.pathname === item.path;
                 return (
                   <Link
                     key={item.path}
-                    href={item.path}
+                    to={item.path}
                     className={`nav-link ${isActive ? 'nav-link-active' : ''}`}
                   >
                     <Icon className="h-4 w-4 mr-2" />
@@ -113,11 +110,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <div className="px-4 py-3 space-y-1">
                 {navItems.map((item) => {
                   const Icon = item.icon;
-                  const isActive = pathname === item.path;
+                  const isActive = location.pathname === item.path;
                   return (
                     <Link
                       key={item.path}
-                      href={item.path}
+                      to={item.path}
                       onClick={() => setIsMenuOpen(false)}
                       className={`nav-link w-full ${isActive ? 'nav-link-active' : ''}`}
                     >
@@ -137,7 +134,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <AnimatePresence mode="wait">
             <motion.div
-              key={pathname}
+              key={location.pathname}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}

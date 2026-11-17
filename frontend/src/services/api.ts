@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BACKEND_URL || 'http://localhost:5000';
+const API_BASE_URL = import.meta.env.VITE_API_BACKEND_URL || 'http://localhost:5000';
 
 export interface Student {
   student_id: number;
@@ -77,12 +77,12 @@ export const api = {
       method: 'POST',
       body: formData,
     });
-
+    
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.detail || 'Failed to verify attendance');
     }
-
+    
     const data = await response.json();
     console.log('API Response:', data);
     return data;

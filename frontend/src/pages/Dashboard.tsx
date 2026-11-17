@@ -1,7 +1,5 @@
-'use client';
-
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Users, CheckCircle, UserPlus, Calendar, ArrowRight, TrendingUp, Activity } from 'lucide-react';
 import { api } from '../services/api';
@@ -158,7 +156,7 @@ export default function Dashboard() {
             return (
               <motion.div key={index} variants={itemVariants}>
                 <Link
-                  href={action.link}
+                  to={action.link}
                   className="block card card-hover p-5 group"
                 >
                   <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 w-fit">
