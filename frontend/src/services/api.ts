@@ -18,24 +18,25 @@ export interface Professor {
   created_at: string;
 }
 
+export interface AttendanceStudent {
+  attendance_id?: number;
+  student_id: number;
+  name: string;
+  status: string;
+  confidence?: number;
+  email?: string;
+}
+
 export interface AttendanceResult {
   success: boolean;
   message: string;
   session_id: number;
+  saved_to_db?: boolean;
   total_students: number;
   present: number;
   absent: number;
-  present_students: Array<{
-    student_id: number;
-    name: string;
-    status: string;
-    confidence: number;
-  }>;
-  absent_students: Array<{
-    student_id: number;
-    name: string;
-    status: string;
-  }>;
+  present_students: AttendanceStudent[];
+  absent_students: AttendanceStudent[];
 }
 
 export const api = {
@@ -80,12 +81,19 @@ export const api = {
     
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.detail || 'Failed to verify attendance');
+      throw new Error(error.detail || 'Échec de la vérification de présence');
     }
     
-    const data = await response.json();
-    console.log('API Response:', data);
-    return data;
+    return response.json();
+  },
+
+  async updateAttendanceStatus(attendanceId: number, status: 'present' | 'absent'): Promise<{ success: boolean; message: string }> {
+    const response = await fetch(`${API_BASE_URL}/api/attendance/${attendanceId}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    return response.json();
   },
 
   // Professor endpoints
