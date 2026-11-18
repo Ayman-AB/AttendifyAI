@@ -113,8 +113,19 @@ async function request<T = any>(endpoint: string, options: RequestInit = {}): Pr
   });
 
   if (!response.ok) {
-    if (response.status === 401 && endpoint !== '/api/auth/login' && endpoint !== '/api/auth/me') {
-      if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+    const isPublicPage =
+      typeof window !== 'undefined' &&
+      (window.location.pathname === '/' ||
+        window.location.pathname.startsWith('/login') ||
+        window.location.pathname.startsWith('/register'));
+
+    if (
+      response.status === 401 &&
+      endpoint !== '/api/auth/login' &&
+      endpoint !== '/api/auth/me' &&
+      !isPublicPage
+    ) {
+      if (typeof window !== 'undefined') {
         window.location.href = '/login';
       }
     }

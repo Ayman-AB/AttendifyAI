@@ -43,18 +43,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(async (err: any) => {
         const status = err?.status;
         if (status === 401) {
-          try {
-            await api.logout();
-          } catch {
-            // ignore
-          }
           if (mounted) {
             setUser(null);
             setStudent(null);
             setRole(null);
-          }
-          if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
-            window.location.href = '/login';
           }
         } else {
           if (mounted) {
