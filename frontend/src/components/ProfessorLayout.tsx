@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LayoutDashboard, Menu, X, Sun, Moon, LogOut, User } from 'lucide-react';
+import { LayoutDashboard, Menu, X, Sun, Moon, LogOut, User, Scan } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -52,7 +52,8 @@ export default function ProfessorLayout({ children }: { children: React.ReactNod
   };
 
   const navItems = [
-    { path: '/professor', icon: LayoutDashboard, label: 'Dashboard' },
+    { path: '/professor', icon: LayoutDashboard, label: 'Tableau de Bord & Appel' },
+    { path: '/professor/verify', icon: Scan, label: 'Scan Caméra' },
   ];
 
   if (isLoading || role !== 'professor') {

@@ -27,24 +27,24 @@ export interface User {
   subject?: string | null;
 }
 
+export interface AttendanceStudent {
+  attendance_id?: number;
+  student_id: number;
+  name: string;
+  status: string;
+  confidence?: number;
+  email?: string;
+}
 export interface AttendanceResult {
   success: boolean;
   message: string;
   session_id: number;
+  saved_to_db?: boolean;
   total_students: number;
   present: number;
   absent: number;
-  present_students: Array<{
-    student_id: number;
-    name: string;
-    status: string;
-    confidence: number;
-  }>;
-  absent_students: Array<{
-    student_id: number;
-    name: string;
-    status: string;
-  }>;
+  present_students: AttendanceStudent[];
+  absent_students: AttendanceStudent[];
 }
 
 async function request<T = any>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -119,6 +119,13 @@ export const api = {
     return request('/api/attendance/verify', {
       method: 'POST',
       body: formData,
+    });
+  },
+
+  async updateAttendanceStatus(attendanceId: number, status: 'present' | 'absent'): Promise<{ success: boolean; message: string }> {
+    return request(`/api/attendance/${attendanceId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
     });
   },
 

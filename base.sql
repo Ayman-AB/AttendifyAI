@@ -1,6 +1,11 @@
+-- ========================================================
+-- AttendifyAI - Schéma de Base de Données & Données de Test
+-- ========================================================
+
 CREATE DATABASE IF NOT EXISTS student_attendance;
 USE student_attendance;
 
+-- 0. Table des Utilisateurs
 CREATE TABLE IF NOT EXISTS users (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(100) UNIQUE NOT NULL,
@@ -11,17 +16,19 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 1. Table des Étudiants
 CREATE TABLE IF NOT EXISTS students (
     student_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT UNIQUE,
     student_name VARCHAR(100) NOT NULL,
     class VARCHAR(50),
     email VARCHAR(100),
-    face_embeddings TEXT NOT NULL,
+    face_embeddings LONGTEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL
 );
 
+-- 2. Table des Professeurs
 CREATE TABLE IF NOT EXISTS professors (
     professor_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT UNIQUE NOT NULL,
@@ -32,6 +39,7 @@ CREATE TABLE IF NOT EXISTS professors (
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
+-- 3. Table des Sessions de Cours
 CREATE TABLE IF NOT EXISTS sessions (
     session_id INT AUTO_INCREMENT PRIMARY KEY,
     session_date DATE NOT NULL,
@@ -40,6 +48,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 4. Table des Présences
 CREATE TABLE IF NOT EXISTS attendance (
     attendance_id INT AUTO_INCREMENT PRIMARY KEY,
     session_id INT NOT NULL,
@@ -48,4 +57,31 @@ CREATE TABLE IF NOT EXISTS attendance (
     checked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE,
     FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE
+);
+
+-- ========================================================
+-- DONNÉES DE TEST INITIALES
+-- ========================================================
+
+-- Compte Professeur de test (prof@attendify.com / prof123)
+INSERT INTO users (email, full_name, password_hash, role)
+VALUES (
+    'prof@attendify.com',
+    'Dr. Yassir Rachid',
+    '$2b$12$GOy4ocyEAAW6M46qERakpetwFTGbBwP9SV4VXCSl9UU.kQIN3cnv.',
+    'professor'
+)
+ON DUPLICATE KEY UPDATE full_name = VALUES(full_name);
+
+INSERT INTO professors (user_id, professor_name, department, subject)
+SELECT user_id, 'Dr. Yassir Rachid', 'Informatique', 'Intelligence Artificielle'
+FROM users WHERE email = 'prof@attendify.com'
+ON DUPLICATE KEY UPDATE professor_name = VALUES(professor_name);
+
+-- Session de test
+INSERT INTO sessions (session_date, course_name, class)
+SELECT CURDATE(), 'Python & IA', 'GI-2A'
+WHERE NOT EXISTS (
+    SELECT 1 FROM sessions
+    WHERE course_name = 'Python & IA' AND class = 'GI-2A'
 );

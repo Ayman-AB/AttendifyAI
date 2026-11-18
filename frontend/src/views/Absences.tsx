@@ -275,7 +275,7 @@ export default function Absences() {
                     {sessionDetail.session.course_name}
                   </h2>
                   <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                    {sessionDetail.session.class} • {new Date(sessionDetail.session.session_date).toLocaleDateString('fr-FR')}
+                    {sessionDetail.session.class} • {new Date(sessionDetail.session.session_date).toLocaleDateString('fr-FR')} {selectedSession && `• Session #${selectedSession}`}
                   </p>
                 </div>
                 <button

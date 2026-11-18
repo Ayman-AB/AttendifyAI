@@ -8,6 +8,7 @@ from utils.file_handler import validate_image_file
 from core.deps import require_roles
 from datetime import datetime
 import json
+import traceback
 
 router = APIRouter(
     prefix="/api/attendance",
@@ -15,27 +16,9 @@ router = APIRouter(
     dependencies=[Depends(require_roles("admin", "professor"))]
 )
 
-# Pydantic models for responses
-class PresentStudent(BaseModel):
-    student_id: int
-    name: str
+# Pydantic models
+class AttendanceStatusUpdate(BaseModel):
     status: str
-    confidence: float
-
-class AbsentStudent(BaseModel):
-    student_id: int
-    name: str
-    status: str
-
-class VerifyAttendanceResponse(BaseModel):
-    success: bool
-    message: str
-    session_id: int
-    total_students: int
-    present: int
-    absent: int
-    present_students: List[dict]
-    absent_students: List[dict]
 
 @router.post("/verify", status_code=201)
 async def verify_attendance(
@@ -44,7 +27,7 @@ async def verify_attendance(
     class_name: str = Form(default="", alias="class"),
     group_photo: UploadFile = File(...)
 ):
-    """Vérifier la présence avec une photo de groupe"""
+    """Vérifier la présence avec une photo de groupe (Webcam ou Upload)"""
     try:
         # Charger l'image en mémoire
         img, message = await validate_image_file(group_photo)
@@ -55,19 +38,7 @@ async def verify_attendance(
         embeddings, message = face_engine.extract_multiple_embeddings_from_image(img)
         
         if len(embeddings) == 0:
-            raise HTTPException(status_code=400, detail=message)
-        
-        # Créer la session
-        try:
-            session_id = Session.create(session_date, course_name, class_name)
-            
-            if session_id is None:
-                raise HTTPException(status_code=500, detail="Erreur lors de la création de la session")
-        except Exception as e:
-            print(f"❌ Erreur Session.create: {str(e)}")
-            import traceback
-            traceback.print_exc()
-            raise HTTPException(status_code=500, detail=f"Erreur session: {str(e)}")
+            raise HTTPException(status_code=400, detail=message or "Aucun visage détecté sur la photo")
         
         # Récupérer tous les étudiants (ou seulement ceux de la classe)
         if class_name:
@@ -78,55 +49,85 @@ async def verify_attendance(
         # Vérifier qu'on a des étudiants
         if not students or len(students) == 0:
             raise HTTPException(status_code=400, detail="Aucun étudiant enregistré dans le système")
+
+        # Créer la session
+        try:
+            session_id = Session.create(session_date, course_name, class_name)
+            if session_id is None:
+                raise HTTPException(status_code=500, detail="Erreur lors de la création de la session")
+        except Exception as e:
+            traceback.print_exc()
+            raise HTTPException(status_code=500, detail=f"Erreur session: {str(e)}")
         
         # Comparer les visages détectés avec les étudiants enregistrés
-        attendance_results = []
         detected_students = set()
+        confidence_map = {}
         
         for embedding in embeddings:
             student, confidence = face_engine.find_student_by_embedding(embedding, students)
-            
             if student:
-                detected_students.add(student['student_id'])
-                attendance_results.append({
-                    'student_id': student['student_id'],
-                    'name': student['student_name'],
-                    'status': 'present',
-                    'confidence': float(confidence)
-                })
+                s_id = student['student_id']
+                detected_students.add(s_id)
+                # Conserver le meilleur score si détecté plusieurs fois
+                if s_id not in confidence_map or confidence > confidence_map[s_id]:
+                    confidence_map[s_id] = float(confidence)
         
-        # Enregistrer les présences
-        for student in students:
-            status = 'present' if student['student_id'] in detected_students else 'absent'
-            Attendance.create(session_id, student['student_id'], status)
-        
-        # Marquer les absents
+        # Enregistrer les présences dans MySQL et préparer les listes avec les identifiants
+        present_students = []
         absent_students = []
+        
         for student in students:
-            if student['student_id'] not in detected_students:
-                absent_students.append({
-                    'student_id': student['student_id'],
-                    'name': student['student_name'],
-                    'status': 'absent'
-                })
+            is_present = student['student_id'] in detected_students
+            status = 'present' if is_present else 'absent'
+            attendance_id = Attendance.create(session_id, student['student_id'], status)
+            
+            record = {
+                'attendance_id': attendance_id,
+                'student_id': student['student_id'],
+                'name': student['student_name'],
+                'email': student.get('email', ''),
+                'status': status
+            }
+            
+            if is_present:
+                record['confidence'] = confidence_map.get(student['student_id'], 1.0)
+                present_students.append(record)
+            else:
+                absent_students.append(record)
         
         return {
             'success': True,
-            'message': 'Présence vérifiée avec succès',
+            'message': 'Présence vérifiée et enregistrée avec succès',
             'session_id': session_id,
+            'saved_to_db': True,
             'total_students': len(students),
-            'present': len(attendance_results),
+            'present': len(present_students),
             'absent': len(absent_students),
-            'present_students': attendance_results,
+            'present_students': present_students,
             'absent_students': absent_students
         }
     except HTTPException:
         raise
     except Exception as e:
-        print(f"❌ Erreur détaillée: {str(e)}")
-        import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")
+
+@router.put("/{attendance_id}/status")
+async def update_attendance_status(attendance_id: int, data: AttendanceStatusUpdate):
+    """Mettre à jour manuellement le statut de présence d'un étudiant (présent / absent)"""
+    if data.status not in ["present", "absent"]:
+        raise HTTPException(status_code=400, detail="Le statut doit être 'present' ou 'absent'")
+    
+    success = Attendance.update_status(attendance_id, data.status)
+    if not success:
+        raise HTTPException(status_code=500, detail="Échec de mise à jour du statut")
+        
+    return {
+        "success": True, 
+        "message": f"Statut mis à jour : {data.status}",
+        "attendance_id": attendance_id,
+        "status": data.status
+    }
 
 @router.get("/session/{session_id}")
 async def get_session_attendance(session_id: int):
@@ -152,8 +153,8 @@ async def get_session_attendance(session_id: int):
             'total': len(attendance_records),
             'present_count': len(present),
             'absent_count': len(absent),
-            'present_students': [{'student_id': p['student_id'], 'name': p['student_name'], 'email': p['email']} for p in present],
-            'absent_students': [{'student_id': a['student_id'], 'name': a['student_name'], 'email': a['email']} for a in absent]
+            'present_students': [{'attendance_id': p.get('attendance_id'), 'student_id': p['student_id'], 'name': p['student_name'], 'email': p['email']} for p in present],
+            'absent_students': [{'attendance_id': a.get('attendance_id'), 'student_id': a['student_id'], 'name': a['student_name'], 'email': a['email']} for a in absent]
         }
     except HTTPException:
         raise
