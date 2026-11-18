@@ -73,11 +73,8 @@ export default function Absences() {
       }
 
       // Load all sessions
-      const sessionsResponse = await fetch(`${process.env.NEXT_PUBLIC_API_BACKEND_URL || 'http://localhost:5000'}/api/attendance/sessions`);
-      if (sessionsResponse.ok) {
-        const data = await sessionsResponse.json();
-        setSessions(data.sessions || []);
-      }
+      const sessionsData = await api.getAttendanceSessions();
+      setSessions(sessionsData.sessions || []);
     } catch (error) {
       setNotification({
         type: 'error',
@@ -191,10 +188,8 @@ export default function Absences() {
 
   const loadSessionDetail = async (sessionId: number) => {
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_BACKEND_URL || 'http://localhost:5000'}/api/attendance/session/${sessionId}`);
-      if (response.ok) {
-        const data = await response.json();
-        // Transform the response to match our interface
+      const data = await api.getSessionDetail(sessionId);
+      // Transform the response to match our interface
         setSessionDetail({
           session: {
             session_id: data.session.session_id,
@@ -220,7 +215,6 @@ export default function Absences() {
         });
         setSelectedSession(sessionId);
         setShowModal(true);
-      }
     } catch (error) {
       setNotification({
         type: 'error',

@@ -236,6 +236,14 @@ export const api = {
     });
   },
 
+  async getAttendanceSessions(): Promise<{ success: boolean; sessions: any[] }> {
+    return request('/api/attendance/sessions');
+  },
+
+  async getSessionDetail(sessionId: number): Promise<any> {
+    return request(`/api/attendance/session/${sessionId}`);
+  },
+
   // Professor endpoints
   async registerProfessor(data: {
     name: string;
