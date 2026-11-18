@@ -30,6 +30,12 @@ def get_current_user(request: Request) -> Dict[str, Any]:
         raise HTTPException(status_code=401, detail="Utilisateur introuvable ou inactif")
     
     user.pop("password_hash", None)
+    if user.get("role") == "student":
+        from models.database import db
+        student_row = db.fetch_one("SELECT student_id, class FROM students WHERE user_id = %s", (user["user_id"],))
+        if student_row:
+            user["student_id"] = student_row["student_id"]
+            user["class"] = student_row["class"]
     return user
 
 def require_roles(*roles: str):

@@ -37,6 +37,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           };
           setUser(userData);
           setRole(res.user.role);
+          if (res.user.role === 'student') {
+            setStudent({
+              student_id: (res.user as any).student_id ?? res.user.user_id,
+              student_name: res.user.full_name,
+              email: res.user.email,
+              class: (res.user as any).class ?? '',
+            });
+          }
           setError(null);
         }
       })
@@ -72,7 +80,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       professor_name: res.user.professor_name || res.user.full_name,
     };
     setUser(userData);
-    setStudent(null);
+    if (res.user.role === 'student') {
+      setStudent({
+        student_id: (res.user as any).student_id ?? res.user.user_id,
+        student_name: res.user.full_name,
+        email: res.user.email,
+        class: (res.user as any).class ?? '',
+      });
+    } else {
+      setStudent(null);
+    }
     setRole(res.user.role);
     return userData;
   };

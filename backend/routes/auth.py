@@ -38,14 +38,22 @@ async def login(credentials: LoginRequest, response: Response):
         max_age=max_age
     )
     
+    user_data = {
+        "user_id": user["user_id"],
+        "email": user["email"],
+        "full_name": user["full_name"],
+        "role": user["role"]
+    }
+    if user["role"] == "student":
+        from models.database import db
+        student_row = db.fetch_one("SELECT student_id, class FROM students WHERE user_id = %s", (user["user_id"],))
+        if student_row:
+            user_data["student_id"] = student_row["student_id"]
+            user_data["class"] = student_row["class"]
+    
     return {
         "success": True,
-        "user": {
-            "user_id": user["user_id"],
-            "email": user["email"],
-            "full_name": user["full_name"],
-            "role": user["role"]
-        }
+        "user": user_data
     }
 
 @router.post("/logout")

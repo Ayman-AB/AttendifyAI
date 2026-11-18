@@ -18,7 +18,7 @@ export default function Login() {
     if (!isLoadingAuth && role) {
       if (role === 'admin') router.replace('/admin');
       else if (role === 'professor') router.replace('/professor');
-      else if (role === 'student') router.replace('/');
+      else if (role === 'student') router.replace('/student');
     }
   }, [role, isLoadingAuth, router]);
 
@@ -34,7 +34,7 @@ export default function Login() {
       } else if (user.role === 'professor') {
         router.push('/professor');
       } else if (user.role === 'student') {
-        router.push('/');
+        router.push('/student');
       } else {
         router.push('/');
       }

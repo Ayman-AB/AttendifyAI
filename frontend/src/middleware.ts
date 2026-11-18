@@ -9,7 +9,7 @@ export const config = {
 function getRoleHome(role?: string): string {
   if (role === 'admin') return '/admin';
   if (role === 'professor') return '/professor';
-  if (role === 'student') return '/';
+  if (role === 'student') return '/student';
   return '/login';
 }
 
