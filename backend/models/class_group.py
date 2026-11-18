@@ -69,10 +69,8 @@ class ClassGroup:
             )
             """,
         ]
-        with db.get_cursor() as cursor:
-            for statement in statements:
-                cursor.execute(statement)
-        db.connection.commit()
+        for statement in statements:
+            db.execute_query(statement)
 
     @staticmethod
     def _format_class(row):
@@ -102,9 +100,7 @@ class ClassGroup:
             LEFT JOIN class_professors cp ON cp.class_id = c.class_id
             ORDER BY c.filiere_code, c.year, c.class_id
         """
-        with db.get_cursor(dictionary=True) as cursor:
-            cursor.execute(query)
-            rows = cursor.fetchall()
+        rows = db.fetch_all(query)
 
         classes_by_id = {}
         for row in rows:
@@ -133,19 +129,15 @@ class ClassGroup:
         )
 
         try:
-            with db.get_cursor() as cursor:
-                cursor.execute(
-                    """
-                    INSERT INTO classes
-                        (class_name, class_code, filiere_code, filiere_name, year, academic_term)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                    """,
-                    (class_name, class_code, filiere_code, filiere["name"], year, academic_term),
-                )
-                class_id = cursor.lastrowid
-            db.connection.commit()
+            class_id = db.execute_query(
+                """
+                INSERT INTO classes
+                    (class_name, class_code, filiere_code, filiere_name, year, academic_term)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                """,
+                (class_name, class_code, filiere_code, filiere["name"], year, academic_term),
+            )
         except Exception as e:
-            db.connection.rollback()
             if getattr(e, "errno", None) == 1062:
                 raise ValueError("This filière and year already has a class") from e
             raise
@@ -164,43 +156,44 @@ class ClassGroup:
 
     @staticmethod
     def update_assignments(class_id, student_ids, professor_ids):
-        with db.get_cursor(dictionary=True) as cursor:
-            cursor.execute(
-                "SELECT class_id, class_code FROM classes WHERE class_id = %s",
-                (class_id,),
+        class_row = db.fetch_one(
+            "SELECT class_id, class_code FROM classes WHERE class_id = %s",
+            (class_id,),
+        )
+        if not class_row:
+            raise LookupError("Class not found")
+        class_code = class_row["class_code"]
+
+        student_rows = db.fetch_all(
+            "SELECT student_id FROM class_students WHERE class_id = %s",
+            (class_id,),
+        )
+        previous_student_ids = {row["student_id"] for row in student_rows}
+
+        if student_ids:
+            placeholders = ", ".join(["%s"] * len(student_ids))
+            found_students = db.fetch_all(
+                f"SELECT student_id FROM students WHERE student_id IN ({placeholders})",
+                tuple(student_ids),
             )
-            class_row = cursor.fetchone()
-            if not class_row:
-                raise LookupError("Class not found")
-            class_code = class_row["class_code"]
-            cursor.execute(
-                "SELECT student_id FROM class_students WHERE class_id = %s",
-                (class_id,),
+            found_student_ids = {row["student_id"] for row in found_students}
+            if found_student_ids != set(student_ids):
+                raise ValueError("One or more selected students do not exist")
+
+        if professor_ids:
+            placeholders = ", ".join(["%s"] * len(professor_ids))
+            found_profs = db.fetch_all(
+                f"SELECT professor_id FROM professors WHERE professor_id IN ({placeholders})",
+                tuple(professor_ids),
             )
-            previous_student_ids = {row["student_id"] for row in cursor.fetchall()}
+            found_professor_ids = {row["professor_id"] for row in found_profs}
+            if found_professor_ids != set(professor_ids):
+                raise ValueError("One or more selected professors do not exist")
 
-            if student_ids:
-                placeholders = ", ".join(["%s"] * len(student_ids))
-                cursor.execute(
-                    f"SELECT student_id FROM students WHERE student_id IN ({placeholders})",
-                    tuple(student_ids),
-                )
-                found_student_ids = {row["student_id"] for row in cursor.fetchall()}
-                if found_student_ids != set(student_ids):
-                    raise ValueError("One or more selected students do not exist")
-
-            if professor_ids:
-                placeholders = ", ".join(["%s"] * len(professor_ids))
-                cursor.execute(
-                    f"SELECT professor_id FROM professors WHERE professor_id IN ({placeholders})",
-                    tuple(professor_ids),
-                )
-                found_professor_ids = {row["professor_id"] for row in cursor.fetchall()}
-                if found_professor_ids != set(professor_ids):
-                    raise ValueError("One or more selected professors do not exist")
-
+        conn = db.get_connection()
         try:
-            with db.get_cursor() as cursor:
+            cursor = conn.cursor()
+            try:
                 removed_student_ids = previous_student_ids - set(student_ids)
                 if removed_student_ids:
                     placeholders = ", ".join(["%s"] * len(removed_student_ids))
@@ -230,10 +223,14 @@ class ClassGroup:
                         "INSERT INTO class_professors (class_id, professor_id) VALUES (%s, %s)",
                         [(class_id, professor_id) for professor_id in professor_ids],
                     )
-            db.connection.commit()
+                conn.commit()
+            finally:
+                cursor.close()
         except Exception:
-            db.connection.rollback()
+            conn.rollback()
             raise
+        finally:
+            conn.close()
 
         class_group = next(
             class_group for class_group in ClassGroup.get_all()
