@@ -1,55 +1,57 @@
 from models.database import db
-import hashlib
+from core.security import hash_password
 import json
-import secrets
 
 class Student:
     """Modèle pour les étudiants"""
 
-    PASSWORD_HASH_ITERATIONS = 600_000
-
-    @staticmethod
-    def hash_password(password):
-        """Hash a password with PBKDF2 and a random salt."""
-        if not password:
-            raise ValueError("Password cannot be empty")
-
-        salt = secrets.token_bytes(16)
-        password_hash = hashlib.pbkdf2_hmac(
-            "sha256",
-            password.encode("utf-8"),
-            salt,
-            Student.PASSWORD_HASH_ITERATIONS,
-        )
-        return (
-            f"pbkdf2_sha256${Student.PASSWORD_HASH_ITERATIONS}"
-            f"${salt.hex()}${password_hash.hex()}"
-        )
-
     @staticmethod
     def create(name, class_name, email, face_embeddings, password):
-        """Créer un nouvel étudiant"""
-        query = """
-            INSERT INTO students (student_name, class, email, password_hash, face_embeddings)
-            VALUES (%s, %s, %s, %s, %s)
-        """
-        exists = db.fetch_one("SELECT 1 FROM students WHERE email = %s", (email,),)
-        if exists:
+        """Créer un nouvel étudiant et son compte utilisateur dans une transaction."""
+        # Vérifier si l'email existe déjà dans users ou students
+        if db.fetch_one("SELECT 1 FROM users WHERE email = %s", (email,)):
+            raise ValueError("A user with this email already exists")
+        if db.fetch_one("SELECT 1 FROM students WHERE email = %s", (email,)):
             raise ValueError("A student with this email already exists")
-        # face_embeddings peut être une chaîne JSON ou un objet
+
         if isinstance(face_embeddings, str):
             embeddings_json = face_embeddings
         else:
             embeddings_json = json.dumps(face_embeddings)
-        
-        password_hash = Student.hash_password(password)
-        student_id = db.execute_query(
-            query,
-            (name, class_name, email, password_hash, embeddings_json),
-        )
-        if student_id is None:
-            raise RuntimeError("Student registration failed while saving to the database")
-        return student_id
+
+        hashed_pw = hash_password(password)
+
+        conn = db.get_connection()
+        try:
+            cursor = conn.cursor()
+            try:
+                # 1. Créer le compte utilisateur (role = student)
+                user_query = """
+                    INSERT INTO users (email, full_name, password_hash, role, is_active)
+                    VALUES (%s, %s, %s, 'student', TRUE)
+                """
+                cursor.execute(user_query, (email, name, hashed_pw))
+                user_id = cursor.lastrowid
+
+                # 2. Créer l'enregistrement étudiant lié
+                student_query = """
+                    INSERT INTO students (user_id, student_name, class, email, face_embeddings)
+                    VALUES (%s, %s, %s, %s, %s)
+                """
+                cursor.execute(student_query, (user_id, name, class_name, email, embeddings_json))
+                student_id = cursor.lastrowid
+
+                conn.commit()
+                return student_id
+            finally:
+                cursor.close()
+        except Exception as e:
+            conn.rollback()
+            if getattr(e, "errno", None) == 1062:
+                raise ValueError("A user with this email already exists") from e
+            raise
+        finally:
+            conn.close()
 
     @staticmethod
     def get_by_id(student_id):
