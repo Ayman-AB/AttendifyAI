@@ -8,10 +8,13 @@ import os
 from config import get_settings
 from models.database import db
 from models.user import ensure_admin
+from models.class_group import ClassGroup
 from routes.students import router as students_router
 from routes.attendance import router as attendance_router
 from routes.professors import router as professors_router
 from routes.auth import router as auth_router
+from routes.classes import router as classes_router
+from routes.dashboard import router as dashboard_router
 
 settings = get_settings()
 
@@ -25,6 +28,7 @@ async def lifespan(app: FastAPI):
         ensure_admin(settings.admin_email, settings.admin_password)
     else:
         print("⚠️ ADMIN_EMAIL ou ADMIN_PASSWORD non défini. Aucun administrateur initial configuré.")
+    ClassGroup.ensure_schema()
     yield
     # Shutdown
     print("🛑 Arrêt de l'application...")
@@ -52,6 +56,8 @@ app.include_router(auth_router)
 app.include_router(students_router)
 app.include_router(attendance_router)
 app.include_router(professors_router)
+app.include_router(classes_router)
+app.include_router(dashboard_router)
 
 # Root endpoint
 @app.get("/")
@@ -65,6 +71,8 @@ async def root():
             "students": "/api/students/",
             "attendance": "/api/attendance",
             "professors": "/api/professors",
+            "classes": "/api/classes",
+            "dashboard": "/api/dashboard/stats",
             "docs": "/docs",
             "redoc": "/redoc"
         }

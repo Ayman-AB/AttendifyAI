@@ -1,17 +1,19 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { api, User } from '../services/api';
+import { api, User, StudentAccount } from '../services/api';
 
 type UserRole = 'admin' | 'professor' | 'student' | null;
 
 interface AuthContextType {
   user: User | null;
+  student: StudentAccount | null;
   role: UserRole;
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
   login: (email: string, password: string) => Promise<User>;
+  loginAsStudent: (student: StudentAccount) => void;
   logout: () => Promise<void>;
 }
 
@@ -19,6 +21,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [student, setStudent] = useState<StudentAccount | null>(null);
   const [role, setRole] = useState<UserRole>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           if (mounted) {
             setUser(null);
+            setStudent(null);
             setRole(null);
           }
           if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
@@ -76,8 +80,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       professor_name: res.user.professor_name || res.user.full_name,
     };
     setUser(userData);
+    setStudent(null);
     setRole(res.user.role);
     return userData;
+  };
+
+  const loginAsStudent = (s: StudentAccount) => {
+    setStudent(s);
+    setUser(null);
+    setRole('student');
   };
 
   const logout = async () => {
@@ -85,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api.logout();
     } finally {
       setUser(null);
+      setStudent(null);
       setRole(null);
     }
   };
@@ -93,11 +105,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
+        student,
         role,
         isAuthenticated: !!role,
         isLoading,
         error,
         login,
+        loginAsStudent,
         logout,
       }}
     >

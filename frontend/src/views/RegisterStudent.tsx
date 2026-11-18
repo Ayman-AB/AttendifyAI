@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   UserPlus, ArrowLeft, Camera, 
-  CheckCircle2, AlertCircle, Loader2, User, Mail, GraduationCap
+  CheckCircle2, AlertCircle, Loader2, User, Mail, Lock
 } from 'lucide-react';
 import { api } from '../services/api';
 import FileUpload from '../components/FileUpload';
@@ -29,7 +29,7 @@ export default function RegisterStudent() {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    class: '',
+    password: '',
   });
   const [photos, setPhotos] = useState<File[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -41,7 +41,7 @@ export default function RegisterStudent() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.email) {
+    if (!formData.name || !formData.email || !formData.password) {
       setNotification({
         type: 'error',
         message: 'Veuillez remplir tous les champs obligatoires',
@@ -64,7 +64,7 @@ export default function RegisterStudent() {
       const data = new FormData();
       data.append('name', formData.name);
       data.append('email', formData.email);
-      data.append('class', formData.class);
+      data.append('password', formData.password);
       photos.forEach((photo) => {
         data.append('photos', photo);
       });
@@ -113,12 +113,12 @@ export default function RegisterStudent() {
       required: true,
     },
     {
-      id: 'class',
-      label: 'Classe',
-      type: 'text',
-      icon: GraduationCap,
-      placeholder: 'Ex: Terminale S',
-      required: false,
+      id: 'password',
+      label: 'Mot de passe initial',
+      type: 'password',
+      icon: Lock,
+      placeholder: "Definissez le mot de passe de l'etudiant",
+      required: true,
     },
   ];
 

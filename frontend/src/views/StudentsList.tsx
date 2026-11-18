@@ -2,10 +2,50 @@
 
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Search, Filter, User, Mail, Calendar, Users, Plus, Camera, GraduationCap } from 'lucide-react';
+import {
+  Search,
+  Filter,
+  Pencil,
+  User,
+  Mail,
+  Calendar,
+  Users,
+  Plus,
+  Camera,
+  GraduationCap,
+  Trash2,
+} from 'lucide-react';
 import { api, Student } from '../services/api';
 import Notification from '../components/Notification';
 import FileUpload from '../components/FileUpload';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../components/ui';
+
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -20,6 +60,9 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
+const cn = (...classes: Array<string | false | null | undefined>) =>
+  classes.filter(Boolean).join(' ');
+
 export default function StudentsList() {
   const [allStudents, setAllStudents] = useState<Student[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
@@ -28,9 +71,16 @@ export default function StudentsList() {
   const [searchTerm, setSearchTerm] = useState('');
   const [classFilter, setClassFilter] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
-  const [formData, setFormData] = useState({ name: '', email: '', class: '' });
+  const [showEditForm, setShowEditForm] = useState(false);
+  const [currentEditingStudent, setCurrentEditingStudent] = useState<Student | null>(null);
+  const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
+  const [studentToClearProfiles, setStudentToClearProfiles] = useState<Student | null>(null);
+  const [photoUploadResetKey, setPhotoUploadResetKey] = useState(0);
+  const [formData, setFormData] = useState({ name: '', email: '', class: '', password: '' });
   const [photos, setPhotos] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingStudentId, setDeletingStudentId] = useState<number | null>(null);
+  const [clearingProfilesStudentId, setClearingProfilesStudentId] = useState<number | null>(null);
   const [notification, setNotification] = useState<{
     type: 'success' | 'error' | 'info';
     message: string;
@@ -61,7 +111,7 @@ export default function StudentsList() {
     } catch (error) {
       setNotification({
         type: 'error',
-        message: 'Erreur de connexion au serveur',
+        message: error instanceof Error ? error.message : 'Erreur de connexion au serveur',
       });
     } finally {
       setIsLoading(false);
@@ -90,7 +140,7 @@ export default function StudentsList() {
     } catch (error) {
       setNotification({
         type: 'error',
-        message: 'Erreur de connexion au serveur',
+        message: error instanceof Error ? error.message : 'Erreur de connexion au serveur',
       });
     } finally {
       setIsLoading(false);
@@ -114,7 +164,7 @@ export default function StudentsList() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.email) {
+    if (!formData.name || !formData.email || !formData.password) {
       setNotification({
         type: 'error',
         message: 'Veuillez remplir tous les champs obligatoires',
@@ -138,6 +188,7 @@ export default function StudentsList() {
       data.append('name', formData.name);
       data.append('email', formData.email);
       data.append('class', formData.class);
+      data.append('password', formData.password);
       photos.forEach((photo) => {
         data.append('photos', photo);
       });
@@ -147,10 +198,10 @@ export default function StudentsList() {
       if (response.success) {
         setNotification({
           type: 'success',
-          message: `Étudiant enregistré avec succès! (${response.photos_analyzed} photos analysées)`,
+          message: `Étudiant enregistré avec succès! (${response.photos_analyzed} photos analyzed; ${response.duplicates_skipped ?? 0} exact duplicates skipped)`,
         });
         setShowAddForm(false);
-        setFormData({ name: '', email: '', class: '' });
+        setFormData({ name: '', email: '', class: '', password: '' });
         setPhotos([]);
         loadStudents();
       } else {
@@ -162,49 +213,181 @@ export default function StudentsList() {
     } catch (error) {
       setNotification({
         type: 'error',
-        message: 'Erreur de connexion au serveur',
+        message: error instanceof Error ? error.message : 'Erreur de connexion au serveur',
       });
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!currentEditingStudent) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    setNotification(null);
+
+    try {
+      let response: {
+        success: boolean;
+        message?: string;
+        photos_added?: number;
+        duplicates_skipped?: number;
+      };
+      if (photos.length > 0) {
+        const data = new FormData();
+        data.append('name', currentEditingStudent.name);
+        data.append('email', currentEditingStudent.email);
+        data.append('class', currentEditingStudent.class);
+        photos.forEach((photo) => data.append('photos', photo));
+        response = await api.updateStudentWithPhotos(
+          currentEditingStudent.student_id,
+          data
+        );
+      } else {
+        response = await api.updateStudent(currentEditingStudent);
+      }
+
+      if (!response.success) {
+        throw new Error(response.message || 'Failed to update student');
+      }
+
+      const photoSummary =
+        response.photos_added !== undefined
+          ? ` ${response.photos_added} added; ${response.duplicates_skipped ?? 0} duplicate ${
+              response.duplicates_skipped === 1 ? 'face was' : 'faces were'
+            } skipped.`
+          : '';
+      setNotification({
+        type: 'success',
+        message: `Student updated successfully.${photoSummary}`,
+      });
+      setShowEditForm(false);
+      setCurrentEditingStudent(null);
+      setPhotos([]);
+      await loadStudents();
+    } catch (error) {
+      setNotification({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Failed to update student',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteStudent = async (student: Student) => {
+    setDeletingStudentId(student.student_id);
+    setNotification(null);
+
+    try {
+      const response = await api.deleteStudent(student.student_id);
+      if (!response.success) {
+        throw new Error(response.message || 'Failed to delete student');
+      }
+
+      setNotification({
+        type: 'success',
+        message: response.message || 'Student deleted successfully.',
+      });
+
+      if (classFilter) {
+        await loadStudentsByClass(classFilter);
+      } else {
+        await loadStudents();
+      }
+      setStudentToDelete(null);
+    } catch (error) {
+      setNotification({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Failed to delete student',
+      });
+    } finally {
+      setDeletingStudentId(null);
+      setStudentToDelete(null);
+    }
+  };
+
+  const handleClearFaceProfiles = async (student: Student) => {
+    setClearingProfilesStudentId(student.student_id);
+    setNotification(null);
+
+    try {
+      const response = await api.clearStudentFaceProfiles(student.student_id);
+      setNotification({
+        type: 'success',
+        message: `${response.photos_cleared} face profile${response.photos_cleared === 1 ? '' : 's'} cleared for ${student.name}.`,
+      });
+      setStudentToClearProfiles(null);
+      setCurrentEditingStudent((currentStudent) =>
+        currentStudent?.student_id === student.student_id
+          ? { ...currentStudent, photos_count: 0 }
+          : currentStudent
+      );
+      setPhotos([]);
+      setPhotoUploadResetKey((key) => key + 1);
+      await loadStudents();
+    } catch (error) {
+      setNotification({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Failed to clear student face profiles',
+      });
+    } finally {
+      setClearingProfilesStudentId(null);
+    }
+  };
+
   const uniqueClasses = Array.from(new Set(allStudents.map((s) => s.class).filter(Boolean)));
+  const remainingPhotoSlots = currentEditingStudent
+    ? Math.max(0, 5 - (currentEditingStudent.photos_count ?? 0))
+    : 5;
+
+  const inputClass =
+    'h-10 rounded-lg border-slate-200 bg-white pl-9 shadow-none focus-visible:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-900';
 
   return (
-    <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
+    <>
+    <Dialog
+      open={showAddForm}
+      onOpenChange={(open) => {
+        setShowAddForm(open);
+        if (!open) {
+          setFormData({ name: '', email: '', class: '', password: '' });
+          setPhotos([]);
+        }
+      }}
     >
-      {/* Header */}
-      <motion.div variants={itemVariants} className="mb-6">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-lg bg-brand-50 dark:bg-brand-900/20">
-              <Users className="w-5 h-5 text-brand-600 dark:text-brand-400" />
-            </div>
-            <div>
-              <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
-                Etudiants
-              </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                {allStudents.length} etudiant{allStudents.length > 1 ? 's' : ''} enregistre{allStudents.length > 1 ? 's' : ''}
-              </p>
-            </div>
+      <motion.div
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+        className="space-y-6 py-2"
+      >
+      <motion.section variants={itemVariants}>
+        <div className="flex flex-col gap-5 border-b border-slate-200 pb-5 dark:border-slate-800 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">
+              Students
+            </h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              View and manage student records.  
+            </p>
           </div>
-          <button
-            onClick={() => setShowAddForm(!showAddForm)}
-            className="btn-primary flex items-center gap-2"
+          <Button
+            type="button"
+            onClick={() => setShowAddForm(true)}
+            className="h-10 shrink-0 rounded-lg bg-brand-600 px-4 text-white shadow-sm hover:bg-brand-700"
           >
-            <Plus className="w-4 h-4" />
-            Add Student
-          </button>
+            <Plus className="mr-2 h-4 w-4" />
+            Add student
+          </Button>
         </div>
-      </motion.div>
-
+      </motion.section>
       {notification && (
-        <motion.div variants={itemVariants} className="mb-4">
+        <motion.div variants={itemVariants}>
           <Notification
             type={notification.type}
             message={notification.message}
@@ -213,229 +396,521 @@ export default function StudentsList() {
         </motion.div>
       )}
 
-      {/* Add Student Form */}
-      {showAddForm && (
-        <motion.div 
-          variants={itemVariants} 
-          initial="hidden"
-          animate="visible"
-          className="card p-6 mb-4"
-        >
-          <div className="flex items-center gap-2 mb-4">
-            <Camera className="w-5 h-5 text-brand-600 dark:text-brand-400" />
-            <h2 className="text-lg font-medium text-slate-900 dark:text-white">
-              Nouvel Etudiant
-            </h2>
-          </div>
-          
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                  <User className="w-4 h-4 inline mr-1" />
-                  Nom Complet *
-                </label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="input-field"
-                  placeholder="Ex: Jean Dupont"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                  <Mail className="w-4 h-4 inline mr-1" />
-                  Email *
-                </label>
-                <input
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="input-field"
-                  placeholder="Ex: jean.dupont@email.com"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                  <GraduationCap className="w-4 h-4 inline mr-1" />
-                  Classe
-                </label>
-                <input
-                  type="text"
-                  value={formData.class}
-                  onChange={(e) => setFormData({ ...formData, class: e.target.value })}
-                  className="input-field"
-                  placeholder="Ex: Terminale S"
-                />
-              </div>
+      <motion.section variants={itemVariants} className="grid gap-3 sm:grid-cols-2">
+        <Card className="border-slate-200 shadow-none dark:border-slate-800">
+          <CardContent className="flex items-center gap-4 p-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
+              <Users className="h-5 w-5" />
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                Photos *
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Registered students</p>
+              <p className="mt-0.5 text-xl font-semibold tabular-nums text-slate-950 dark:text-white">
+                {allStudents.length}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-slate-200 shadow-none dark:border-slate-800">
+          <CardContent className="flex items-center gap-4 p-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+              <GraduationCap className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Classes</p>
+              <p className="mt-0.5 text-xl font-semibold tabular-nums text-slate-950 dark:text-white">
+                {uniqueClasses.length}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.section>
+
+      <motion.section variants={itemVariants}>
+        <Card className="overflow-hidden border-slate-200 shadow-none dark:border-slate-800">
+          <CardHeader className="grid grid-cols-1 gap-3 border-b border-slate-100 p-4 dark:border-slate-800 sm:grid-cols-[minmax(0,1fr)_220px]">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search students..."
+                aria-label="Search students by name or email"
+                className={inputClass}
+              />
+            </div>
+            <div className="relative">
+              <Filter className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <select
+                value={classFilter}
+                onChange={(e) => {
+                  setClassFilter(e.target.value);
+                  loadStudentsByClass(e.target.value);
+                }}
+                aria-label="Filter by class"
+                className={cn(inputClass, 'w-full appearance-none pr-8')}
+              >
+                <option value="">All classes</option>
+                {uniqueClasses.map((cls) => (
+                  <option key={cls} value={cls}>
+                    {cls}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </CardHeader>
+
+          {isLoading && allStudents.length === 0 ? (
+            <CardContent className="flex min-h-64 flex-col items-center justify-center gap-3 p-8 text-center">
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
+              <p className="text-sm text-slate-500 dark:text-slate-400">Loading students...</p>
+            </CardContent>
+          ) : filteredStudents.length === 0 ? (
+            <CardContent className="flex min-h-64 flex-col items-center justify-center p-8 text-center">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
+                <User className="h-5 w-5 text-slate-500" />
+              </div>
+              <p className="font-medium text-slate-900 dark:text-white">No students found</p>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Try another search or class filter.
+              </p>
+            </CardContent>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="border-slate-100 bg-slate-50/70 hover:bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:bg-slate-900/60">
+                  {['ID', 'Name', 'Email', 'Class', 'Date', 'Actions'].map((heading) => (
+                    <TableHead
+                      key={heading}
+                      className="px-5 text-xs font-medium text-slate-500 dark:text-slate-400"
+                    >
+                      {heading}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredStudents.map((student) => (
+                  <TableRow
+                    key={student.student_id}
+                    className="border-slate-100 transition-colors hover:bg-slate-50/70 dark:border-slate-800 dark:hover:bg-slate-900/50"
+                  >
+                    <TableCell className="px-5 py-4 font-mono text-xs text-slate-500 dark:text-slate-400">
+                      {student.student_id}
+                    </TableCell>
+                    <TableCell className="px-5 py-4">
+                      <div className="flex min-w-40 items-center gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700 dark:bg-brand-950 dark:text-brand-300">
+                          {student.name.charAt(0).toUpperCase()}
+                        </div>
+                        <span className="font-medium text-slate-900 dark:text-white">{student.name}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-5 py-4 text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex items-center gap-2">
+                        <Mail className="h-4 w-4 text-slate-400" />
+                        {student.email}
+                      </span>
+                    </TableCell>
+                    <TableCell className="px-5 py-4">
+                      <Badge variant="outline" className="rounded-md border-slate-200 bg-slate-50 font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        {student.class || 'N/A'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="px-5 py-4 text-slate-500 dark:text-slate-400">
+                      <span className="inline-flex items-center gap-2">
+                        <Calendar className="h-4 w-4 text-slate-400" />
+                        {new Date(student.created_at).toLocaleDateString('fr-FR')}
+                      </span>
+                    </TableCell>
+                    <TableCell className="px-5 py-4 text-right">
+                      <div className="inline-flex items-center justify-end gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setPhotos([]);
+                            setCurrentEditingStudent(student);
+                            setShowEditForm(true);
+                          }}
+                          aria-label={`Edit ${student.name}`}
+                          className="h-8 rounded-md px-2.5 text-slate-600 hover:bg-brand-50 hover:text-brand-700 dark:text-slate-300 dark:hover:bg-brand-950 dark:hover:text-brand-300"
+                        >
+                          <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                          Edit
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setStudentToDelete(student)}
+                          disabled={deletingStudentId === student.student_id}
+                          aria-label={`Delete ${student.name}`}
+                          className="h-8 rounded-md px-2.5 text-slate-500 hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                        >
+                          <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                          {deletingStudentId === student.student_id ? 'Deleting...' : 'Delete'}
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Card>
+      </motion.section>
+      </motion.div>
+      <DialogContent className="max-h-[90vh] overflow-y-auto border-slate-200 p-0 sm:max-w-2xl dark:border-slate-800">
+        <DialogHeader className="border-b border-slate-100 p-5 dark:border-slate-800">
+          <div className="flex items-center gap-3 pr-8">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
+              <Camera className="h-5 w-5" />
+            </div>
+            <div>
+              <DialogTitle className="text-lg font-semibold text-slate-950 dark:text-white">
+                Add a student
+              </DialogTitle>
+              <DialogDescription className="mt-1">
+                Enter student details and upload one to five face photos. Assign the student to a class later from the Classes tab.
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-6 p-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Full name *
               </label>
-              <FileUpload
-                multiple={true}
-                maxFiles={5}
-                onChange={setPhotos}
-                label="Cliquez ou glissez-deposez 1-5 photos du visage"
+              <Input
+                type="text"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className={cn(inputClass, 'pl-3')}
+                placeholder="Ex: Jean Dupont"
+                required
               />
             </div>
 
-            <div className="flex gap-3">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="btn-primary flex items-center gap-2 disabled:opacity-50"
-              >
-                {isSubmitting ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Enregistrement...
-                  </>
-                ) : (
-                  <>
-                    <Plus className="w-4 h-4" />
-                    Enregistrer
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAddForm(false);
-                  setFormData({ name: '', email: '', class: '' });
-                  setPhotos([]);
-                }}
-                className="btn-secondary"
-              >
-                Annuler
-              </button>
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Email address *
+              </label>
+              <Input
+                type="email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className={cn(inputClass, 'pl-3')}
+                placeholder="Ex: jean.dupont@email.com"
+                required
+              />
             </div>
-          </form>
-        </motion.div>
-      )}
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Initial password *
+              </label>
+              <Input
+                type="password"
+                autoComplete="new-password"
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                className={cn(inputClass, 'pl-3')}
+                placeholder="Set the student's sign-in password"
+                required
+              />
+            </div>
+          </div>
 
-      {/* Filters */}
-      <motion.div variants={itemVariants} className="card p-4 mb-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Rechercher par nom ou email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="input-field pl-9"
+          <div>
+            <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+              Photos *
+            </label>
+            <FileUpload
+              multiple={true}
+              maxFiles={5}
+              onChange={setPhotos}
+              label="Click or drag and drop 1–5 face photos"
             />
           </div>
 
-          <div className="relative">
-            <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <select
-              value={classFilter}
-              onChange={(e) => {
-                setClassFilter(e.target.value);
-                loadStudentsByClass(e.target.value);
+          <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setShowAddForm(false);
+                setFormData({ name: '', email: '', class: '', password: '' });
+                setPhotos([]);
               }}
-              className="input-field pl-9 appearance-none cursor-pointer"
+              className="h-10 rounded-lg px-4"
             >
-              <option value="">Toutes les classes</option>
-              {uniqueClasses.map((cls) => (
-                <option key={cls} value={cls}>
-                  {cls}
-                </option>
-              ))}
-            </select>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="h-10 rounded-lg bg-brand-600 px-4 text-white hover:bg-brand-700"
+            >
+              {isSubmitting ? (
+                <>
+                  <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Save student
+                </>
+              )}
+            </Button>
           </div>
-        </div>
-      </motion.div>
-
-      {/* Table */}
-      <motion.div variants={itemVariants}>
-        {isLoading ? (
-          <div className="card p-12 text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-2 border-brand-600 border-t-transparent mx-auto"></div>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-3">Chargement...</p>
-          </div>
-        ) : filteredStudents.length === 0 ? (
-          <div className="card p-12 text-center">
-            <User className="h-10 w-10 text-slate-400 mx-auto mb-3" />
-            <p className="text-sm text-slate-500 dark:text-slate-400">Aucun etudiant trouve</p>
-          </div>
-        ) : (
-          <div className="card overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      ID
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      Nom
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      Email
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      Classe
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      Date
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
-                  {filteredStudents.map((student) => (
-                    <tr key={student.student_id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="text-sm font-medium text-slate-900 dark:text-white">
-                          {student.student_id}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <div className="flex items-center">
-                          <div className="flex-shrink-0 h-8 w-8 bg-brand-50 dark:bg-brand-900/20 rounded-full flex items-center justify-center">
-                            <User className="h-4 w-4 text-brand-600 dark:text-brand-400" />
-                          </div>
-                          <div className="ml-3">
-                            <div className="text-sm font-medium text-slate-900 dark:text-white">
-                              {student.name}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <div className="flex items-center text-sm text-slate-500 dark:text-slate-400">
-                          <Mail className="h-3.5 w-3.5 mr-1.5 text-slate-400" />
-                          {student.email}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="badge-info">
-                          {student.class || 'N/A'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <div className="flex items-center text-sm text-slate-500 dark:text-slate-400">
-                          <Calendar className="h-3.5 w-3.5 mr-1.5 text-slate-400" />
-                          {new Date(student.created_at).toLocaleDateString('fr-FR')}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        </form>
+      </DialogContent>
+    </Dialog>
+    <Dialog
+      open={showEditForm}
+      onOpenChange={(open) => {
+        setShowEditForm(open);
+        if (!open) {
+          setCurrentEditingStudent(null);
+          setPhotos([]);
+        }
+      }}
+    >
+      {currentEditingStudent && (
+        <DialogContent className="max-h-[90vh] overflow-y-auto border-slate-200 p-0 sm:max-w-2xl dark:border-slate-800" >
+          <DialogHeader className="border-b border-slate-100 p-5 dark:border-slate-800">
+          <div className="flex items-center gap-3 pr-8">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
+              <Camera className="h-5 w-5" />
+            </div>
+            <div>
+              <DialogTitle className="text-lg font-semibold text-slate-950 dark:text-white">
+                Edit a student
+              </DialogTitle>
+              <DialogDescription className="mt-1">
+                Update student details and add up to five unique face profiles.
+              </DialogDescription>
             </div>
           </div>
-        )}
-      </motion.div>
-    </motion.div>
+        </DialogHeader>
+
+        <form onSubmit={handleEditSubmit} className="space-y-6 p-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Full name *
+              </label>
+              <Input
+                type="text"
+                value={currentEditingStudent.name}
+                onChange={(e) =>
+                  setCurrentEditingStudent((student) =>
+                    student ? { ...student, name: e.target.value } : student
+                  )
+                }
+                className={cn(inputClass, 'pl-3')}
+                placeholder="Ex: Jean Dupont"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Email address *
+              </label>
+              <Input
+                type="email"
+                value={currentEditingStudent.email}
+                onChange={(e) =>
+                  setCurrentEditingStudent((student) =>
+                    student ? { ...student, email: e.target.value } : student
+                  )
+                }
+                className={cn(inputClass, 'pl-3')}
+                placeholder="Ex: jean.dupont@email.com"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Class
+              </label>
+              <Input
+                type="text"
+                value={currentEditingStudent.class}
+                onChange={(e) =>
+                  setCurrentEditingStudent((student) =>
+                    student ? { ...student, class: e.target.value } : student
+                  )
+                }
+                className={cn(inputClass, 'pl-3')}
+                placeholder="Ex: Terminale S"
+              />
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-2">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Face photos
+              </label>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                {currentEditingStudent.photos_count ?? 0} of 5 saved; {remainingPhotoSlots} more can be added.
+                Up to 5 photos can be selected per update. Exact duplicate image files are skipped; similar-looking photos are allowed. Uploaded images are not stored.
+              </p>
+            </div>
+            <FileUpload
+              key={`${currentEditingStudent.student_id}-${photoUploadResetKey}`}
+              multiple={true}
+              maxFiles={5}
+              onChange={setPhotos}
+              label="Select up to 5 face photos; exact duplicate files are skipped"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50/60 p-4 dark:border-red-900 dark:bg-red-950/20 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-medium text-slate-900 dark:text-white">
+                Remove all face profiles
+              </p>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                Clears this student's saved face embeddings and duplicate-image hashes. The student record stays.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={
+                isSubmitting ||
+                clearingProfilesStudentId !== null ||
+                (currentEditingStudent.photos_count ?? 0) === 0
+              }
+              onClick={() => setStudentToClearProfiles(currentEditingStudent)}
+              className="shrink-0 rounded-lg border-red-300 text-red-700 hover:bg-red-100 hover:text-red-800 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950"
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              Clear all profiles
+            </Button>
+          </div>
+
+          <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setShowEditForm(false);
+                setCurrentEditingStudent(null);
+                setPhotos([]);
+              }}
+              className="h-10 rounded-lg px-4"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="h-10 rounded-lg bg-brand-600 px-4 text-white hover:bg-brand-700"
+            >
+              {isSubmitting ? (
+                <>
+                  <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                  Editing...
+                </>
+              ) : (
+                <>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Edit student
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
+        </DialogContent>
+      )}
+    </Dialog>
+    <AlertDialog
+      open={studentToClearProfiles !== null}
+      onOpenChange={(open) => {
+        if (!open && clearingProfilesStudentId === null) {
+          setStudentToClearProfiles(null);
+        }
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Clear all face profiles?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {studentToClearProfiles
+              ? `This removes all saved face profiles for ${studentToClearProfiles.name}. The student record will remain, but face recognition will not work until new photos are added.`
+              : 'This removes all saved face profiles for this student.'}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel
+            variant="outline"
+            size="default"
+            disabled={clearingProfilesStudentId !== null}
+          >
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              if (studentToClearProfiles) {
+                void handleClearFaceProfiles(studentToClearProfiles);
+              }
+            }}
+            disabled={clearingProfilesStudentId !== null}
+            className="bg-red-600 text-white hover:bg-red-700"
+          >
+            {clearingProfilesStudentId !== null ? 'Clearing...' : 'Clear profiles'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    <AlertDialog
+      open={studentToDelete !== null}
+      onOpenChange={(open) => {
+        if (!open && deletingStudentId === null) {
+          setStudentToDelete(null);
+        }
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete this student?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {studentToDelete
+              ? `This will permanently delete ${studentToDelete.name} and their associated records. This action cannot be undone.`
+              : 'This action cannot be undone.'}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel
+            variant="outline"
+            size="default"
+            disabled={deletingStudentId !== null}
+          >
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              if (studentToDelete) {
+                void handleDeleteStudent(studentToDelete);
+              }
+            }}
+            disabled={deletingStudentId !== null}
+            className="bg-red-600 text-white hover:bg-red-700"
+          >
+            {deletingStudentId !== null ? 'Deleting...' : 'Delete student'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
