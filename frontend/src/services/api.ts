@@ -1,5 +1,3 @@
-const API_BASE_URL = import.meta.env.VITE_API_BACKEND_URL || 'http://localhost:5000';
-
 export interface Student {
   student_id: number;
   name: string;
@@ -16,6 +14,17 @@ export interface Professor {
   subject: string | null;
   is_active: boolean;
   created_at: string;
+}
+
+export interface User {
+  user_id: number;
+  email: string;
+  full_name: string;
+  role: 'admin' | 'professor' | 'student';
+  professor_id?: number;
+  professor_name?: string;
+  department?: string | null;
+  subject?: string | null;
 }
 
 export interface AttendanceResult {
@@ -38,54 +47,79 @@ export interface AttendanceResult {
   }>;
 }
 
+async function request<T = any>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  if (endpoint === '/api/students') {
+    endpoint = '/api/students/';
+  }
+
+  const headers = new Headers(options.headers || {});
+
+  if (options.body && !(options.body instanceof FormData)) {
+    if (!headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+  }
+
+  const response = await fetch(endpoint, {
+    ...options,
+    headers,
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    if (response.status === 401 && endpoint !== '/api/auth/login' && endpoint !== '/api/auth/me') {
+      if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+        window.location.href = '/login';
+      }
+    }
+    let body: any = {};
+    try {
+      body = await response.json();
+    } catch {
+      // ignore
+    }
+    const error: any = new Error(body.message ?? body.detail ?? 'Erreur');
+    error.status = response.status;
+    throw error;
+  }
+
+  return response.json();
+}
+
 export const api = {
   // Health check
   async checkHealth() {
-    const response = await fetch(`${API_BASE_URL}/api/health`);
-    return response.json();
+    return request('/api/health');
   },
 
   // Student endpoints
   async registerStudent(formData: FormData) {
-    const response = await fetch(`${API_BASE_URL}/api/students/register`, {
+    return request('/api/students/register', {
       method: 'POST',
       body: formData,
     });
-    return response.json();
   },
 
   async getAllStudents(): Promise<{ success: boolean; students: Student[] }> {
-    const response = await fetch(`${API_BASE_URL}/api/students/`);
-    return response.json();
+    return request('/api/students/');
   },
 
   async getStudentsByClass(className: string): Promise<{ success: boolean; students: Student[] }> {
-    const response = await fetch(`${API_BASE_URL}/api/students/class/${className}`);
-    return response.json();
+    return request(`/api/students/class/${className}`);
   },
 
   async deleteStudent(studentId: number): Promise<{ success: boolean; message: string }> {
-    const response = await fetch(`${API_BASE_URL}/api/students/${studentId}`, {
+    return request(`/api/students/${studentId}`, {
       method: 'DELETE',
     });
-    return response.json();
   },
 
   // Attendance endpoints
   async verifyAttendance(formData: FormData): Promise<AttendanceResult> {
-    const response = await fetch(`${API_BASE_URL}/api/attendance/verify`, {
+    return request('/api/attendance/verify', {
       method: 'POST',
       body: formData,
     });
-    
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || 'Failed to verify attendance');
-    }
-    
-    const data = await response.json();
-    console.log('API Response:', data);
-    return data;
   },
 
   // Professor endpoints
@@ -96,35 +130,18 @@ export const api = {
     department?: string;
     subject?: string;
   }): Promise<{ success: boolean; message: string; professor_id: number }> {
-    const response = await fetch(`${API_BASE_URL}/api/professors/register`, {
+    return request('/api/professors/', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
-    return response.json();
-  },
-
-  async loginProfessor(email: string, password: string): Promise<{
-    success: boolean;
-    message: string;
-    professor?: Professor;
-  }> {
-    const response = await fetch(`${API_BASE_URL}/api/professors/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    return response.json();
   },
 
   async getAllProfessors(): Promise<{ success: boolean; professors: Professor[] }> {
-    const response = await fetch(`${API_BASE_URL}/api/professors/`);
-    return response.json();
+    return request('/api/professors/');
   },
 
   async getProfessor(professorId: number): Promise<{ success: boolean; professor: Professor }> {
-    const response = await fetch(`${API_BASE_URL}/api/professors/${professorId}`);
-    return response.json();
+    return request(`/api/professors/${professorId}`);
   },
 
   async updateProfessor(professorId: number, data: {
@@ -134,18 +151,40 @@ export const api = {
     subject?: string;
     is_active?: boolean;
   }): Promise<{ success: boolean; message: string }> {
-    const response = await fetch(`${API_BASE_URL}/api/professors/${professorId}`, {
+    return request(`/api/professors/${professorId}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
-    return response.json();
   },
 
   async deleteProfessor(professorId: number): Promise<{ success: boolean; message: string }> {
-    const response = await fetch(`${API_BASE_URL}/api/professors/${professorId}`, {
+    return request(`/api/professors/${professorId}`, {
       method: 'DELETE',
     });
-    return response.json();
+  },
+
+  // Auth endpoints
+  async login(email: string, password: string): Promise<{ success: boolean; user: User }> {
+    return request('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+  },
+
+  async logout(): Promise<{ success: boolean; message: string }> {
+    return request('/api/auth/logout', {
+      method: 'POST',
+    });
+  },
+
+  async me(): Promise<{ success: boolean; user: User }> {
+    return request('/api/auth/me');
+  },
+
+  async changePassword(current_password: string, new_password: string): Promise<{ success: boolean; message: string }> {
+    return request('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password, new_password }),
+    });
   },
 };

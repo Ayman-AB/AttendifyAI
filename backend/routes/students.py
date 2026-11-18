@@ -1,10 +1,11 @@
-from fastapi import APIRouter, HTTPException, UploadFile, File, Form
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Depends
 from typing import List, Optional
 from pydantic import BaseModel
 from models.student import Student
 from models.database import db
 from utils.face_recognition import face_engine
 from utils.file_handler import validate_image_file
+from core.deps import require_roles
 import json
 
 router = APIRouter(prefix="/api/students", tags=["students"])
@@ -34,7 +35,7 @@ class MessageResponse(BaseModel):
     student_id: Optional[int] = None
     photos_analyzed: Optional[int] = None
 
-@router.post("/register", response_model=MessageResponse, status_code=201)
+@router.post("/register", response_model=MessageResponse, status_code=201, dependencies=[Depends(require_roles("admin"))])
 async def register_student(
     name: str = Form(...),
     email: str = Form(...),
@@ -78,7 +79,7 @@ async def register_student(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.get("/", response_model=StudentsListResponse)
+@router.get("/", response_model=StudentsListResponse, dependencies=[Depends(require_roles("admin", "professor"))])
 async def get_all_students():
     """Récupérer tous les étudiants"""
     try:
@@ -99,7 +100,7 @@ async def get_all_students():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.get("/{student_id}", response_model=StudentDetailResponse)
+@router.get("/{student_id}", response_model=StudentDetailResponse, dependencies=[Depends(require_roles("admin", "professor"))])
 async def get_student(student_id: int):
     """Récupérer les détails d'un étudiant"""
     try:
@@ -122,7 +123,7 @@ async def get_student(student_id: int):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.delete("/{student_id}")
+@router.delete("/{student_id}", dependencies=[Depends(require_roles("admin"))])
 async def delete_student(student_id: int):
     """Supprimer un étudiant"""
     try:
@@ -137,7 +138,7 @@ async def delete_student(student_id: int):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.get("/class/{class_name}", response_model=StudentsListResponse)
+@router.get("/class/{class_name}", response_model=StudentsListResponse, dependencies=[Depends(require_roles("admin", "professor"))])
 async def get_class_students(class_name: str):
     """Récupérer les étudiants d'une classe"""
     try:

@@ -2,23 +2,30 @@
 
 AI-powered student attendance system using facial recognition.
 
-## Quick Start
+## Quick start
 
-### Using Docker
-
-```bash
-docker-compose up --build
+Windows (cmd):
+```cmd
+copy .env.example .env
 ```
 
-Access the application:
-- Frontend: http://localhost:5173
-- Backend API: http://localhost:5000
-- API Documentation: http://localhost:5000/docs
-
-Stop the application:
+Linux/Mac:
 ```bash
-docker-compose down
+cp .env.example .env
 ```
+
+Then:
+```bash
+docker compose up --build
+```
+- Open http://localhost:3000/login
+- Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your `.env`
+
+Notes:
+- The first build takes several minutes (InsightFace and the model download).
+- .env must be named exactly ".env" (not ".env.txt"), with no quotes or spaces around "=".
+- Dev defaults only: change JWT_SECRET and the passwords before any real deployment.
+- If the repo ever goes public: rotate JWT_SECRET, the admin password and the MySQL passwords, then run docker compose down -v.
 
 ### Manual Setup
 

@@ -25,7 +25,12 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Install InsightFace (Linux version)
-RUN pip install --no-cache-dir insightface==0.7.3
+RUN pip install --no-cache-dir insightface==0.7.3 \
+ && pip uninstall -y opencv-python opencv-python-headless opencv-contrib-python \
+ && pip install --no-cache-dir --no-deps opencv-python-headless==4.10.0.84 \
+ && pip install --no-cache-dir "numpy==1.26.4" "onnx==1.16.2" \
+ && pip uninstall -y ml_dtypes \
+ && pip check
 
 # Pre-download InsightFace models to avoid download on startup
 RUN python -c "import insightface; app = insightface.app.FaceAnalysis(name='buffalo_l', providers=['CPUExecutionProvider']); app.prepare(ctx_id=0)"

@@ -1,11 +1,13 @@
 import os
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings
-from pydantic import Field
-from typing import Set
+from pydantic import Field, model_validator
+from typing import Set, Optional
 from functools import lru_cache
 
 load_dotenv()
+
+DEV_JWT_SECRET = "dev-jwt-secret-change-in-production"
 
 class Settings(BaseSettings):
     """Application Settings using Pydantic"""
@@ -14,7 +16,11 @@ class Settings(BaseSettings):
     app_name: str = "Student Attendance AI System"
     app_version: str = "1.0.0"
     debug: bool = Field(default=True, alias="FLASK_DEBUG")
-    secret_key: str = Field(default="dev-secret-key-change-in-production", alias="SECRET_KEY")
+    jwt_secret: str = Field(default=DEV_JWT_SECRET, alias="JWT_SECRET")
+    jwt_expire_minutes: int = Field(default=60, alias="JWT_EXPIRE_MINUTES")
+    admin_email: Optional[str] = Field(default=None, alias="ADMIN_EMAIL")
+    admin_password: Optional[str] = Field(default=None, alias="ADMIN_PASSWORD")
+    frontend_origin: str = Field(default="http://localhost:3000", alias="FRONTEND_ORIGIN")
     
     # MySQL Configuration
     mysql_host: str = Field(default="localhost", alias="MYSQL_HOST")
@@ -30,6 +36,13 @@ class Settings(BaseSettings):
     # AI Configuration
     face_detection_model: str = "buffalo_l"
     face_similarity_threshold: float = 0.6
+
+    @model_validator(mode="after")
+    def validate_jwt_secret(self):
+        if not self.debug:
+            if not self.jwt_secret or self.jwt_secret == DEV_JWT_SECRET:
+                raise ValueError("JWT_SECRET must be set and cannot be the default development secret when debug is false")
+        return self
     
     @property
     def upload_folder(self) -> str:

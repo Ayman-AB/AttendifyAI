@@ -1,64 +1,106 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Professor } from '../services/api';
+'use client';
 
-type UserRole = 'admin' | 'professor' | null;
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { api, User } from '../services/api';
+
+type UserRole = 'admin' | 'professor' | 'student' | null;
 
 interface AuthContextType {
-  user: Professor | null;
+  user: User | null;
   role: UserRole;
   isAuthenticated: boolean;
-  login: (professor: Professor) => void;
-  loginAsAdmin: () => void;
-  logout: () => void;
+  isLoading: boolean;
+  error: string | null;
+  login: (email: string, password: string) => Promise<User>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<Professor | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<UserRole>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Check for stored session
-    const storedUser = localStorage.getItem('attendify_user');
-    const storedRole = localStorage.getItem('attendify_role') as UserRole;
-    
-    if (storedUser && storedRole) {
-      setUser(JSON.parse(storedUser));
-      setRole(storedRole);
-    }
+    let mounted = true;
+    api.me()
+      .then((res) => {
+        if (mounted && res.success && res.user) {
+          const userData: User = {
+            ...res.user,
+            professor_name: res.user.professor_name || res.user.full_name,
+          };
+          setUser(userData);
+          setRole(res.user.role);
+          setError(null);
+        }
+      })
+      .catch(async (err: any) => {
+        const status = err?.status;
+        if (status === 401) {
+          try {
+            await api.logout();
+          } catch {
+            // ignore
+          }
+          if (mounted) {
+            setUser(null);
+            setRole(null);
+          }
+          if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+            window.location.href = '/login';
+          }
+        } else {
+          if (mounted) {
+            setError(err?.message || 'Server error');
+          }
+        }
+      })
+      .finally(() => {
+        if (mounted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const login = (professor: Professor) => {
-    setUser(professor);
-    setRole('professor');
-    localStorage.setItem('attendify_user', JSON.stringify(professor));
-    localStorage.setItem('attendify_role', 'professor');
+  const login = async (email: string, password: string): Promise<User> => {
+    const res = await api.login(email, password);
+    const userData: User = {
+      ...res.user,
+      professor_name: res.user.professor_name || res.user.full_name,
+    };
+    setUser(userData);
+    setRole(res.user.role);
+    return userData;
   };
 
-  const loginAsAdmin = () => {
-    setUser(null);
-    setRole('admin');
-    localStorage.setItem('attendify_role', 'admin');
-    localStorage.removeItem('attendify_user');
-  };
-
-  const logout = () => {
-    setUser(null);
-    setRole(null);
-    localStorage.removeItem('attendify_user');
-    localStorage.removeItem('attendify_role');
+  const logout = async () => {
+    try {
+      await api.logout();
+    } finally {
+      setUser(null);
+      setRole(null);
+    }
   };
 
   return (
-    <AuthContext.Provider value={{
-      user,
-      role,
-      isAuthenticated: role !== null,
-      login,
-      loginAsAdmin,
-      logout,
-    }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        role,
+        isAuthenticated: !!role,
+        isLoading,
+        error,
+        login,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
