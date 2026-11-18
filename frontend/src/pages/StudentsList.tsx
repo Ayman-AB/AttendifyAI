@@ -74,7 +74,7 @@ export default function StudentsList() {
   const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
   const [studentToClearProfiles, setStudentToClearProfiles] = useState<Student | null>(null);
   const [photoUploadResetKey, setPhotoUploadResetKey] = useState(0);
-  const [formData, setFormData] = useState({ name: '', email: '', class: '' });
+  const [formData, setFormData] = useState({ name: '', email: '', class: '', password: '' });
   const [photos, setPhotos] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingStudentId, setDeletingStudentId] = useState<number | null>(null);
@@ -162,7 +162,7 @@ export default function StudentsList() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.email) {
+    if (!formData.name || !formData.email || !formData.password) {
       setNotification({
         type: 'error',
         message: 'Veuillez remplir tous les champs obligatoires',
@@ -186,6 +186,7 @@ export default function StudentsList() {
       data.append('name', formData.name);
       data.append('email', formData.email);
       data.append('class', formData.class);
+      data.append('password', formData.password);
       photos.forEach((photo) => {
         data.append('photos', photo);
       });
@@ -198,7 +199,7 @@ export default function StudentsList() {
           message: `Étudiant enregistré avec succès! (${response.photos_analyzed} photos analyzed; ${response.duplicates_skipped ?? 0} exact duplicates skipped)`,
         });
         setShowAddForm(false);
-        setFormData({ name: '', email: '', class: '' });
+        setFormData({ name: '', email: '', class: '', password: '' });
         setPhotos([]);
         loadStudents();
       } else {
@@ -347,7 +348,16 @@ export default function StudentsList() {
 
   return (
     <>
-    <Dialog open={showAddForm} onOpenChange={setShowAddForm}>
+    <Dialog
+      open={showAddForm}
+      onOpenChange={(open) => {
+        setShowAddForm(open);
+        if (!open) {
+          setFormData({ name: '', email: '', class: '', password: '' });
+          setPhotos([]);
+        }
+      }}
+    >
       <motion.div
         variants={containerVariants}
         initial="hidden"
@@ -596,7 +606,20 @@ export default function StudentsList() {
                 required
               />
             </div>
-
+            <div>
+              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Initial password *
+              </label>
+              <Input
+                type="password"
+                autoComplete="new-password"
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                className={cn(inputClass, 'pl-3')}
+                placeholder="Set the student's sign-in password"
+                required
+              />
+            </div>
           </div>
 
           <div>
@@ -617,7 +640,7 @@ export default function StudentsList() {
               variant="outline"
               onClick={() => {
                 setShowAddForm(false);
-                setFormData({ name: '', email: '', class: '' });
+                setFormData({ name: '', email: '', class: '', password: '' });
                 setPhotos([]);
               }}
               className="h-10 rounded-lg px-4"

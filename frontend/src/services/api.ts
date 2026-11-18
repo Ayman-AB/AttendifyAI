@@ -9,6 +9,22 @@ export interface Student {
   photos_count?: number;
 }
 
+export interface StudentAccount {
+  student_id: number;
+  student_name: string;
+  email: string;
+  class: string | null;
+}
+
+export interface StudentAttendanceRecord {
+  attendance_id: number;
+  session_id: number;
+  status: 'present' | 'absent';
+  checked_at: string;
+  session_date: string;
+  course_name: string | null;
+}
+
 export interface Professor {
   professor_id: number;
   professor_name: string;
@@ -85,6 +101,42 @@ export const api = {
   },
 
   // Student endpoints
+  async loginStudent(email: string, password: string): Promise<{
+    success: boolean;
+    message: string;
+    student?: StudentAccount;
+  }> {
+    const response = await fetch(`${API_BASE_URL}/api/students/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.message || 'Failed to log in as student');
+    }
+
+    return data;
+  },
+
+  async getStudentAttendance(studentId: number): Promise<{
+    success: boolean;
+    attendance_history: StudentAttendanceRecord[];
+    total_sessions: number;
+    present_count: number;
+    absent_count: number;
+  }> {
+    const response = await fetch(`${API_BASE_URL}/api/attendance/student/${studentId}`);
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || data.message || 'Failed to load attendance history');
+    }
+
+    return data;
+  },
+
   async registerStudent(formData: FormData): Promise<{
     success: boolean;
     message?: string;

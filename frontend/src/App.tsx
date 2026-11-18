@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 // Layouts
 import AdminLayout from './components/AdminLayout';
 import ProfessorLayout from './components/ProfessorLayout';
+import StudentLayout from './components/StudentLayout';
 
 // Pages
 import Login from './pages/Login';
@@ -15,6 +16,9 @@ import Absences from './pages/Absences';
 import ProfessorsList from './pages/ProfessorsList';
 import Classes from './pages/Classes';
 import ProfessorDashboard from './pages/ProfessorDashboard';
+import StudentDashboard from './pages/StudentDashboard';
+import StudentAttendance from './pages/StudentAttendance';
+import StudentJustifications from './pages/StudentJustifications';
 
 // Protected Route Components
 function AdminRoute({ children }: { children: React.ReactNode }) {
@@ -33,6 +37,14 @@ function ProfessorRoute({ children }: { children: React.ReactNode }) {
   return <ProfessorLayout>{children}</ProfessorLayout>;
 }
 
+function StudentRoute({ children }: { children: React.ReactNode }) {
+  const { role } = useAuth();
+  if (role !== 'student') {
+    return <Navigate to="/login" replace />;
+  }
+  return <StudentLayout>{children}</StudentLayout>;
+}
+
 function AppRoutes() {
   const { role } = useAuth();
 
@@ -42,6 +54,7 @@ function AppRoutes() {
       <Route path="/login" element={
         role === 'admin' ? <Navigate to="/admin" replace /> :
         role === 'professor' ? <Navigate to="/professor" replace /> :
+        role === 'student' ? <Navigate to="/student" replace /> :
         <Login />
       } />
 
@@ -54,6 +67,11 @@ function AppRoutes() {
 
       {/* Professor Routes */}
       <Route path="/professor" element={<ProfessorRoute><ProfessorDashboard /></ProfessorRoute>} />
+
+      {/* Student Routes */}
+      <Route path="/student" element={<StudentRoute><StudentDashboard /></StudentRoute>} />
+      <Route path="/student/attendance" element={<StudentRoute><StudentAttendance /></StudentRoute>} />
+      <Route path="/student/justifications" element={<StudentRoute><StudentJustifications /></StudentRoute>} />
 
       {/* Default redirect */}
       <Route path="*" element={<Navigate to="/login" replace />} />

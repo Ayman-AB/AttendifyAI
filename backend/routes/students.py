@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from typing import List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 from models.student import Student
 from models.database import db
 from utils.face_recognition import face_engine
@@ -67,6 +67,10 @@ class StudentDetailResponse(BaseModel):
     success: bool
     student: dict
 
+class StudentLogin(BaseModel):
+    email: EmailStr
+    password: str
+
 class MessageResponse(BaseModel):
     success: bool
     message: str
@@ -74,10 +78,29 @@ class MessageResponse(BaseModel):
     photos_analyzed: Optional[int] = None
     duplicates_skipped: Optional[int] = None
 
+@router.post("/login")
+async def login_student(data: StudentLogin):
+    """Authenticate a student."""
+    try:
+        student = Student.authenticate(str(data.email), data.password)
+        if not student:
+            raise HTTPException(status_code=401, detail="Invalid email or password")
+
+        return {
+            "success": True,
+            "message": "Login successful",
+            "student": student,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
 @router.post("/register", response_model=MessageResponse, status_code=201)
 async def register_student(
     name: str = Form(...),
     email: str = Form(...),
+    password: str = Form(...),
     class_name: str = Form(default="", alias="class"),
     photos: List[UploadFile] = File(...)
 ):
@@ -136,7 +159,13 @@ async def register_student(
             'image_hashes': image_hashes,
         }
         try:
-            student_id = Student.create(name, class_name, email, json.dumps(embeddings_data))
+            student_id = Student.create(
+                name,
+                class_name,
+                email,
+                json.dumps(embeddings_data),
+                password=password,
+            )
         except ValueError as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
         

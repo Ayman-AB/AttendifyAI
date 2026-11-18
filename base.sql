@@ -5,7 +5,8 @@ CREATE TABLE IF NOT EXISTS students (
     student_id INT AUTO_INCREMENT PRIMARY KEY,
     student_name VARCHAR(100) NOT NULL,
     class VARCHAR(50),
-    email VARCHAR(100),
+    email VARCHAR(100) UNIQUE,
+    password_hash VARCHAR(255) DEFAULT NULL,
     face_embeddings TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
