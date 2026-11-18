@@ -1,4 +1,7 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+'use client';
+
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LayoutDashboard, Menu, X, Sun, Moon, LogOut, User } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
@@ -6,14 +9,20 @@ import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 
 export default function ProfessorLayout({ children }: { children: React.ReactNode }) {
-  const location = useLocation();
-  const navigate = useNavigate();
+  const pathname = usePathname();
+  const router = useRouter();
   const { theme, toggleTheme } = useTheme();
-  const { user, logout } = useAuth();
+  const { user, role, isLoading, logout } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isLoading && role !== 'professor') {
+      router.replace('/login');
+    }
+  }, [role, isLoading, router]);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -39,12 +48,20 @@ export default function ProfessorLayout({ children }: { children: React.ReactNod
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    router.push('/login');
   };
 
   const navItems = [
     { path: '/professor', icon: LayoutDashboard, label: 'Dashboard' },
   ];
+
+  if (isLoading || role !== 'professor') {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 transition-colors duration-200">
@@ -61,7 +78,7 @@ export default function ProfessorLayout({ children }: { children: React.ReactNod
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
-            <Link to="/professor" className="flex items-center group">
+            <Link href="/professor" className="flex items-center group">
               <div className="w-9 h-9 rounded-lg bg-brand-600 flex items-center justify-center">
                 <span className="text-white font-bold text-lg">A</span>
               </div>
@@ -76,11 +93,11 @@ export default function ProfessorLayout({ children }: { children: React.ReactNod
             <div className="hidden md:flex items-center space-x-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const isActive = location.pathname === item.path;
+                const isActive = pathname === item.path;
                 return (
                   <Link
                     key={item.path}
-                    to={item.path}
+                    href={item.path}
                     className={`nav-link ${isActive ? 'nav-link-active' : ''}`}
                   >
                     <Icon className="h-4 w-4 mr-2" />
@@ -95,7 +112,6 @@ export default function ProfessorLayout({ children }: { children: React.ReactNod
                   onClick={() => setShowProfileDropdown(!showProfileDropdown)}
                   className="flex items-center gap-3 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                 >
-                  
                   <div className="w-9 h-9 rounded-full bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center">
                     <User className="w-5 h-5 text-brand-600 dark:text-brand-400" />
                   </div>
@@ -201,11 +217,11 @@ export default function ProfessorLayout({ children }: { children: React.ReactNod
                 
                 {navItems.map((item) => {
                   const Icon = item.icon;
-                  const isActive = location.pathname === item.path;
+                  const isActive = pathname === item.path;
                   return (
                     <Link
                       key={item.path}
-                      to={item.path}
+                      href={item.path}
                       onClick={() => setIsMenuOpen(false)}
                       className={`nav-link w-full ${isActive ? 'nav-link-active' : ''}`}
                     >
@@ -232,7 +248,7 @@ export default function ProfessorLayout({ children }: { children: React.ReactNod
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <AnimatePresence mode="wait">
             <motion.div
-              key={location.pathname}
+              key={pathname}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}

@@ -1,14 +1,19 @@
-from fastapi import APIRouter, HTTPException, UploadFile, File, Form
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Depends
 from typing import List, Optional
 from pydantic import BaseModel
 from models.student import Student
 from models.session import Session, Attendance
 from utils.face_recognition import face_engine
 from utils.file_handler import validate_image_file
+from core.deps import require_roles
 from datetime import datetime
 import json
 
-router = APIRouter(prefix="/api/attendance", tags=["attendance"])
+router = APIRouter(
+    prefix="/api/attendance",
+    tags=["attendance"],
+    dependencies=[Depends(require_roles("admin", "professor"))]
+)
 
 # Pydantic models for responses
 class PresentStudent(BaseModel):

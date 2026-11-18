@@ -3,12 +3,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 import uvicorn
+import os
 
 from config import get_settings
 from models.database import db
+from models.user import ensure_admin
 from routes.students import router as students_router
 from routes.attendance import router as attendance_router
 from routes.professors import router as professors_router
+from routes.auth import router as auth_router
 
 settings = get_settings()
 
@@ -18,6 +21,10 @@ async def lifespan(app: FastAPI):
     # Startup
     print("🚀 Démarrage de l'application...")
     db.connect()
+    if settings.admin_email and settings.admin_password:
+        ensure_admin(settings.admin_email, settings.admin_password)
+    else:
+        print("⚠️ ADMIN_EMAIL ou ADMIN_PASSWORD non défini. Aucun administrateur initial configuré.")
     yield
     # Shutdown
     print("🛑 Arrêt de l'application...")
@@ -34,13 +41,14 @@ app = FastAPI(
 # CORS Configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # En production, spécifiez les domaines autorisés
+    allow_origins=[settings.frontend_origin],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # Include routers
+app.include_router(auth_router)
 app.include_router(students_router)
 app.include_router(attendance_router)
 app.include_router(professors_router)
@@ -54,7 +62,7 @@ async def root():
         "version": settings.app_version,
         "endpoints": {
             "health": "/api/health",
-            "students": "/api/students",
+            "students": "/api/students/",
             "attendance": "/api/attendance",
             "professors": "/api/professors",
             "docs": "/docs",
@@ -84,9 +92,10 @@ async def general_exception_handler(request: Request, exc: Exception):
     )
 
 if __name__ == "__main__":
+    reload = os.getenv("DEBUG", "false").lower() == "true"
     uvicorn.run(
         "app:app",
         host="0.0.0.0",
         port=5000,
-        reload=settings.debug
+        reload=reload
     )

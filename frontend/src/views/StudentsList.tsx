@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Search, Filter, User, Mail, Calendar, Users, Plus, Camera, GraduationCap } from 'lucide-react';
