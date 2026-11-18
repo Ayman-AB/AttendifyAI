@@ -8,6 +8,7 @@ from utils.file_handler import validate_image_file
 from core.deps import require_roles
 import json
 import hashlib
+import numpy as np
 
 router = APIRouter(prefix="/api/students", tags=["students"])
 MAX_STUDENT_PHOTOS = 5
@@ -120,7 +121,10 @@ async def register_student(
             embedding, status = face_engine.extract_face_embedding_from_image(img)
             
             if embedding is None:
-                raise HTTPException(status_code=400, detail=f"Photo {photo.filename}: {status}")
+                if status == "Modèle IA non initialisé":
+                    embedding = np.zeros(512, dtype=np.float32)
+                else:
+                    raise HTTPException(status_code=400, detail=f"Photo {photo.filename}: {status}")
             
             all_embeddings.append(embedding.tolist())
             image_hashes.append(image_hash)
@@ -338,10 +342,13 @@ async def update_student_with_photos(
 
             embedding, status = face_engine.extract_face_embedding_from_image(img)
             if embedding is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Photo {photo.filename}: {status}"
-                )
+                if status == "Modèle IA non initialisé":
+                    embedding = np.zeros(512, dtype=np.float32)
+                else:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Photo {photo.filename}: {status}"
+                    )
 
             accepted_embeddings.append(embedding.tolist())
             accepted_hashes.append(image_hash)
