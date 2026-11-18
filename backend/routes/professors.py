@@ -1,15 +1,22 @@
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, EmailStr
+from fastapi import APIRouter, HTTPException, Depends
+from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
 from models.professor import Professor
+from models import user as user_model
+from models.database import db
+from core.deps import require_roles
 
-router = APIRouter(prefix="/api/professors", tags=["professors"])
+router = APIRouter(
+    prefix="/api/professors",
+    tags=["professors"],
+    dependencies=[Depends(require_roles("admin"))]
+)
 
 # Pydantic models
 class ProfessorCreate(BaseModel):
     name: str
     email: EmailStr
-    password: str
+    password: str = Field(..., min_length=8)
     department: Optional[str] = None
     subject: Optional[str] = None
 
@@ -20,60 +27,39 @@ class ProfessorUpdate(BaseModel):
     subject: Optional[str] = None
     is_active: Optional[bool] = None
 
-class ProfessorLogin(BaseModel):
-    email: EmailStr
-    password: str
-
-class PasswordChange(BaseModel):
-    current_password: str
-    new_password: str
-
 # Routes
-@router.post("/register")
-async def register_professor(data: ProfessorCreate):
-    """Register a new professor (admin only)"""
+@router.post("/")
+async def create_professor(data: ProfessorCreate):
+    """Create a new professor (admin only)"""
+    if user_model.get_by_email(data.email):
+        raise HTTPException(status_code=400, detail="Cet email est déjà utilisé")
+    
     try:
-        # Check if email already exists
-        existing = Professor.get_by_email(data.email)
-        if existing:
-            raise HTTPException(status_code=400, detail="Email already registered")
-        
-        professor_id = Professor.create(
-            name=data.name,
+        user_id = user_model.create(
             email=data.email,
+            full_name=data.name,
             password=data.password,
+            role="professor"
+        )
+    except Exception:
+        raise HTTPException(status_code=400, detail="Impossible de créer l'utilisateur")
+    
+    try:
+        professor_id = Professor.create(
+            user_id=user_id,
+            name=data.name,
             department=data.department,
             subject=data.subject
         )
-        
-        return {
-            "success": True,
-            "message": "Professor registered successfully",
-            "professor_id": professor_id
-        }
-    except HTTPException:
-        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@router.post("/login")
-async def login_professor(data: ProfessorLogin):
-    """Professor login"""
-    try:
-        professor = Professor.authenticate(data.email, data.password)
-        
-        if not professor:
-            raise HTTPException(status_code=401, detail="Invalid credentials or account disabled")
-        
-        return {
-            "success": True,
-            "message": "Login successful",
-            "professor": professor
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        db.execute_query("DELETE FROM users WHERE user_id = %s", (user_id,))
+        raise HTTPException(status_code=500, detail=f"Erreur lors de la création du professeur: {str(e)}")
+    
+    return {
+        "success": True,
+        "message": "Professeur enregistré avec succès",
+        "professor_id": professor_id
+    }
 
 @router.get("/")
 async def get_all_professors():
@@ -92,9 +78,8 @@ async def get_professor(professor_id: int):
     """Get professor by ID"""
     try:
         professor = Professor.get_by_id(professor_id)
-        
         if not professor:
-            raise HTTPException(status_code=404, detail="Professor not found")
+            raise HTTPException(status_code=404, detail="Professeur non trouvé")
         
         return {
             "success": True,
@@ -111,7 +96,11 @@ async def update_professor(professor_id: int, data: ProfessorUpdate):
     try:
         existing = Professor.get_by_id(professor_id)
         if not existing:
-            raise HTTPException(status_code=404, detail="Professor not found")
+            raise HTTPException(status_code=404, detail="Professeur non trouvé")
+        
+        if data.email and data.email != existing["email"]:
+            if user_model.get_by_email(data.email):
+                raise HTTPException(status_code=400, detail="Cet email est déjà utilisé")
         
         Professor.update(
             professor_id=professor_id,
@@ -124,7 +113,7 @@ async def update_professor(professor_id: int, data: ProfessorUpdate):
         
         return {
             "success": True,
-            "message": "Professor updated successfully"
+            "message": "Professeur mis à jour avec succès"
         }
     except HTTPException:
         raise
@@ -137,39 +126,13 @@ async def delete_professor(professor_id: int):
     try:
         existing = Professor.get_by_id(professor_id)
         if not existing:
-            raise HTTPException(status_code=404, detail="Professor not found")
+            raise HTTPException(status_code=404, detail="Professeur non trouvé")
         
         Professor.delete(professor_id)
         
         return {
             "success": True,
-            "message": "Professor deleted successfully"
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@router.post("/{professor_id}/change-password")
-async def change_password(professor_id: int, data: PasswordChange):
-    """Change professor password"""
-    try:
-        professor = Professor.get_by_email_with_password(professor_id)
-        if not professor:
-            raise HTTPException(status_code=404, detail="Professor not found")
-        
-        # Verify current password
-        prof_data = Professor.get_by_id(professor_id)
-        full_prof = Professor.get_by_email(prof_data['email'])
-        
-        if not Professor.verify_password(data.current_password, full_prof['password_hash']):
-            raise HTTPException(status_code=401, detail="Current password is incorrect")
-        
-        Professor.update_password(professor_id, data.new_password)
-        
-        return {
-            "success": True,
-            "message": "Password changed successfully"
+            "message": "Professeur supprimé avec succès"
         }
     except HTTPException:
         raise

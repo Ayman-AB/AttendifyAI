@@ -35,6 +35,7 @@ class FaceRecognitionEngine:
                 return
             
             # Créer le modèle avec CPU uniquement
+            # TODO verify why he import all insightface
             self.model = insightface.app.FaceAnalysis(
                 name=settings.face_detection_model,
                 providers=['CPUExecutionProvider']  # Forcer CPU
@@ -57,7 +58,7 @@ class FaceRecognitionEngine:
             
             if len(faces) == 0:
                 return None, "Aucun visage détecté"
-            
+            #TODO he is taking just one face , the most appearing one 
             # Prendre le plus grand visage détecté
             face = max(faces, key=lambda f: (f.bbox[2]-f.bbox[0]) * (f.bbox[3]-f.bbox[1]))
             embedding = face.embedding

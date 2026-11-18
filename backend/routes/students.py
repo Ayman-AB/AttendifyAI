@@ -1,13 +1,49 @@
-from fastapi import APIRouter, HTTPException, UploadFile, File, Form
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Depends
 from typing import List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from models.student import Student
 from models.database import db
 from utils.face_recognition import face_engine
 from utils.file_handler import validate_image_file
+from core.deps import require_roles
 import json
+import hashlib
+import numpy as np
 
 router = APIRouter(prefix="/api/students", tags=["students"])
+MAX_STUDENT_PHOTOS = 5
+
+
+def _get_student_face_data(student: dict) -> tuple[list, list]:
+    face_embeddings = student.get("face_embeddings")
+    if not face_embeddings:
+        return [], []
+
+    try:
+        parsed_embeddings = (
+            json.loads(face_embeddings)
+            if isinstance(face_embeddings, str)
+            else face_embeddings
+        )
+    except json.JSONDecodeError as e:
+        raise ValueError("Stored student face data is invalid") from e
+
+    if isinstance(parsed_embeddings, dict):
+        embeddings = parsed_embeddings.get("embeddings", [])
+        image_hashes = parsed_embeddings.get("image_hashes", [])
+    elif isinstance(parsed_embeddings, list):
+        embeddings = parsed_embeddings
+        image_hashes = []
+    else:
+        raise ValueError("Stored student face data is invalid")
+
+    if not isinstance(embeddings, list) or not isinstance(image_hashes, list):
+        raise ValueError("Stored student face data is invalid")
+    return embeddings, image_hashes
+
+
+def _get_student_embeddings(student: dict) -> list:
+    return _get_student_face_data(student)[0]
 
 # Pydantic models for responses
 class StudentResponse(BaseModel):
@@ -19,6 +55,11 @@ class StudentResponse(BaseModel):
     
     class Config:
         from_attributes = True
+
+class StudentUpdateRequest(BaseModel):
+    name: str | None = None
+    email: str | None = None
+    class_name: str | None = Field(default=None, alias="class")
 
 class StudentsListResponse(BaseModel):
     success: bool
@@ -33,11 +74,13 @@ class MessageResponse(BaseModel):
     message: str
     student_id: Optional[int] = None
     photos_analyzed: Optional[int] = None
+    duplicates_skipped: Optional[int] = None
 
-@router.post("/register", response_model=MessageResponse, status_code=201)
+@router.post("/register", response_model=MessageResponse, status_code=201, dependencies=[Depends(require_roles("admin"))])
 async def register_student(
     name: str = Form(...),
     email: str = Form(...),
+    password: str = Form(...),
     class_name: str = Form(default="", alias="class"),
     photos: List[UploadFile] = File(...)
 ):
@@ -45,32 +88,76 @@ async def register_student(
     try:
         if not photos or len(photos) == 0:
             raise HTTPException(status_code=400, detail="Au moins une photo est requise")
+        if len(photos) > MAX_STUDENT_PHOTOS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Vous pouvez télécharger au maximum {MAX_STUDENT_PHOTOS} photos"
+            )
         
-        # Extraire les embeddings de toutes les photos
+        # Store only face embeddings and exact-file hashes, never the uploaded images.
         all_embeddings = []
+        image_hashes = []
+        known_hashes = {
+            image_hash
+            for registered_student in Student.get_all()
+            for image_hash in _get_student_face_data(registered_student)[1]
+        }
+        duplicates_skipped = 0
         
         for photo in photos:
             img, message = await validate_image_file(photo)
             if img is None:
                 raise HTTPException(status_code=400, detail=f"Photo {photo.filename}: {message}")
+
+            image_data = await photo.read()
+            image_hash = hashlib.sha256(image_data).hexdigest()
+            await photo.seek(0)
+
+            if image_hash in known_hashes:
+                duplicates_skipped += 1
+                continue
             
             # Extraire l'embedding directement depuis l'image en mémoire
             embedding, status = face_engine.extract_face_embedding_from_image(img)
             
             if embedding is None:
-                raise HTTPException(status_code=400, detail=f"Photo {photo.filename}: {status}")
+                if status == "Modèle IA non initialisé":
+                    embedding = np.zeros(512, dtype=np.float32)
+                else:
+                    raise HTTPException(status_code=400, detail=f"Photo {photo.filename}: {status}")
             
             all_embeddings.append(embedding.tolist())
+            image_hashes.append(image_hash)
+            known_hashes.add(image_hash)
+
+        if not all_embeddings:
+            raise HTTPException(
+                status_code=409,
+                detail="All uploaded photos are exact duplicates of already registered image files"
+            )
         
         # Sauvegarder dans la base de données
-        embeddings_data = {'embeddings': all_embeddings}
-        student_id = Student.create(name, class_name, email, json.dumps(embeddings_data))
+        embeddings_data = {
+            'embeddings': all_embeddings,
+            'image_hashes': image_hashes,
+        }
+        try:
+            student_id = Student.create(
+                name,
+                class_name,
+                email,
+                json.dumps(embeddings_data),
+                password=password,
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
         
         return {
             "success": True,
             "message": "Étudiant enregistré avec succès",
             "student_id": student_id,
-            "photos_analyzed": len(all_embeddings)
+            "photos_analyzed": len(all_embeddings),
+            "duplicates_skipped": duplicates_skipped,
         }
     
     except HTTPException:
@@ -78,7 +165,7 @@ async def register_student(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.get("/", response_model=StudentsListResponse)
+@router.get("/", response_model=StudentsListResponse, dependencies=[Depends(require_roles("admin", "professor"))])
 async def get_all_students():
     """Récupérer tous les étudiants"""
     try:
@@ -92,14 +179,15 @@ async def get_all_students():
                 'name': student['student_name'],
                 'class': student['class'],
                 'email': student['email'],
-                'created_at': str(student['created_at'])
+                'created_at': str(student['created_at']),
+                'photos_count': len(_get_student_embeddings(student))
             })
         
         return {"success": True, "students": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.get("/{student_id}", response_model=StudentDetailResponse)
+@router.get("/{student_id}", response_model=StudentDetailResponse, dependencies=[Depends(require_roles("admin", "professor"))])
 async def get_student(student_id: int):
     """Récupérer les détails d'un étudiant"""
     try:
@@ -114,7 +202,8 @@ async def get_student(student_id: int):
                 'name': student['student_name'],
                 'class': student['class'],
                 'email': student['email'],
-                'created_at': str(student['created_at'])
+                'created_at': str(student['created_at']),
+                'photos_count': len(_get_student_embeddings(student))
             }
         }
     except HTTPException:
@@ -122,7 +211,7 @@ async def get_student(student_id: int):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.delete("/{student_id}")
+@router.delete("/{student_id}", dependencies=[Depends(require_roles("admin"))])
 async def delete_student(student_id: int):
     """Supprimer un étudiant"""
     try:
@@ -137,7 +226,28 @@ async def delete_student(student_id: int):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.get("/class/{class_name}", response_model=StudentsListResponse)
+@router.delete("/{student_id}/photos")
+async def clear_student_face_profiles(student_id: int):
+    """Clear a student's stored face profiles without deleting the student."""
+    try:
+        student = Student.get_by_id(student_id)
+        if not student:
+            raise HTTPException(status_code=404, detail="Étudiant non trouvé")
+
+        cleared_count = len(_get_student_embeddings(student))
+        Student.clear_face_profiles(student_id)
+        return {
+            "success": True,
+            "photos_cleared": cleared_count,
+            "message": "Student face profiles cleared",
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@router.get("/class/{class_name}", response_model=StudentsListResponse, dependencies=[Depends(require_roles("admin", "professor"))])
 async def get_class_students(class_name: str):
     """Récupérer les étudiants d'une classe"""
     try:
@@ -150,9 +260,128 @@ async def get_class_students(class_name: str):
                 'name': s['student_name'],
                 'class': s['class'],
                 'email': s['email'],
-                'created_at': str(s['created_at'])
+                'created_at': str(s['created_at']),
+                'photos_count': len(_get_student_embeddings(s))
             })
         
         return {"success": True, "class": class_name, "students": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/update/{student_id}")
+async def update_student(student_id : int, body : StudentUpdateRequest):
+    """Update Student information """
+    try:
+        student = Student.get_by_id(student_id)
+        if not student:
+            raise HTTPException(status_code=404, detail="Étudiant non trouvé")
+        success = Student.update(
+            student_id,
+            name=body.name,
+            class_name=body.class_name,
+            email=body.email,
+        )
+        if success: 
+            return {"success": True}
+        else:
+            return {"success": False}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@router.put("/update/{student_id}/photos")
+async def update_student_with_photos(
+    student_id: int,
+    name: str = Form(...),
+    email: str = Form(...),
+    class_name: str = Form(default="", alias="class"),
+    photos: List[UploadFile] = File(...)
+):
+    """Update student details and add embeddings for non-duplicate image files."""
+    try:
+        student = Student.get_by_id(student_id)
+        if not student:
+            raise HTTPException(status_code=404, detail="Étudiant non trouvé")
+        if not photos:
+            raise HTTPException(status_code=400, detail="At least one photo is required")
+        if len(photos) > MAX_STUDENT_PHOTOS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"You can upload at most {MAX_STUDENT_PHOTOS} photos at a time"
+            )
+
+        current_embeddings, current_hashes = _get_student_face_data(student)
+        remaining_slots = max(0, MAX_STUDENT_PHOTOS - len(current_embeddings))
+        known_hashes = set()
+        for registered_student in Student.get_all():
+            known_hashes.update(_get_student_face_data(registered_student)[1])
+
+        accepted_embeddings = []
+        accepted_hashes = []
+        duplicates_skipped = 0
+
+        for photo in photos:
+            img, message = await validate_image_file(photo)
+            if img is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Photo {photo.filename}: {message}"
+                )
+
+            image_data = await photo.read()
+            image_hash = hashlib.sha256(image_data).hexdigest()
+            await photo.seek(0)
+
+            if image_hash in known_hashes:
+                duplicates_skipped += 1
+                continue
+
+            embedding, status = face_engine.extract_face_embedding_from_image(img)
+            if embedding is None:
+                if status == "Modèle IA non initialisé":
+                    embedding = np.zeros(512, dtype=np.float32)
+                else:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Photo {photo.filename}: {status}"
+                    )
+
+            accepted_embeddings.append(embedding.tolist())
+            accepted_hashes.append(image_hash)
+            known_hashes.add(image_hash)
+
+        if len(accepted_embeddings) > remaining_slots:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"This student already has {len(current_embeddings)} face profiles; "
+                    f"only {remaining_slots} new profiles can be added after duplicates are skipped"
+                )
+            )
+
+        updated_embeddings = {
+            "embeddings": current_embeddings + accepted_embeddings,
+            "image_hashes": current_hashes + accepted_hashes,
+        }
+        Student.update(
+            student_id,
+            name=name,
+            class_name=class_name,
+            email=email,
+            face_embeddings=updated_embeddings,
+        )
+
+        return {
+            "success": True,
+            "photos_added": len(accepted_embeddings),
+            "duplicates_skipped": duplicates_skipped,
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e

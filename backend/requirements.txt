@@ -7,16 +7,18 @@ pydantic-settings==2.7.1
 email-validator==2.1.0
 
 # Database
-mysql-connector-python
+mysql-connector-python	
 
 # Image Processing & AI
-opencv-python==4.8.0.74
+opencv-python-headless==4.10.0.84
 numpy==1.26.4
 scikit-learn==1.3.0
 onnxruntime
 
-# Utils
+# Utils & Security
 python-dotenv==1.0.0
+bcrypt==4.2.1
+PyJWT==2.10.1
 
 # insightface - install separately with:
 # pip install https://github.com/Gourieff/Assets/raw/main/Insightface/insightface-0.7.3-cp311-cp311-win_amd64.whl

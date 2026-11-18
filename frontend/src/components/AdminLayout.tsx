@@ -1,17 +1,26 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+'use client';
+
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Users, CalendarCheck, LayoutDashboard, GraduationCap, Menu, X, Sun, Moon, LogOut } from 'lucide-react';
+import { Users, CalendarCheck, LayoutDashboard, GraduationCap, BookOpen, Menu, X, Sun, Moon, LogOut, Scan } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const location = useLocation();
-  const navigate = useNavigate();
+  const pathname = usePathname();
+  const router = useRouter();
   const { theme, toggleTheme } = useTheme();
-  const { logout } = useAuth();
+  const { role, isLoading, logout } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    if (!isLoading && role !== 'admin') {
+      router.replace('/login');
+    }
+  }, [role, isLoading, router]);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -21,15 +30,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    router.push('/login');
   };
 
   const navItems = [
     { path: '/admin', icon: LayoutDashboard, label: 'Dashboard' },
-    { path: '/admin/students', icon: Users, label: 'Students' },
+    { path: '/admin/students', icon: Users, label: 'Étudiants' },
+    { path: '/admin/verify', icon: Scan, label: 'Vérification IA' },
     { path: '/admin/absences', icon: CalendarCheck, label: 'Absences' },
-    { path: '/admin/professors', icon: GraduationCap, label: 'Professors' },
+    { path: '/admin/professors', icon: GraduationCap, label: 'Professeurs' },
+    { path: '/admin/classes', icon: BookOpen, label: 'Classes' },
   ];
+
+  if (isLoading || role !== 'admin') {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 transition-colors duration-200">
@@ -46,7 +65,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
-            <Link to="/admin" className="flex items-center group">
+            <Link href="/admin" className="flex items-center group">
               <div className="w-9 h-9 rounded-lg bg-brand-600 flex items-center justify-center">
                 <span className="text-white font-bold text-lg">A</span>
               </div>
@@ -64,11 +83,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <div className="hidden md:flex items-center space-x-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const isActive = location.pathname === item.path;
+                const isActive = pathname === item.path;
                 return (
                   <Link
                     key={item.path}
-                    to={item.path}
+                    href={item.path}
                     className={`nav-link ${isActive ? 'nav-link-active' : ''}`}
                   >
                     <Icon className="h-4 w-4 mr-2" />
@@ -126,11 +145,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <div className="px-4 py-3 space-y-1">
                 {navItems.map((item) => {
                   const Icon = item.icon;
-                  const isActive = location.pathname === item.path;
+                  const isActive = pathname === item.path;
                   return (
                     <Link
                       key={item.path}
-                      to={item.path}
+                      href={item.path}
                       onClick={() => setIsMenuOpen(false)}
                       className={`nav-link w-full ${isActive ? 'nav-link-active' : ''}`}
                     >
@@ -157,7 +176,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <AnimatePresence mode="wait">
             <motion.div
-              key={location.pathname}
+              key={pathname}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
