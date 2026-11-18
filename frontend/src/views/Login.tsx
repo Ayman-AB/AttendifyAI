@@ -38,6 +38,7 @@ export default function Login() {
       } else {
         router.push('/');
       }
+      router.refresh();
     } catch (err: any) {
       setError(err.message || 'Invalid credentials');
     } finally {
