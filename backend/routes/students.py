@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Depends
 from typing import List, Optional
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 from models.student import Student
 from models.database import db
 from utils.face_recognition import face_engine
@@ -68,34 +68,12 @@ class StudentDetailResponse(BaseModel):
     success: bool
     student: dict
 
-class StudentLogin(BaseModel):
-    email: EmailStr
-    password: str
-
 class MessageResponse(BaseModel):
     success: bool
     message: str
     student_id: Optional[int] = None
     photos_analyzed: Optional[int] = None
     duplicates_skipped: Optional[int] = None
-
-@router.post("/login")
-async def login_student(data: StudentLogin):
-    """Authenticate a student."""
-    try:
-        student = Student.authenticate(str(data.email), data.password)
-        if not student:
-            raise HTTPException(status_code=401, detail="Invalid email or password")
-
-        return {
-            "success": True,
-            "message": "Login successful",
-            "student": student,
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
 
 @router.post("/register", response_model=MessageResponse, status_code=201, dependencies=[Depends(require_roles("admin"))])
 async def register_student(
