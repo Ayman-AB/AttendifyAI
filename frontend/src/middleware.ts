@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
 
 export const config = {
-  matcher: ['/admin/:path*', '/professor/:path*', '/student/:path*', '/login'],
+  matcher: ['/admin/:path*', '/professor/:path*', '/verify/:path*', '/student/:path*', '/login'],
 };
 
 function getRoleHome(role?: string): string {
@@ -22,7 +22,8 @@ export async function middleware(request: NextRequest) {
 
   if (token) {
     try {
-      const secret = new TextEncoder().encode(process.env.JWT_SECRET || '');
+      const jwtSecret = process.env.JWT_SECRET || 'dev-jwt-secret-change-in-production';
+      const secret = new TextEncoder().encode(jwtSecret);
       const { payload } = await jwtVerify(token, secret, {
         algorithms: ['HS256'],
       });
@@ -54,6 +55,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL(roleHome, request.url));
   }
   if (pathname.startsWith('/professor') && role !== 'professor') {
+    return NextResponse.redirect(new URL(roleHome, request.url));
+  }
+  if (pathname.startsWith('/verify') && role !== 'professor' && role !== 'admin') {
     return NextResponse.redirect(new URL(roleHome, request.url));
   }
   if (pathname.startsWith('/student') && role !== 'student') {
