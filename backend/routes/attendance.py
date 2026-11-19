@@ -3,6 +3,7 @@ from typing import List, Optional
 from pydantic import BaseModel
 from models.student import Student
 from models.session import Session, Attendance
+from models.notification import notify_absences, retract_absence
 from utils.face_recognition import face_engine
 from utils.file_handler import validate_image_file
 from core.deps import require_roles
@@ -95,6 +96,8 @@ async def verify_attendance(
             else:
                 absent_students.append(record)
         
+        notify_absences({"course_name": course_name, "session_date": session_date}, absent_students)
+
         return {
             'success': True,
             'message': 'Présence vérifiée et enregistrée avec succès',
@@ -118,10 +121,17 @@ async def update_attendance_status(attendance_id: int, data: AttendanceStatusUpd
     if data.status not in ["present", "absent"]:
         raise HTTPException(status_code=400, detail="Le statut doit être 'present' ou 'absent'")
     
+    previous = Attendance.get_with_session(attendance_id)
     success = Attendance.update_status(attendance_id, data.status)
     if not success:
         raise HTTPException(status_code=500, detail="Échec de mise à jour du statut")
         
+    if previous and previous["status"] != data.status:
+        if data.status == "absent":
+            notify_absences(previous, [{"attendance_id": attendance_id, "student_id": previous["student_id"]}])
+        else:
+            retract_absence(attendance_id)
+
     return {
         "success": True, 
         "message": f"Statut mis à jour : {data.status}",

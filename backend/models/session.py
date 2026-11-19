@@ -74,6 +74,17 @@ class Attendance:
         return db.fetch_all(query, (student_id,))
     
     @staticmethod
+    def get_with_session(attendance_id):
+        """Récupérer une présence avec les informations de session"""
+        query = """
+            SELECT a.student_id, a.status, s.course_name, s.session_date 
+            FROM attendance a 
+            JOIN sessions s ON s.session_id = a.session_id 
+            WHERE a.attendance_id = %s
+        """
+        return db.fetch_one(query, (attendance_id,))
+
+    @staticmethod
     def update_status(attendance_id, status):
         """Mettre à jour le statut de présence"""
         query = "UPDATE attendance SET status = %s WHERE attendance_id = %s"

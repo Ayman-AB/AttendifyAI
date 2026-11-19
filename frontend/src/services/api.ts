@@ -93,6 +93,16 @@ export interface AttendanceResult {
   absent_students: AttendanceStudent[];
 }
 
+export interface AppNotification {
+  notification_id: number;
+  type: 'absence_recorded' | 'justification_submitted' | 'justification_validated' | 'justification_rejected';
+  title: string;
+  message: string;
+  link: string | null;
+  is_read: boolean;
+  created_at: string;
+}
+
 async function request<T = any>(endpoint: string, options: RequestInit = {}): Promise<T> {
   if (endpoint === '/api/students') {
     endpoint = '/api/students/';
@@ -347,6 +357,27 @@ export const api = {
     return request('/api/auth/change-password', {
       method: 'POST',
       body: JSON.stringify({ current_password, new_password }),
+    });
+  },
+
+  // Notification endpoints
+  async getNotifications(limit = 20): Promise<{
+    success: boolean;
+    notifications: AppNotification[];
+    unread_count: number;
+  }> {
+    return request(`/api/notifications/?limit=${limit}`);
+  },
+
+  async markNotificationRead(id: number): Promise<{ success: boolean; message?: string }> {
+    return request(`/api/notifications/${id}/read`, {
+      method: 'PUT',
+    });
+  },
+
+  async markAllNotificationsRead(): Promise<{ success: boolean; message?: string }> {
+    return request('/api/notifications/read-all', {
+      method: 'PUT',
     });
   },
 };
