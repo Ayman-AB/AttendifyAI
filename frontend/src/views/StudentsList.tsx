@@ -14,6 +14,12 @@ import {
   Camera,
   GraduationCap,
   Trash2,
+  Clock,
+  TrendingUp,
+  CheckCircle2,
+  XCircle,
+  RotateCcw,
+  BookOpen,
 } from 'lucide-react';
 import { api, Student } from '../services/api';
 import Notification from '../components/Notification';
@@ -76,6 +82,15 @@ export default function StudentsList() {
   const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
   const [studentToClearProfiles, setStudentToClearProfiles] = useState<Student | null>(null);
   const [photoUploadResetKey, setPhotoUploadResetKey] = useState(0);
+
+  // Historique complet pour la modale
+  const [historyStudent, setHistoryStudent] = useState<Student | null>(null);
+  const [historyRecords, setHistoryRecords] = useState<any[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyStats, setHistoryStats] = useState({ total: 0, present: 0, absent: 0, rate: 100 });
+  const [historyCourseFilter, setHistoryCourseFilter] = useState('all');
+  const [historyDateFilter, setHistoryDateFilter] = useState('');
+  const [historyStatusFilter, setHistoryStatusFilter] = useState<'all' | 'present' | 'absent'>('all');
   const [formData, setFormData] = useState({ name: '', email: '', class: '', password: '' });
   const [photos, setPhotos] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -276,6 +291,37 @@ export default function StudentsList() {
       });
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleOpenHistory = async (targetStudent: Student) => {
+    setHistoryStudent(targetStudent);
+    setHistoryLoading(true);
+    setHistoryCourseFilter('all');
+    setHistoryDateFilter('');
+    setHistoryStatusFilter('all');
+
+    try {
+      const data: any = await api.getStudentAttendance(targetStudent.student_id);
+      const history = data.attendance_history || [];
+      setHistoryRecords(history);
+
+      const total = data.total_sessions ?? history.length;
+      const present = data.present_count ?? history.filter((r: any) => r.status === 'present').length;
+      const absent = data.absent_count ?? history.filter((r: any) => r.status === 'absent').length;
+      const rate = data.attendance_rate ?? (total > 0 ? Math.round((present / total) * 100) : 100);
+
+      setHistoryStats({
+        total,
+        present,
+        absent,
+        rate,
+      });
+    } catch (err) {
+      console.error("Erreur chargement historique:", err);
+      setHistoryRecords([]);
+    } finally {
+      setHistoryLoading(false);
     }
   };
 
@@ -525,6 +571,17 @@ export default function StudentsList() {
                     </TableCell>
                     <TableCell className="px-5 py-4 text-right">
                       <div className="inline-flex items-center justify-end gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleOpenHistory(student)}
+                          aria-label={`Historique de ${student.name}`}
+                          className="h-8 rounded-md px-2.5 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
+                        >
+                          <Clock className="mr-1.5 h-3.5 w-3.5" />
+                          Historique
+                        </Button>
                         <Button
                           type="button"
                           variant="ghost"
@@ -911,6 +968,180 @@ export default function StudentsList() {
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+
+    {/* ═══ DIALOGUE HISTORIQUE D'ASSIDUITÉ D'UN ÉTUDIANT ═══ */}
+    <Dialog
+      open={historyStudent !== null}
+      onOpenChange={(open) => {
+        if (!open) {
+          setHistoryStudent(null);
+          setHistoryRecords([]);
+        }
+      }}
+    >
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto p-6 sm:rounded-2xl">
+        <DialogHeader className="border-b border-slate-100 pb-4 dark:border-slate-800">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+              <Clock className="h-5 w-5" />
+            </div>
+            <div>
+              <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white">
+                Historique de présence - {historyStudent?.name}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
+                {historyStudent?.email} {historyStudent?.class ? `• Classe: ${historyStudent.class}` : ''}
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+
+        {historyLoading ? (
+          <div className="flex min-h-60 flex-col items-center justify-center gap-3 p-8">
+            <div className="h-8 w-8 animate-spin rounded-full border-3 border-emerald-600 border-t-transparent" />
+            <p className="text-xs text-slate-500">Chargement de l'historique...</p>
+          </div>
+        ) : (
+          <div className="space-y-5 pt-3">
+            {/* Cartes stats */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/50 dark:bg-slate-800/40">
+                <span className="text-[11px] font-semibold uppercase text-slate-400">Assiduité</span>
+                <p className="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                  {historyStats.rate}%
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/50 dark:bg-slate-800/40">
+                <span className="text-[11px] font-semibold uppercase text-slate-400">Absences</span>
+                <p className="mt-1 text-2xl font-bold text-red-600 dark:text-red-400">
+                  {historyStats.absent}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/50 dark:bg-slate-800/40">
+                <span className="text-[11px] font-semibold uppercase text-slate-400">Présences</span>
+                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+                  {historyStats.present}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/50 dark:bg-slate-800/40">
+                <span className="text-[11px] font-semibold uppercase text-slate-400">Total séances</span>
+                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+                  {historyStats.total}
+                </p>
+              </div>
+            </div>
+
+            {/* Filtres matière / date / statut */}
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <select
+                value={historyCourseFilter}
+                onChange={(e) => setHistoryCourseFilter(e.target.value)}
+                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200"
+              >
+                <option value="all">Toutes les matières</option>
+                {Array.from(new Set(historyRecords.map((r) => r.course_name).filter(Boolean))).map((c: any) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+
+              <input
+                type="date"
+                value={historyDateFilter}
+                onChange={(e) => setHistoryDateFilter(e.target.value)}
+                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200"
+              />
+
+              <select
+                value={historyStatusFilter}
+                onChange={(e) => setHistoryStatusFilter(e.target.value as any)}
+                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200"
+              >
+                <option value="all">Tous les statuts</option>
+                <option value="present">Présents uniquement</option>
+                <option value="absent">Absents uniquement</option>
+              </select>
+
+              {(historyCourseFilter !== 'all' || historyDateFilter !== '' || historyStatusFilter !== 'all') && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setHistoryCourseFilter('all');
+                    setHistoryDateFilter('');
+                    setHistoryStatusFilter('all');
+                  }}
+                  className="h-9 text-xs"
+                >
+                  <RotateCcw className="w-3 h-3 mr-1" />
+                  Effacer
+                </Button>
+              )}
+            </div>
+
+            {/* Tableau */}
+            <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+              {historyRecords.filter((r) => {
+                if (historyCourseFilter !== 'all' && r.course_name !== historyCourseFilter) return false;
+                if (historyDateFilter && !r.session_date.startsWith(historyDateFilter)) return false;
+                if (historyStatusFilter !== 'all' && r.status !== historyStatusFilter) return false;
+                return true;
+              }).length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-500">
+                  Aucune séance enregistrée pour cet étudiant.
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-slate-50 dark:bg-slate-950">
+                      <TableHead className="text-xs">Date</TableHead>
+                      <TableHead className="text-xs">Matière</TableHead>
+                      <TableHead className="text-xs">Statut</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {historyRecords
+                      .filter((r) => {
+                        if (historyCourseFilter !== 'all' && r.course_name !== historyCourseFilter) return false;
+                        if (historyDateFilter && !r.session_date.startsWith(historyDateFilter)) return false;
+                        if (historyStatusFilter !== 'all' && r.status !== historyStatusFilter) return false;
+                        return true;
+                      })
+                      .map((rec) => {
+                        const isP = rec.status === 'present';
+                        return (
+                          <TableRow key={rec.attendance_id}>
+                            <TableCell className="text-xs font-medium">
+                              {new Date(rec.session_date).toLocaleDateString('fr-FR', {
+                                weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+                              })}
+                            </TableCell>
+                            <TableCell className="text-xs">
+                              {rec.course_name || 'Standard'}
+                            </TableCell>
+                            <TableCell>
+                              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                isP
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                                  : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800'
+                              }`}>
+                                {isP ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                                {isP ? 'Présent' : 'Absent'}
+                              </span>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
     </>
   );
 }
