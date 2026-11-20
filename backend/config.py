@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     
     # Upload Configuration
     max_file_size: int = 16 * 1024 * 1024  # 16MB
-    allowed_extensions: Set[str] = {"jpg", "jpeg", "png", "gif"}
+    allowed_extensions: Set[str] = {"jpg", "jpeg", "png", "gif", "webp"}
     
     # AI Configuration
     face_detection_model: str = "buffalo_l"

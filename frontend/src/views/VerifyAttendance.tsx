@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft, Scan, Calendar, BookOpen,
-  GraduationCap, Loader2
+  GraduationCap, Loader2, HelpCircle, X,
+  Camera, Sparkles, UserCheck, CheckCircle2
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { api, AttendanceResult } from '../services/api';
@@ -46,6 +47,7 @@ export default function VerifyAttendance() {
     message: string;
   } | null>(null);
   const [results, setResults] = useState<AttendanceResult | null>(null);
+  const [showGuideModal, setShowGuideModal] = useState(false);
 
   // Charger les classes enregistrées pour faciliter la sélection
   useEffect(() => {
@@ -194,18 +196,29 @@ export default function VerifyAttendance() {
           Retour
         </button>
 
-        <div className="flex items-center gap-3 mb-2">
-          <div className="p-2.5 rounded-xl bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400">
-            <Scan className="w-6 h-6" />
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400">
+              <Scan className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+                Vérifier la Présence par IA
+              </h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                Module Webcam live ou upload de photo avec persistance automatique en base de données
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-              Vérifier la Présence par IA
-            </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Module Webcam live ou upload de photo avec persistance automatique en base de données
-            </p>
-          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowGuideModal(true)}
+            className="self-start sm:self-center inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-brand-700 dark:text-brand-300 bg-brand-50 hover:bg-brand-100 dark:bg-brand-950/60 dark:hover:bg-brand-900/40 border border-brand-200 dark:border-brand-800 transition-all shadow-xs cursor-pointer group shrink-0"
+          >
+            <HelpCircle className="w-4 h-4 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform" />
+            <span>Comment ça marche ?</span>
+          </button>
         </div>
       </motion.div>
 
@@ -384,6 +397,133 @@ export default function VerifyAttendance() {
               onToggleStatus={handleToggleStatus}
             />
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ═══ POP-UP GUIDE D'UTILISATION ═══ */}
+      <AnimatePresence>
+        {showGuideModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowGuideModal(false)}
+              className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity"
+            />
+
+            {/* Modal Box */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 16 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              className="relative w-full max-w-lg overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 z-10 space-y-5"
+            >
+              {/* Header */}
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                      Comment lancer l'appel IA ?
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Suivez ces 4 étapes simples pour vérifier la présence
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowGuideModal(false)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* Steps List */}
+              <div className="space-y-3">
+                {/* Étape 1 */}
+                <div className="flex items-start gap-3.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white text-xs font-bold shadow-xs">
+                    1
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
+                      <Calendar className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+                      <span>Renseigner la séance</span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Indiquez la date du jour, le nom du cours (ex: Vision IA), et sélectionnez la classe ciblée.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Étape 2 */}
+                <div className="flex items-start gap-3.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white text-xs font-bold shadow-xs">
+                    2
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
+                      <Camera className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+                      <span>Prendre ou importer la photo</span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Basculez entre la <strong>Webcam live</strong> pour photographier la classe en direct, ou téléversez une photo de groupe existante.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Étape 3 */}
+                <div className="flex items-start gap-3.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white text-xs font-bold shadow-xs">
+                    3
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
+                      <Scan className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+                      <span>Lancer la reconnaissance IA</span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Cliquez sur le bouton bleu. Le moteur <strong>InsightFace</strong> analyse les visages et les compare aux étudiants enregistrés.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Étape 4 */}
+                <div className="flex items-start gap-3.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white text-xs font-bold shadow-xs">
+                    4
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
+                      <UserCheck className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+                      <span>Vérifier & Ajuster les présences</span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Consultez la liste des présents/absents. Cliquez sur n'importe quel étudiant pour basculer manuellement son statut si nécessaire.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Button */}
+              <button
+                type="button"
+                onClick={() => setShowGuideModal(false)}
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-md shadow-brand-500/20 transition-all cursor-pointer"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>C'est compris, commencer !</span>
+              </button>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </motion.div>
