@@ -979,17 +979,17 @@ export default function StudentsList() {
         }
       }}
     >
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto p-6 sm:rounded-2xl">
+      <DialogContent className="w-[96vw] max-w-4xl max-h-[88vh] overflow-y-auto p-6 sm:rounded-2xl border-slate-200 dark:border-slate-800">
         <DialogHeader className="border-b border-slate-100 pb-4 dark:border-slate-800">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200/50 dark:border-emerald-800/40">
               <Clock className="h-5 w-5" />
             </div>
             <div>
-              <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white">
+              <DialogTitle className="text-xl font-bold text-slate-900 dark:text-white">
                 Historique de présence - {historyStudent?.name}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
+              <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {historyStudent?.email} {historyStudent?.class ? `• Classe: ${historyStudent.class}` : ''}
               </DialogDescription>
             </div>
@@ -1002,82 +1002,114 @@ export default function StudentsList() {
             <p className="text-xs text-slate-500">Chargement de l'historique...</p>
           </div>
         ) : (
-          <div className="space-y-5 pt-3">
-            {/* Cartes stats */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/50 dark:bg-slate-800/40">
-                <span className="text-[11px] font-semibold uppercase text-slate-400">Assiduité</span>
-                <p className="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+          <div className="space-y-6 pt-3">
+            {/* Cartes stats bien aérées */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/70 dark:bg-slate-800/40">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Assiduité</span>
+                  <TrendingUp className="h-4 w-4 text-emerald-500" />
+                </div>
+                <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
                   {historyStats.rate}%
                 </p>
+                <div className="mt-2 h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${historyStats.rate >= 80 ? 'bg-emerald-500' : historyStats.rate >= 70 ? 'bg-amber-500' : 'bg-red-500'}`}
+                    style={{ width: `${Math.min(100, Math.max(0, historyStats.rate))}%` }}
+                  />
+                </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/50 dark:bg-slate-800/40">
-                <span className="text-[11px] font-semibold uppercase text-slate-400">Absences</span>
-                <p className="mt-1 text-2xl font-bold text-red-600 dark:text-red-400">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/70 dark:bg-slate-800/40">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Absences</span>
+                  <XCircle className="h-4 w-4 text-red-500" />
+                </div>
+                <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-red-600 dark:text-red-400">
                   {historyStats.absent}
                 </p>
+                <span className="text-xs text-slate-400">séance(s) manquée(s)</span>
               </div>
 
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/50 dark:bg-slate-800/40">
-                <span className="text-[11px] font-semibold uppercase text-slate-400">Présences</span>
-                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/70 dark:bg-slate-800/40">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Présences</span>
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                </div>
+                <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
                   {historyStats.present}
                 </p>
+                <span className="text-xs text-slate-400">séance(s) validée(s)</span>
               </div>
 
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/50 dark:bg-slate-800/40">
-                <span className="text-[11px] font-semibold uppercase text-slate-400">Total séances</span>
-                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/70 dark:bg-slate-800/40">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total séances</span>
+                  <Calendar className="h-4 w-4 text-brand-500" />
+                </div>
+                <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
                   {historyStats.total}
                 </p>
+                <span className="text-xs text-slate-400">séance(s) enregistrée(s)</span>
               </div>
             </div>
 
-            {/* Filtres matière / date / statut */}
-            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-              <select
-                value={historyCourseFilter}
-                onChange={(e) => setHistoryCourseFilter(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200"
-              >
-                <option value="all">Toutes les matières</option>
-                {Array.from(new Set(historyRecords.map((r) => r.course_name).filter(Boolean))).map((c: any) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
+            {/* Filtres matière / date / statut bien alignés */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+              <div className="flex-1 min-w-[170px]">
+                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Matière</label>
+                <select
+                  value={historyCourseFilter}
+                  onChange={(e) => setHistoryCourseFilter(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                >
+                  <option value="all">Toutes les matières</option>
+                  {Array.from(new Set(historyRecords.map((r) => r.course_name).filter(Boolean))).map((c: any) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
 
-              <input
-                type="date"
-                value={historyDateFilter}
-                onChange={(e) => setHistoryDateFilter(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200"
-              />
+              <div className="w-full sm:w-48">
+                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Date</label>
+                <input
+                  type="date"
+                  value={historyDateFilter}
+                  onChange={(e) => setHistoryDateFilter(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                />
+              </div>
 
-              <select
-                value={historyStatusFilter}
-                onChange={(e) => setHistoryStatusFilter(e.target.value as any)}
-                className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200"
-              >
-                <option value="all">Tous les statuts</option>
-                <option value="present">Présents uniquement</option>
-                <option value="absent">Absents uniquement</option>
-              </select>
+              <div className="w-full sm:w-48">
+                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Statut</label>
+                <select
+                  value={historyStatusFilter}
+                  onChange={(e) => setHistoryStatusFilter(e.target.value as any)}
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                >
+                  <option value="all">Tous les statuts</option>
+                  <option value="present">Présents uniquement</option>
+                  <option value="absent">Absents uniquement</option>
+                </select>
+              </div>
 
               {(historyCourseFilter !== 'all' || historyDateFilter !== '' || historyStatusFilter !== 'all') && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setHistoryCourseFilter('all');
-                    setHistoryDateFilter('');
-                    setHistoryStatusFilter('all');
-                  }}
-                  className="h-9 text-xs"
-                >
-                  <RotateCcw className="w-3 h-3 mr-1" />
-                  Effacer
-                </Button>
+                <div className="self-end sm:self-auto sm:pt-5">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setHistoryCourseFilter('all');
+                      setHistoryDateFilter('');
+                      setHistoryStatusFilter('all');
+                    }}
+                    className="h-10 px-3 text-xs text-brand-600 hover:text-brand-700"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+                    Effacer
+                  </Button>
+                </div>
               )}
             </div>
 
@@ -1089,16 +1121,16 @@ export default function StudentsList() {
                 if (historyStatusFilter !== 'all' && r.status !== historyStatusFilter) return false;
                 return true;
               }).length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-500">
+                <div className="p-10 text-center text-xs text-slate-500">
                   Aucune séance enregistrée pour cet étudiant.
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-slate-50 dark:bg-slate-950">
-                      <TableHead className="text-xs">Date</TableHead>
-                      <TableHead className="text-xs">Matière</TableHead>
-                      <TableHead className="text-xs">Statut</TableHead>
+                    <TableRow className="bg-slate-50/75 dark:bg-slate-950/50">
+                      <TableHead className="text-xs font-semibold uppercase py-3.5">Date</TableHead>
+                      <TableHead className="text-xs font-semibold uppercase py-3.5">Matière</TableHead>
+                      <TableHead className="text-xs font-semibold uppercase py-3.5">Statut</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1112,16 +1144,19 @@ export default function StudentsList() {
                       .map((rec) => {
                         const isP = rec.status === 'present';
                         return (
-                          <TableRow key={rec.attendance_id}>
-                            <TableCell className="text-xs font-medium">
+                          <TableRow key={rec.attendance_id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                            <TableCell className="text-xs font-medium py-3.5">
                               {new Date(rec.session_date).toLocaleDateString('fr-FR', {
                                 weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
                               })}
                             </TableCell>
-                            <TableCell className="text-xs">
-                              {rec.course_name || 'Standard'}
+                            <TableCell className="text-xs py-3.5">
+                              <div className="flex items-center gap-1.5 font-medium">
+                                <BookOpen className="w-3.5 h-3.5 text-brand-500" />
+                                <span>{rec.course_name || 'Standard'}</span>
+                              </div>
                             </TableCell>
-                            <TableCell>
+                            <TableCell className="py-3.5">
                               <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                                 isP
                                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
