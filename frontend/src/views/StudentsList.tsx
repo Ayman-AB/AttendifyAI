@@ -979,7 +979,10 @@ export default function StudentsList() {
         }
       }}
     >
-      <DialogContent className="w-[96vw] max-w-4xl max-h-[88vh] overflow-y-auto p-6 sm:rounded-2xl border-slate-200 dark:border-slate-800">
+      <DialogContent
+        style={{ maxWidth: '880px', width: '94vw' }}
+        className="!max-w-[880px] !w-[94vw] max-h-[88vh] overflow-y-auto overflow-x-hidden p-6 sm:rounded-2xl border-slate-200 dark:border-slate-800"
+      >
         <DialogHeader className="border-b border-slate-100 pb-4 dark:border-slate-800">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200/50 dark:border-emerald-800/40">
