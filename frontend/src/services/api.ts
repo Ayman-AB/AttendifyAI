@@ -251,6 +251,11 @@ export const api = {
     return request('/api/attendance/sessions');
   },
 
+  async getAbsentsSummary(className?: string): Promise<{ success: boolean; absents: any[]; total_absents: number }> {
+    const url = className ? `/api/attendance/absents?class_name=${encodeURIComponent(className)}` : '/api/attendance/absents';
+    return request(url);
+  },
+
   async getSessionDetail(sessionId: number): Promise<any> {
     return request(`/api/attendance/session/${sessionId}`);
   },

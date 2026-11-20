@@ -205,12 +205,93 @@ async def get_student_attendance(
 
 @router.get("/sessions", dependencies=[Depends(require_roles("admin", "professor"))])
 async def get_all_sessions():
-    """Récupérer toutes les sessions"""
+    """Récupérer l'historique complet des sessions avec statistiques"""
     try:
-        sessions = Session.get_all()
+        from models.database import db
+        query = """
+            SELECT 
+                s.session_id,
+                s.session_date,
+                s.course_name,
+                s.class,
+                s.created_at,
+                COUNT(a.attendance_id) AS total_students,
+                COALESCE(SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END), 0) AS present_count,
+                COALESCE(SUM(CASE WHEN a.status = 'absent' THEN 1 ELSE 0 END), 0) AS absent_count
+            FROM sessions s
+            LEFT JOIN attendance a ON s.session_id = a.session_id
+            GROUP BY s.session_id, s.session_date, s.course_name, s.class, s.created_at
+            ORDER BY s.session_date DESC, s.session_id DESC
+        """
+        rows = db.fetch_all(query)
+        sessions = []
+        for r in rows:
+            total = int(r.get('total_students', 0))
+            present = int(r.get('present_count', 0))
+            absent = int(r.get('absent_count', 0))
+            rate = round((present / total * 100), 1) if total > 0 else 100.0
+            sessions.append({
+                'session_id': r['session_id'],
+                'session_date': str(r['session_date']),
+                'course_name': r.get('course_name') or 'Séance',
+                'class': r.get('class') or '',
+                'created_at': str(r.get('created_at', '')),
+                'total_students': total,
+                'present_count': present,
+                'absent_count': absent,
+                'attendance_rate': rate
+            })
         return {
             'success': True,
             'sessions': sessions
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/absents", dependencies=[Depends(require_roles("admin", "professor"))])
+async def get_absents_summary(class_name: Optional[str] = None):
+    """Vue rapide des étudiants absents avec compteur d'absences, filtrable par classe"""
+    try:
+        from models.database import db
+        query = """
+            SELECT 
+                s.student_id,
+                s.student_name,
+                s.email,
+                s.class,
+                COUNT(a.attendance_id) AS total_absences,
+                MAX(sess.session_date) AS last_absence_date,
+                MAX(sess.course_name) AS last_course
+            FROM students s
+            JOIN attendance a ON s.student_id = a.student_id
+            JOIN sessions sess ON a.session_id = sess.session_id
+            WHERE a.status = 'absent'
+        """
+        params = []
+        if class_name:
+            query += " AND s.class = %s"
+            params.append(class_name)
+
+        query += """
+            GROUP BY s.student_id, s.student_name, s.email, s.class
+            ORDER BY total_absences DESC, s.student_name ASC
+        """
+        rows = db.fetch_all(query, tuple(params) if params else None)
+        absents = []
+        for r in rows:
+            absents.append({
+                'student_id': r['student_id'],
+                'student_name': r['student_name'],
+                'email': r['email'],
+                'class': r.get('class') or '',
+                'total_absences': int(r.get('total_absences', 0)),
+                'last_absence_date': str(r['last_absence_date']) if r.get('last_absence_date') else '',
+                'last_course': r.get('last_course') or ''
+            })
+        return {
+            'success': True,
+            'absents': absents,
+            'total_absents': len(absents)
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
