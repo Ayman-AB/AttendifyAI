@@ -72,23 +72,23 @@ export default function ProfessorDashboard() {
   const loadDashboardData = async () => {
     setIsLoadingData(true);
     try {
-      // 1. Classes
-      const studentsRes = await api.getAllStudents();
-      if (studentsRes.success && studentsRes.students) {
-        const unique = [...new Set(studentsRes.students.map((s) => s.class).filter(Boolean))] as string[];
+      const [studentsRes, sessionsRes, absentsRes] = await Promise.allSettled([
+        api.getAllStudents(),
+        api.getAttendanceSessions(),
+        api.getAbsentsSummary(),
+      ]);
+
+      if (studentsRes.status === 'fulfilled' && studentsRes.value?.success && studentsRes.value?.students) {
+        const unique = [...new Set(studentsRes.value.students.map((s: any) => s.class).filter(Boolean))] as string[];
         setClasses(unique);
       }
 
-      // 2. Historique des séances passées
-      const sessionsRes = await api.getAttendanceSessions();
-      if (sessionsRes.success && sessionsRes.sessions) {
-        setSessions(sessionsRes.sessions);
+      if (sessionsRes.status === 'fulfilled' && sessionsRes.value?.success && sessionsRes.value?.sessions) {
+        setSessions(sessionsRes.value.sessions);
       }
 
-      // 3. Vue rapide des absents
-      const absentsRes = await api.getAbsentsSummary();
-      if (absentsRes.success && absentsRes.absents) {
-        setAbsents(absentsRes.absents);
+      if (absentsRes.status === 'fulfilled' && absentsRes.value?.success && absentsRes.value?.absents) {
+        setAbsents(absentsRes.value.absents);
       }
     } catch (err) {
       console.error('Erreur chargement dashboard:', err);
@@ -431,7 +431,7 @@ export default function ProfessorDashboard() {
 
       {/* ═══ CONTENU DE L'ONGLET : VUE D'ENSEMBLE ═══ */}
       {activeTab === 'overview' && (
-        <motion.div variants={itemVariants} className="space-y-6">
+        <div className="space-y-6">
           {/* Quick Actions Card */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-6 rounded-2xl border border-brand-200 dark:border-brand-900/50 bg-gradient-to-br from-brand-50/50 to-indigo-50/30 dark:from-brand-950/20 dark:to-indigo-950/10 space-y-3">
@@ -601,12 +601,12 @@ export default function ProfessorDashboard() {
               )}
             </div>
           </div>
-        </motion.div>
+        </div>
       )}
 
       {/* ═══ CONTENU DE L'ONGLET : VUE RAPIDE DES ABSENTS PAR CLASSE ═══ */}
       {activeTab === 'absents' && (
-        <motion.div variants={itemVariants} className="space-y-4">
+        <div className="space-y-4">
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div className="flex items-center gap-2.5">
@@ -685,12 +685,12 @@ export default function ProfessorDashboard() {
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
       )}
 
       {/* ═══ CONTENU DE L'ONGLET : HISTORIQUE DES SÉANCES PASSÉES ═══ */}
       {activeTab === 'sessions' && (
-        <motion.div variants={itemVariants} className="space-y-4">
+        <div className="space-y-4">
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
               <div className="flex items-center gap-2.5">
@@ -779,12 +779,12 @@ export default function ProfessorDashboard() {
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
       )}
 
       {/* ═══ CONTENU DE L'ONGLET : SCAN WEBCAM IA DIRECT ═══ */}
       {activeTab === 'live-scan' && (
-        <motion.div variants={itemVariants} className="space-y-4">
+        <div className="space-y-4">
           <ProcessStatus
             step={processStep}
             errorMessage={errorMessage}
@@ -936,7 +936,7 @@ export default function ProfessorDashboard() {
               </button>
             </div>
           )}
-        </motion.div>
+        </div>
       )}
 
       {/* ═══ MODALE FEUILLE D'APPEL D'UNE SÉANCE PASSÉE ═══ */}

@@ -94,10 +94,6 @@ export interface AttendanceResult {
 }
 
 async function request<T = any>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  if (endpoint === '/api/students') {
-    endpoint = '/api/students/';
-  }
-
   const headers = new Headers(options.headers || {});
 
   if (options.body && !(options.body instanceof FormData)) {
