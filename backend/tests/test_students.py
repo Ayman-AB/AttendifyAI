@@ -1,0 +1,137 @@
+import hashlib
+import json
+from unittest.mock import patch
+
+from tests.support import (
+    BackendTestCase,
+    AsyncMock,
+    make_upload,
+    route_has_role_guard,
+    run_async,
+    students,
+)
+from models.student import Student
+
+
+class Embedding(list):
+    def tolist(self):
+        return list(self)
+
+
+class StudentRouteTests(BackendTestCase):
+    def test_face_data_reader_supports_legacy_list_and_object_formats(self):
+        self.assertEqual(students._get_student_face_data({"face_embeddings": "[[1, 2]]"}), ([[1, 2]], []))
+        value = {"embeddings": [[1, 2]], "image_hashes": ["hash"]}
+        self.assertEqual(
+            students._get_student_face_data({"face_embeddings": json.dumps(value)}),
+            ([[1, 2]], ["hash"]),
+        )
+
+    def test_face_data_reader_rejects_malformed_data(self):
+        with self.assertRaises(ValueError):
+            students._get_student_face_data({"face_embeddings": "{invalid"})
+        with self.assertRaises(ValueError):
+            students._get_student_face_data({"face_embeddings": "null"})
+
+    def test_list_students_omits_embeddings_and_reports_photo_count(self):
+        student = {
+            "student_id": 5,
+            "student_name": "A Student",
+            "class": "CS-1",
+            "email": "student@example.com",
+            "created_at": "2026-01-01",
+            "face_embeddings": json.dumps({"embeddings": [[1], [2]], "image_hashes": []}),
+        }
+        with patch.object(Student, "get_all", return_value=[student]):
+            result = run_async(students.get_all_students())
+
+        self.assertEqual(result["students"][0]["photos_count"], 2)
+        self.assertNotIn("face_embeddings", result["students"][0])
+
+    def test_register_student_saves_face_embedding(self):
+        upload = make_upload("face.png", b"unique-face")
+        with (
+            patch.object(Student, "get_all", return_value=[]),
+            patch.object(students, "validate_image_file", new=AsyncMock(return_value=(object(), ""))),
+            patch.object(
+                students.face_engine,
+                "extract_face_embedding_from_image",
+                return_value=(Embedding([0.1]), ""),
+            ),
+            patch.object(Student, "create", return_value=16) as create,
+        ):
+            result = run_async(
+                students.register_student(
+                    name="A Student",
+                    email="student@example.com",
+                    password="initial-password",
+                    photos=[upload],
+                )
+            )
+
+        self.assertEqual(result["student_id"], 16)
+        self.assertEqual(result["photos_analyzed"], 1)
+        created_embeddings = json.loads(create.call_args.args[2])
+        self.assertEqual(created_embeddings["embeddings"], [[0.1]])
+
+    def test_register_student_rejects_exact_duplicate_photo(self):
+        image_bytes = b"already-used"
+        image_hash = hashlib.sha256(image_bytes).hexdigest()
+        existing = {
+            "face_embeddings": json.dumps({
+                "embeddings": [[0.2]],
+                "image_hashes": [image_hash],
+            })
+        }
+        with (
+            patch.object(Student, "get_all", return_value=[existing]),
+            patch.object(students, "validate_image_file", new=AsyncMock(return_value=(object(), ""))),
+            patch.object(students.face_engine, "extract_face_embedding_from_image") as extract,
+        ):
+            self.assert_http_error(
+                409,
+                run_async,
+                students.register_student(
+                    name="A Student",
+                    email="student@example.com",
+                    password="initial-password",
+                    photos=[make_upload("face.png", image_bytes)],
+                ),
+            )
+        extract.assert_not_called()
+
+    def test_get_student_returns_not_found(self):
+        with patch.object(Student, "get_by_id", return_value=None):
+            self.assert_http_error(404, run_async, students.get_student(100))
+
+    def test_update_student_does_not_change_class_membership(self):
+        body = students.StudentUpdateRequest.model_validate(
+            {"name": "New name", "email": "new@example.com", "class": "untrusted-text"}
+        )
+        with (
+            patch.object(Student, "get_by_id", return_value={"student_id": 5}),
+            patch.object(Student, "update", return_value=True) as update,
+        ):
+            result = run_async(students.update_student(5, body))
+
+        self.assertTrue(result["success"])
+        update.assert_called_once_with(5, name="New name", email="new@example.com")
+
+    def test_clear_face_profiles_reports_number_cleared(self):
+        student = {
+            "student_id": 5,
+            "face_embeddings": json.dumps({"embeddings": [[1], [2]], "image_hashes": []}),
+        }
+        with (
+            patch.object(Student, "get_by_id", return_value=student),
+            patch.object(Student, "clear_face_profiles") as clear,
+        ):
+            result = run_async(students.clear_student_face_profiles(5))
+
+        self.assertEqual(result["photos_cleared"], 2)
+        clear.assert_called_once_with(5)
+
+    def test_student_mutations_require_admin(self):
+        self.assertTrue(route_has_role_guard(students.router, "/api/students/register", "POST", ("admin",)))
+        self.assertTrue(route_has_role_guard(students.router, "/api/students/update/{student_id}", "PUT", ("admin",)))
+        self.assertTrue(route_has_role_guard(students.router, "/api/students/{student_id}", "DELETE", ("admin",)))
