@@ -7,7 +7,8 @@ import {
   GraduationCap, Loader2
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { api, AttendanceResult } from '../services/api';
+import { api, AttendanceClassOption, AttendanceResult } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import FileUpload from '../components/FileUpload';
 import Notification from '../components/Notification';
 import AttendanceResults from '../components/AttendanceResults';
@@ -30,12 +31,15 @@ const itemVariants = {
 
 export default function VerifyAttendance() {
   const router = useRouter();
+  const { role } = useAuth();
   const [formData, setFormData] = useState({
     session_date: new Date().toISOString().split('T')[0],
     course_name: '',
-    class: '',
+    class_id: '',
   });
-  const [classesList, setClassesList] = useState<string[]>([]);
+  const [classesList, setClassesList] = useState<AttendanceClassOption[]>([]);
+  const [isLoadingClasses, setIsLoadingClasses] = useState(true);
+  const [classesError, setClassesError] = useState<string | null>(null);
   const [groupPhoto, setGroupPhoto] = useState<File[]>([]);
   const [captureMode, setCaptureMode] = useState<CaptureMode>('webcam');
   const [isLoading, setIsLoading] = useState(false);
@@ -47,16 +51,25 @@ export default function VerifyAttendance() {
   } | null>(null);
   const [results, setResults] = useState<AttendanceResult | null>(null);
 
-  // Charger les classes enregistrées pour faciliter la sélection
   useEffect(() => {
-    api.getAllStudents()
+    let active = true;
+    api.getAttendanceClassOptions()
       .then((res) => {
-        if (res.success && res.students) {
-          const unique = [...new Set(res.students.map((s) => s.class).filter(Boolean))];
-          setClassesList(unique);
+        if (active) {
+          setClassesList(res.classes);
         }
       })
-      .catch(() => { });
+      .catch((error: unknown) => {
+        if (active) {
+          setClassesError(error instanceof Error ? error.message : 'Could not load assigned classes.');
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingClasses(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handlePhotoSelected = (files: File[]) => {
@@ -77,12 +90,22 @@ export default function VerifyAttendance() {
       ? results.present_students.find((s) => s.student_id === studentId)
       : results.absent_students.find((s) => s.student_id === studentId);
 
-    if (targetStudent?.attendance_id) {
-      try {
-        await api.updateAttendanceStatus(targetStudent.attendance_id, newStatus);
-      } catch (err) {
-        console.error('Erreur mise à jour présence:', err);
-      }
+    if (!targetStudent?.attendance_id) {
+      setNotification({
+        type: 'error',
+        message: 'Impossible de mettre à jour cette présence',
+      });
+      return;
+    }
+
+    try {
+      await api.updateAttendanceStatus(targetStudent.attendance_id, newStatus);
+    } catch (err) {
+      setNotification({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Erreur mise à jour présence',
+      });
+      return;
     }
 
     // Mise à jour de l'état réactif dans l'UI
@@ -116,6 +139,14 @@ export default function VerifyAttendance() {
       return;
     }
 
+    if (!formData.class_id) {
+      setNotification({
+        type: 'error',
+        message: 'Veuillez choisir une classe ou le périmètre autorisé',
+      });
+      return;
+    }
+
     if (groupPhoto.length === 0) {
       setNotification({
         type: 'error',
@@ -140,8 +171,10 @@ export default function VerifyAttendance() {
       const data = new FormData();
       data.append('session_date', formData.session_date);
       data.append('course_name', formData.course_name);
-      if (formData.class) {
-        data.append('class', formData.class);
+      if (formData.class_id === 'all') {
+        data.append('all_students', 'true');
+      } else {
+        data.append('class_id', formData.class_id);
       }
       data.append('group_photo', groupPhoto[0]);
 
@@ -286,34 +319,35 @@ export default function VerifyAttendance() {
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               <div className="flex items-center gap-1.5">
                 <GraduationCap className="w-4 h-4" />
-                Classe ciblée (optionnel)
+                Classe ciblée <span className="text-red-500">*</span>
               </div>
             </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={formData.class}
-                onChange={(e) =>
-                  setFormData({ ...formData, class: e.target.value })
-                }
-                className="input-field flex-1"
-                placeholder="Ex : GI-2A (laisser vide pour toute la promo)"
-              />
-              {classesList.length > 0 && (
-                <select
-                  onChange={(e) => {
-                    if (e.target.value) setFormData({ ...formData, class: e.target.value });
-                  }}
-                  className="input-field w-36 text-xs"
-                  defaultValue=""
-                >
-                  <option value="" disabled>Classes existantes</option>
-                  {classesList.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
+            <select
+              value={formData.class_id}
+              onChange={(e) => setFormData({ ...formData, class_id: e.target.value })}
+              className="input-field"
+              required
+              disabled={isLoadingClasses || !!classesError}
+            >
+              <option value="">
+                {isLoadingClasses ? 'Chargement des classes...' : 'Choisir une classe'}
+              </option>
+              {role === 'admin' && (
+                <option value="all">Tous les étudiants (administrateur)</option>
               )}
-            </div>
+              {classesList.map((classOption) => (
+                <option key={classOption.id} value={classOption.id}>
+                  {classOption.name} ({classOption.code}) - {classOption.student_count} étudiants
+                </option>
+              ))}
+            </select>
+            {classesError ? (
+              <p role="alert" className="mt-1 text-sm text-red-600">{classesError}</p>
+            ) : !isLoadingClasses && classesList.length === 0 && role !== 'admin' ? (
+              <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">
+                Aucune classe avec des étudiants ne vous est assignée.
+              </p>
+            ) : null}
           </div>
 
           {/* ═══ SÉLECTEUR DE MODE & CAPTURE ═══ */}
@@ -352,7 +386,7 @@ export default function VerifyAttendance() {
           <div className="pt-2">
             <button
               type="submit"
-              disabled={isLoading || groupPhoto.length === 0}
+              disabled={isLoading || isLoadingClasses || !!classesError || groupPhoto.length === 0}
               className="w-full btn-primary flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg transition-all"
             >
               {isLoading ? (

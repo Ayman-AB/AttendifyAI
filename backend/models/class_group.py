@@ -68,6 +68,20 @@ class ClassGroup:
                 FOREIGN KEY (professor_id) REFERENCES professors(professor_id) ON DELETE CASCADE
             )
             """,
+            """
+            INSERT IGNORE INTO class_students (class_id, student_id)
+            SELECT c.class_id, s.student_id
+            FROM students s
+            JOIN classes c ON c.class_code = s.class
+            WHERE s.class IS NOT NULL AND s.class <> ''
+            """,
+            """
+            UPDATE students s
+            JOIN class_students cs ON cs.student_id = s.student_id
+            JOIN classes c ON c.class_id = cs.class_id
+            SET s.class = c.class_code
+            WHERE s.class <> c.class_code
+            """,
         ]
         for statement in statements:
             db.execute_query(statement)
@@ -113,6 +127,95 @@ class ClassGroup:
             if row["professor_id"] is not None and row["professor_id"] not in class_group["professor_ids"]:
                 class_group["professor_ids"].append(row["professor_id"])
         return list(classes_by_id.values())
+
+    @staticmethod
+    def get_attendance_options(user_id, role):
+        if role == "admin":
+            query = """
+                SELECT c.class_id AS id, c.class_name AS name,
+                       c.class_code AS code, COUNT(DISTINCT cs.student_id) AS student_count
+                FROM classes c
+                JOIN class_students cs ON cs.class_id = c.class_id
+                GROUP BY c.class_id, c.class_name, c.class_code
+                ORDER BY c.class_name
+            """
+            return db.fetch_all(query)
+
+        query = """
+            SELECT c.class_id AS id, c.class_name AS name,
+                   c.class_code AS code, COUNT(DISTINCT cs.student_id) AS student_count
+            FROM classes c
+            JOIN class_students cs ON cs.class_id = c.class_id
+            JOIN class_professors cp ON cp.class_id = c.class_id
+            JOIN professors p ON p.professor_id = cp.professor_id
+            WHERE p.user_id = %s
+            GROUP BY c.class_id, c.class_name, c.class_code
+            ORDER BY c.class_name
+        """
+        return db.fetch_all(query, (user_id,))
+
+    @staticmethod
+    def get_attendance_class(class_id, user_id, role):
+        if role == "admin":
+            class_row = db.fetch_one(
+                """
+                SELECT class_id, class_name, class_code
+                FROM classes
+                WHERE class_id = %s
+                """,
+                (class_id,),
+            )
+        else:
+            class_row = db.fetch_one(
+                """
+                SELECT c.class_id, c.class_name, c.class_code
+                FROM classes c
+                JOIN class_professors cp ON cp.class_id = c.class_id
+                JOIN professors p ON p.professor_id = cp.professor_id
+                WHERE c.class_id = %s AND p.user_id = %s
+                """,
+                (class_id, user_id),
+            )
+        if not class_row:
+            return None
+
+        students = db.fetch_all(
+            """
+            SELECT s.*
+            FROM students s
+            JOIN class_students cs ON cs.student_id = s.student_id
+            WHERE cs.class_id = %s
+            ORDER BY s.student_name
+            """,
+            (class_id,),
+        )
+        return {"class": class_row, "students": students}
+
+    @staticmethod
+    def professor_teaches_class_code(user_id, class_code):
+        return db.fetch_one(
+            """
+            SELECT 1
+            FROM classes c
+            JOIN class_professors cp ON cp.class_id = c.class_id
+            JOIN professors p ON p.professor_id = cp.professor_id
+            WHERE p.user_id = %s AND c.class_code = %s
+            """,
+            (user_id, class_code),
+        ) is not None
+
+    @staticmethod
+    def professor_teaches_student(user_id, student_id):
+        return db.fetch_one(
+            """
+            SELECT 1
+            FROM class_students cs
+            JOIN class_professors cp ON cp.class_id = cs.class_id
+            JOIN professors p ON p.professor_id = cp.professor_id
+            WHERE p.user_id = %s AND cs.student_id = %s
+            """,
+            (user_id, student_id),
+        ) is not None
 
     @staticmethod
     def create(filiere_code, year, academic_term=""):

@@ -76,7 +76,7 @@ export default function StudentsList() {
   const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
   const [studentToClearProfiles, setStudentToClearProfiles] = useState<Student | null>(null);
   const [photoUploadResetKey, setPhotoUploadResetKey] = useState(0);
-  const [formData, setFormData] = useState({ name: '', email: '', class: '', password: '' });
+  const [formData, setFormData] = useState({ name: '', email: '', password: '' });
   const [photos, setPhotos] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingStudentId, setDeletingStudentId] = useState<number | null>(null);
@@ -187,7 +187,6 @@ export default function StudentsList() {
       const data = new FormData();
       data.append('name', formData.name);
       data.append('email', formData.email);
-      data.append('class', formData.class);
       data.append('password', formData.password);
       photos.forEach((photo) => {
         data.append('photos', photo);
@@ -201,7 +200,7 @@ export default function StudentsList() {
           message: `Étudiant enregistré avec succès! (${response.photos_analyzed} photos analyzed; ${response.duplicates_skipped ?? 0} exact duplicates skipped)`,
         });
         setShowAddForm(false);
-        setFormData({ name: '', email: '', class: '', password: '' });
+        setFormData({ name: '', email: '', password: '' });
         setPhotos([]);
         loadStudents();
       } else {
@@ -241,7 +240,6 @@ export default function StudentsList() {
         const data = new FormData();
         data.append('name', currentEditingStudent.name);
         data.append('email', currentEditingStudent.email);
-        data.append('class', currentEditingStudent.class);
         photos.forEach((photo) => data.append('photos', photo));
         response = await api.updateStudentWithPhotos(
           currentEditingStudent.student_id,
@@ -355,7 +353,7 @@ export default function StudentsList() {
       onOpenChange={(open) => {
         setShowAddForm(open);
         if (!open) {
-          setFormData({ name: '', email: '', class: '', password: '' });
+          setFormData({ name: '', email: '', password: '' });
           setPhotos([]);
         }
       }}
@@ -642,7 +640,7 @@ export default function StudentsList() {
               variant="outline"
               onClick={() => {
                 setShowAddForm(false);
-                setFormData({ name: '', email: '', class: '', password: '' });
+                setFormData({ name: '', email: '', password: '' });
                 setPhotos([]);
               }}
               className="h-10 rounded-lg px-4"
@@ -743,14 +741,12 @@ export default function StudentsList() {
               <Input
                 type="text"
                 value={currentEditingStudent.class}
-                onChange={(e) =>
-                  setCurrentEditingStudent((student) =>
-                    student ? { ...student, class: e.target.value } : student
-                  )
-                }
                 className={cn(inputClass, 'pl-3')}
-                placeholder="Ex: Terminale S"
+                disabled
               />
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Manage class membership from the Classes page.
+              </p>
             </div>
           </div>
 

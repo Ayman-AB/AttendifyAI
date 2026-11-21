@@ -6,7 +6,7 @@ class Student:
     """Modèle pour les étudiants"""
 
     @staticmethod
-    def create(name, class_name, email, face_embeddings, password):
+    def create(name, email, face_embeddings, password):
         """Créer un nouvel étudiant et son compte utilisateur dans une transaction."""
         # Vérifier si l'email existe déjà dans users ou students
         if db.fetch_one("SELECT 1 FROM users WHERE email = %s", (email,)):
@@ -36,9 +36,9 @@ class Student:
                 # 2. Créer l'enregistrement étudiant lié
                 student_query = """
                     INSERT INTO students (user_id, student_name, class, email, face_embeddings)
-                    VALUES (%s, %s, %s, %s, %s)
+                    VALUES (%s, %s, '', %s, %s)
                 """
-                cursor.execute(student_query, (user_id, name, class_name, email, embeddings_json))
+                cursor.execute(student_query, (user_id, name, email, embeddings_json))
                 student_id = cursor.lastrowid
 
                 conn.commit()
@@ -72,7 +72,7 @@ class Student:
         return db.fetch_all(query, (class_name,))
     
     @staticmethod
-    def update(student_id, name=None, class_name=None, email=None, face_embeddings=None):
+    def update(student_id, name=None, email=None, face_embeddings=None):
         """Mettre à jour un étudiant"""
         updates = []
         params = []
@@ -80,9 +80,6 @@ class Student:
         if name is not None:
             updates.append("student_name = %s")
             params.append(name)
-        if class_name is not None:
-            updates.append("class = %s")
-            params.append(class_name)
         if email is not None:
             updates.append("email = %s")
             params.append(email)

@@ -24,6 +24,34 @@ export interface StudentAttendanceRecord {
   checked_at: string;
 }
 
+export interface StudentAbsence {
+  attendance_id: number;
+  attendance_status: 'present' | 'absent';
+  session_id: number;
+  session_date: string;
+  course_name: string | null;
+  class_name: string | null;
+  justification_id: number | null;
+  reason: string | null;
+  explanation: string | null;
+  justification_status: 'pending' | 'approved' | 'rejected' | null;
+  admin_response: string | null;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+  evidence_filename: string | null;
+}
+
+export interface AdminJustification extends StudentAbsence {
+  student_id: number;
+  student_name: string;
+  student_email: string | null;
+  student_class: string | null;
+  justification_id: number;
+  reason: string;
+  explanation: string;
+  justification_status: 'pending' | 'approved' | 'rejected';
+}
+
 export interface Professor {
   professor_id: number;
   professor_name: string;
@@ -64,6 +92,13 @@ export interface ClassRecord {
   term: string;
   student_ids: number[];
   professor_ids: number[];
+}
+
+export interface AttendanceClassOption {
+  id: number;
+  name: string;
+  code: string;
+  student_count: number;
 }
 
 export interface FiliereOption {
@@ -174,6 +209,47 @@ export const api = {
     return request(`/api/attendance/student/${studentId}`);
   },
 
+  async getMyJustifications(): Promise<{ success: boolean; absences: StudentAbsence[] }> {
+    return request('/api/justifications/mine');
+  },
+
+  async submitJustification(data: {
+    attendance_id: number;
+    reason: string;
+    explanation: string;
+    evidence?: File | null;
+  }): Promise<{ success: boolean; justification_id: number }> {
+    const formData = new FormData();
+    formData.set('attendance_id', String(data.attendance_id));
+    formData.set('reason', data.reason);
+    formData.set('explanation', data.explanation);
+    if (data.evidence) {
+      formData.set('evidence', data.evidence);
+    }
+    return request('/api/justifications/', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  async getAdminJustifications(): Promise<{
+    success: boolean;
+    justifications: AdminJustification[];
+  }> {
+    return request('/api/justifications/admin');
+  },
+
+  async reviewJustification(
+    justificationId: number,
+    status: 'approved' | 'rejected',
+    admin_response: string
+  ): Promise<{ success: boolean; message: string }> {
+    return request(`/api/justifications/${justificationId}/review`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, admin_response }),
+    });
+  },
+
   async registerStudent(formData: FormData): Promise<{
     success: boolean;
     message?: string;
@@ -192,11 +268,14 @@ export const api = {
   },
 
   async updateStudent(
-    updatedStudent: Pick<Student, 'student_id' | 'name' | 'email' | 'class'>
+    updatedStudent: Pick<Student, 'student_id' | 'name' | 'email'>
   ): Promise<{ success: boolean; message?: string }> {
     return request(`/api/students/update/${updatedStudent.student_id}`, {
       method: 'PUT',
-      body: JSON.stringify(updatedStudent),
+      body: JSON.stringify({
+        name: updatedStudent.name,
+        email: updatedStudent.email,
+      }),
     });
   },
 
@@ -275,6 +354,13 @@ export const api = {
 
   async getClasses(): Promise<{ success: boolean; classes: ClassRecord[] }> {
     return request('/api/classes/');
+  },
+
+  async getAttendanceClassOptions(): Promise<{
+    success: boolean;
+    classes: AttendanceClassOption[];
+  }> {
+    return request('/api/classes/attendance-options');
   },
 
   async getClassOptions(): Promise<{ success: boolean; filieres: FiliereOption[] }> {

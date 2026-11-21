@@ -1,8 +1,9 @@
 from typing import List
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from core.deps import get_current_user, require_roles
 from models.class_group import ClassGroup, FILIERE_OPTIONS
 
 router = APIRouter(prefix="/api/classes", tags=["classes"])
@@ -50,7 +51,28 @@ async def get_classes():
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-@router.post("/", status_code=201)
+@router.get(
+    "/attendance-options",
+    dependencies=[Depends(require_roles("admin", "professor"))],
+)
+async def get_attendance_class_options(current_user: dict = Depends(get_current_user)):
+    try:
+        return {
+            "success": True,
+            "classes": ClassGroup.get_attendance_options(
+                current_user["user_id"],
+                current_user["role"],
+            ),
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@router.post(
+    "/",
+    status_code=201,
+    dependencies=[Depends(require_roles("admin"))],
+)
 async def create_class(data: ClassCreateRequest):
     try:
         class_group = ClassGroup.create(
@@ -65,7 +87,10 @@ async def create_class(data: ClassCreateRequest):
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-@router.put("/{class_id}/assignments")
+@router.put(
+    "/{class_id}/assignments",
+    dependencies=[Depends(require_roles("admin"))],
+)
 async def update_class_assignments(class_id: int, data: ClassAssignmentsRequest):
     try:
         if len(data.student_ids) != len(set(data.student_ids)):
