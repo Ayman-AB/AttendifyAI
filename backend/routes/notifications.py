@@ -4,6 +4,7 @@ from models.database import db
 
 router = APIRouter(prefix="/api/notifications", tags=["notifications"])
 
+@router.get("")
 @router.get("/")
 def get_notifications(
     unread_only: bool = False,

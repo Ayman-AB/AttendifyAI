@@ -6,22 +6,21 @@ from models.session import Session, Attendance
 from models.notification import notify_absences, retract_absence
 from utils.face_recognition import face_engine
 from utils.file_handler import validate_image_file
-from core.deps import require_roles
+from core.deps import require_roles, get_current_user
 from datetime import datetime
 import json
 import traceback
 
 router = APIRouter(
     prefix="/api/attendance",
-    tags=["attendance"],
-    dependencies=[Depends(require_roles("admin", "professor"))]
+    tags=["attendance"]
 )
 
 # Pydantic models
 class AttendanceStatusUpdate(BaseModel):
     status: str
 
-@router.post("/verify", status_code=201)
+@router.post("/verify", status_code=201, dependencies=[Depends(require_roles("admin", "professor"))])
 async def verify_attendance(
     session_date: str = Form(...),
     course_name: str = Form(...),
@@ -115,7 +114,7 @@ async def verify_attendance(
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")
 
-@router.put("/{attendance_id}/status")
+@router.put("/{attendance_id}/status", dependencies=[Depends(require_roles("admin", "professor"))])
 async def update_attendance_status(attendance_id: int, data: AttendanceStatusUpdate):
     """Mettre à jour manuellement le statut de présence d'un étudiant (présent / absent)"""
     if data.status not in ["present", "absent"]:
@@ -139,7 +138,7 @@ async def update_attendance_status(attendance_id: int, data: AttendanceStatusUpd
         "status": data.status
     }
 
-@router.get("/session/{session_id}")
+@router.get("/session/{session_id}", dependencies=[Depends(require_roles("admin", "professor"))])
 async def get_session_attendance(session_id: int):
     """Récupérer les résultats de présence d'une session"""
     try:
@@ -172,8 +171,10 @@ async def get_session_attendance(session_id: int):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/student/{student_id}")
-async def get_student_attendance(student_id: int):
+async def get_student_attendance(student_id: int, current_user: dict = Depends(get_current_user)):
     """Récupérer l'historique de présence d'un étudiant"""
+    if not (current_user["role"] in ("admin", "professor") or (current_user["role"] == "student" and current_user.get("student_id") == student_id)):
+        raise HTTPException(status_code=403, detail="Accès non autorisé")
     try:
         student = Student.get_by_id(student_id)
         if not student:
@@ -198,7 +199,7 @@ async def get_student_attendance(student_id: int):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.get("/sessions")
+@router.get("/sessions", dependencies=[Depends(require_roles("admin", "professor"))])
 async def get_all_sessions():
     """Récupérer toutes les sessions"""
     try:
