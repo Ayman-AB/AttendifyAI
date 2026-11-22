@@ -104,10 +104,6 @@ export interface AppNotification {
 }
 
 async function request<T = any>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  if (endpoint === '/api/students') {
-    endpoint = '/api/students/';
-  }
-
   const headers = new Headers(options.headers || {});
 
   if (options.body && !(options.body instanceof FormData)) {
@@ -145,7 +141,13 @@ async function request<T = any>(endpoint: string, options: RequestInit = {}): Pr
     } catch {
       // ignore
     }
-    const error: any = new Error(body.message ?? body.detail ?? 'Erreur');
+    let errorMsg = body.message;
+    if (!errorMsg && body.detail) {
+      errorMsg = Array.isArray(body.detail)
+        ? body.detail.map((d: any) => d.msg || JSON.stringify(d)).join(', ')
+        : (typeof body.detail === 'string' ? body.detail : null);
+    }
+    const error: any = new Error(errorMsg ?? 'Erreur');
     error.status = response.status;
     throw error;
   }
@@ -198,7 +200,7 @@ export const api = {
   },
 
   async getAllStudents(): Promise<{ success: boolean; students: Student[] }> {
-    return request('/api/students/');
+    return request('/api/students');
   },
 
   async updateStudent(
@@ -273,18 +275,18 @@ export const api = {
     department?: string;
     subject?: string;
   }): Promise<{ success: boolean; message: string; professor_id: number }> {
-    return request('/api/professors/', {
+    return request('/api/professors', {
       method: 'POST',
       body: JSON.stringify(data),
     });
   },
 
   async getAllProfessors(): Promise<{ success: boolean; professors: Professor[] }> {
-    return request('/api/professors/');
+    return request('/api/professors');
   },
 
   async getClasses(): Promise<{ success: boolean; classes: ClassRecord[] }> {
-    return request('/api/classes/');
+    return request('/api/classes');
   },
 
   async getClassOptions(): Promise<{ success: boolean; filieres: FiliereOption[] }> {
@@ -296,7 +298,7 @@ export const api = {
     year: string;
     term: string;
   }): Promise<{ success: boolean; class: ClassRecord }> {
-    return request('/api/classes/', {
+    return request('/api/classes', {
       method: 'POST',
       body: JSON.stringify(data),
     });
@@ -366,7 +368,7 @@ export const api = {
     notifications: AppNotification[];
     unread_count: number;
   }> {
-    return request(`/api/notifications/?limit=${limit}`);
+    return request(`/api/notifications?limit=${limit}`);
   },
 
   async markNotificationRead(id: number): Promise<{ success: boolean; message?: string }> {

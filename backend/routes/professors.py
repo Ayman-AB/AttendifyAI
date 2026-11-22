@@ -16,7 +16,7 @@ router = APIRouter(
 class ProfessorCreate(BaseModel):
     name: str
     email: EmailStr
-    password: str = Field(..., min_length=8)
+    password: str = Field(..., min_length=6)
     department: Optional[str] = None
     subject: Optional[str] = None
 
@@ -28,6 +28,7 @@ class ProfessorUpdate(BaseModel):
     is_active: Optional[bool] = None
 
 # Routes
+@router.post("")
 @router.post("/")
 async def create_professor(data: ProfessorCreate):
     """Create a new professor (admin only)"""
@@ -61,6 +62,7 @@ async def create_professor(data: ProfessorCreate):
         "professor_id": professor_id
     }
 
+@router.get("")
 @router.get("/")
 async def get_all_professors():
     """Get all professors"""

@@ -42,6 +42,7 @@ async def get_class_options():
     }
 
 
+@router.get("")
 @router.get("/")
 async def get_classes():
     try:
@@ -50,6 +51,7 @@ async def get_classes():
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
+@router.post("", status_code=201)
 @router.post("/", status_code=201)
 async def create_class(data: ClassCreateRequest):
     try:
