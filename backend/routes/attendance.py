@@ -3,32 +3,63 @@ from typing import List, Optional
 from pydantic import BaseModel
 from models.student import Student
 from models.session import Session, Attendance
+from models.class_group import ClassGroup
 from utils.face_recognition import face_engine
 from utils.file_handler import validate_image_file
-from core.deps import require_roles
+from core.deps import get_current_user, require_roles
 from datetime import datetime
 import json
 import traceback
 
-router = APIRouter(
-    prefix="/api/attendance",
-    tags=["attendance"],
-    dependencies=[Depends(require_roles("admin", "professor"))]
-)
+router = APIRouter(prefix="/api/attendance", tags=["attendance"])
 
 # Pydantic models
 class AttendanceStatusUpdate(BaseModel):
     status: str
 
-@router.post("/verify", status_code=201)
+@router.post(
+    "/verify",
+    status_code=201,
+    dependencies=[Depends(require_roles("admin", "professor"))],
+)
 async def verify_attendance(
     session_date: str = Form(...),
     course_name: str = Form(...),
-    class_name: str = Form(default="", alias="class"),
-    group_photo: UploadFile = File(...)
+    class_id: Optional[int] = Form(default=None),
+    all_students: bool = Form(default=False),
+    group_photo: UploadFile = File(...),
+    current_user: dict = Depends(get_current_user),
 ):
     """Vérifier la présence avec une photo de groupe (Webcam ou Upload)"""
     try:
+        if all_students:
+            if current_user["role"] != "admin":
+                raise HTTPException(status_code=403, detail="Accès non autorisé")
+            if class_id is not None:
+                raise HTTPException(status_code=400, detail="Choisissez une classe ou tous les étudiants")
+            class_name = "All classes"
+            students = Student.get_all()
+        else:
+            if class_id is None:
+                raise HTTPException(status_code=400, detail="Veuillez choisir une classe")
+            attendance_class = ClassGroup.get_attendance_class(
+                class_id,
+                current_user["user_id"],
+                current_user["role"],
+            )
+            if not attendance_class:
+                raise HTTPException(status_code=404, detail="Classe non trouvée ou non assignée")
+            class_name = attendance_class["class"]["class_code"]
+            students = attendance_class["students"]
+
+        if not students:
+            message = (
+                "Aucun étudiant enregistré dans le système"
+                if all_students
+                else "Aucun étudiant inscrit dans cette classe"
+            )
+            raise HTTPException(status_code=400, detail=message)
+
         # Charger l'image en mémoire
         img, message = await validate_image_file(group_photo)
         if img is None:
@@ -40,16 +71,6 @@ async def verify_attendance(
         if len(embeddings) == 0:
             raise HTTPException(status_code=400, detail=message or "Aucun visage détecté sur la photo")
         
-        # Récupérer tous les étudiants (ou seulement ceux de la classe)
-        if class_name:
-            students = Student.get_by_class(class_name)
-        else:
-            students = Student.get_all()
-        
-        # Vérifier qu'on a des étudiants
-        if not students or len(students) == 0:
-            raise HTTPException(status_code=400, detail="Aucun étudiant enregistré dans le système")
-
         # Créer la session
         try:
             session_id = Session.create(session_date, course_name, class_name)
@@ -112,11 +133,27 @@ async def verify_attendance(
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")
 
-@router.put("/{attendance_id}/status")
-async def update_attendance_status(attendance_id: int, data: AttendanceStatusUpdate):
+@router.put(
+    "/{attendance_id}/status",
+    dependencies=[Depends(require_roles("admin", "professor"))],
+)
+async def update_attendance_status(
+    attendance_id: int,
+    data: AttendanceStatusUpdate,
+    current_user: dict = Depends(get_current_user),
+):
     """Mettre à jour manuellement le statut de présence d'un étudiant (présent / absent)"""
     if data.status not in ["present", "absent"]:
         raise HTTPException(status_code=400, detail="Le statut doit être 'present' ou 'absent'")
+
+    attendance = Attendance.get_session_class(attendance_id)
+    if not attendance:
+        raise HTTPException(status_code=404, detail="Présence non trouvée")
+    if current_user["role"] != "admin" and not ClassGroup.professor_teaches_class_code(
+        current_user["user_id"],
+        attendance["class"],
+    ):
+        raise HTTPException(status_code=403, detail="Accès non autorisé")
     
     success = Attendance.update_status(attendance_id, data.status)
     if not success:
@@ -129,13 +166,24 @@ async def update_attendance_status(attendance_id: int, data: AttendanceStatusUpd
         "status": data.status
     }
 
-@router.get("/session/{session_id}")
-async def get_session_attendance(session_id: int):
+@router.get(
+    "/session/{session_id}",
+    dependencies=[Depends(require_roles("admin", "professor"))],
+)
+async def get_session_attendance(
+    session_id: int,
+    current_user: dict = Depends(get_current_user),
+):
     """Récupérer les résultats de présence d'une session"""
     try:
         session = Session.get_by_id(session_id)
         if not session:
             raise HTTPException(status_code=404, detail="Session non trouvée")
+        if current_user["role"] != "admin" and not ClassGroup.professor_teaches_class_code(
+            current_user["user_id"],
+            session["class"],
+        ):
+            raise HTTPException(status_code=403, detail="Accès non autorisé")
         
         attendance_records = Attendance.get_by_session(session_id)
         
@@ -162,14 +210,31 @@ async def get_session_attendance(session_id: int):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/student/{student_id}")
-async def get_student_attendance(student_id: int):
+async def get_student_attendance(
+    student_id: int,
+    current_user: dict = Depends(get_current_user),
+):
     """Récupérer l'historique de présence d'un étudiant"""
     try:
+        role = current_user.get("role")
+        if role == "student":
+            if current_user.get("student_id") != student_id:
+                raise HTTPException(status_code=403, detail="Accès non autorisé")
+        elif role == "professor":
+            if not ClassGroup.professor_teaches_student(current_user["user_id"], student_id):
+                raise HTTPException(status_code=403, detail="Accès non autorisé")
+        elif role != "admin":
+            raise HTTPException(status_code=403, detail="Accès non autorisé")
+
         student = Student.get_by_id(student_id)
         if not student:
             raise HTTPException(status_code=404, detail="Étudiant non trouvé")
         
-        records = Attendance.get_by_student(student_id)
+        records = (
+            Attendance.get_by_student_and_professor(student_id, current_user["user_id"])
+            if role == "professor"
+            else Attendance.get_by_student(student_id)
+        )
         
         return {
             'success': True,
@@ -188,11 +253,18 @@ async def get_student_attendance(student_id: int):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.get("/sessions")
-async def get_all_sessions():
+@router.get(
+    "/sessions",
+    dependencies=[Depends(require_roles("admin", "professor"))],
+)
+async def get_all_sessions(current_user: dict = Depends(get_current_user)):
     """Récupérer toutes les sessions"""
     try:
-        sessions = Session.get_all()
+        sessions = (
+            Session.get_all()
+            if current_user["role"] == "admin"
+            else Session.get_by_professor(current_user["user_id"])
+        )
         return {
             'success': True,
             'sessions': sessions

@@ -24,6 +24,19 @@ class Session:
         """Récupérer toutes les sessions"""
         query = "SELECT * FROM sessions ORDER BY session_date DESC"
         return db.fetch_all(query)
+
+    @staticmethod
+    def get_by_professor(user_id):
+        query = """
+            SELECT s.*
+            FROM sessions s
+            JOIN classes c ON c.class_code = s.class
+            JOIN class_professors cp ON cp.class_id = c.class_id
+            JOIN professors p ON p.professor_id = cp.professor_id
+            WHERE p.user_id = %s
+            ORDER BY s.session_date DESC
+        """
+        return db.fetch_all(query, (user_id,))
     
     @staticmethod
     def get_by_class(class_name):
@@ -74,8 +87,34 @@ class Attendance:
         return db.fetch_all(query, (student_id,))
     
     @staticmethod
+    def get_by_student_and_professor(student_id, user_id):
+        query = """
+            SELECT a.*, s.session_date, s.course_name
+            FROM attendance a
+            JOIN sessions s ON s.session_id = a.session_id
+            JOIN classes c ON c.class_code = s.class
+            JOIN class_professors cp ON cp.class_id = c.class_id
+            JOIN professors p ON p.professor_id = cp.professor_id
+            WHERE a.student_id = %s AND p.user_id = %s
+            ORDER BY s.session_date DESC
+        """
+        return db.fetch_all(query, (student_id, user_id))
+
+    @staticmethod
     def update_status(attendance_id, status):
         """Mettre à jour le statut de présence"""
         query = "UPDATE attendance SET status = %s WHERE attendance_id = %s"
         db.execute_query(query, (status, attendance_id))
         return True
+
+    @staticmethod
+    def get_session_class(attendance_id):
+        return db.fetch_one(
+            """
+            SELECT s.class
+            FROM attendance a
+            JOIN sessions s ON s.session_id = a.session_id
+            WHERE a.attendance_id = %s
+            """,
+            (attendance_id,),
+        )

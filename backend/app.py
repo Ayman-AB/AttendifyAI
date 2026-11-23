@@ -3,7 +3,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 import uvicorn
-import os
 
 from config import get_settings
 from models.database import db
@@ -15,6 +14,8 @@ from routes.professors import router as professors_router
 from routes.auth import router as auth_router
 from routes.classes import router as classes_router
 from routes.dashboard import router as dashboard_router
+from routes.justifications import router as justifications_router
+from models.justification import Justification
 
 settings = get_settings()
 
@@ -29,6 +30,7 @@ async def lifespan(app: FastAPI):
     else:
         print("⚠️ ADMIN_EMAIL ou ADMIN_PASSWORD non défini. Aucun administrateur initial configuré.")
     ClassGroup.ensure_schema()
+    Justification.ensure_schema()
     yield
     # Shutdown
     print("🛑 Arrêt de l'application...")
@@ -58,6 +60,7 @@ app.include_router(attendance_router)
 app.include_router(professors_router)
 app.include_router(classes_router)
 app.include_router(dashboard_router)
+app.include_router(justifications_router)
 
 # Root endpoint
 @app.get("/")
@@ -100,10 +103,9 @@ async def general_exception_handler(request: Request, exc: Exception):
     )
 
 if __name__ == "__main__":
-    reload = os.getenv("DEBUG", "false").lower() == "true"
     uvicorn.run(
         "app:app",
         host="0.0.0.0",
         port=5000,
-        reload=reload
+        reload=settings.debug
     )

@@ -59,7 +59,6 @@ class StudentResponse(BaseModel):
 class StudentUpdateRequest(BaseModel):
     name: str | None = None
     email: str | None = None
-    class_name: str | None = Field(default=None, alias="class")
 
 class StudentsListResponse(BaseModel):
     success: bool
@@ -81,7 +80,6 @@ async def register_student(
     name: str = Form(...),
     email: str = Form(...),
     password: str = Form(...),
-    class_name: str = Form(default="", alias="class"),
     photos: List[UploadFile] = File(...)
 ):
     """Enregistrer un nouvel étudiant avec photos"""
@@ -144,7 +142,6 @@ async def register_student(
         try:
             student_id = Student.create(
                 name,
-                class_name,
                 email,
                 json.dumps(embeddings_data),
                 password=password,
@@ -269,7 +266,10 @@ async def get_class_students(class_name: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.put("/update/{student_id}")
+@router.put(
+    "/update/{student_id}",
+    dependencies=[Depends(require_roles("admin"))],
+)
 async def update_student(student_id : int, body : StudentUpdateRequest):
     """Update Student information """
     try:
@@ -279,7 +279,6 @@ async def update_student(student_id : int, body : StudentUpdateRequest):
         success = Student.update(
             student_id,
             name=body.name,
-            class_name=body.class_name,
             email=body.email,
         )
         if success: 
@@ -293,12 +292,14 @@ async def update_student(student_id : int, body : StudentUpdateRequest):
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-@router.put("/update/{student_id}/photos")
+@router.put(
+    "/update/{student_id}/photos",
+    dependencies=[Depends(require_roles("admin"))],
+)
 async def update_student_with_photos(
     student_id: int,
     name: str = Form(...),
     email: str = Form(...),
-    class_name: str = Form(default="", alias="class"),
     photos: List[UploadFile] = File(...)
 ):
     """Update student details and add embeddings for non-duplicate image files."""
@@ -370,7 +371,6 @@ async def update_student_with_photos(
         Student.update(
             student_id,
             name=name,
-            class_name=class_name,
             email=email,
             face_embeddings=updated_embeddings,
         )

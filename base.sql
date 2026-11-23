@@ -87,6 +87,26 @@ CREATE TABLE IF NOT EXISTS attendance (
     FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE
 );
 
+-- 6. Table des justifications d'absence
+CREATE TABLE IF NOT EXISTS justifications (
+    justification_id INT AUTO_INCREMENT PRIMARY KEY,
+    attendance_id INT NOT NULL UNIQUE,
+    student_id INT NOT NULL,
+    reason VARCHAR(40) NOT NULL,
+    explanation TEXT NOT NULL,
+    evidence LONGBLOB NULL,
+    evidence_filename VARCHAR(255) NULL,
+    evidence_content_type VARCHAR(100) NULL,
+    status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+    admin_response TEXT NULL,
+    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    reviewed_at TIMESTAMP NULL,
+    reviewed_by INT NULL,
+    FOREIGN KEY (attendance_id) REFERENCES attendance(attendance_id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE,
+    FOREIGN KEY (reviewed_by) REFERENCES users(user_id) ON DELETE SET NULL
+);
+
 -- ========================================================
 -- DONNÉES DE TEST INITIALES
 -- ========================================================
