@@ -33,8 +33,8 @@ def get_current_user(request: Request) -> Dict[str, Any]:
     if user.get("role") == "student":
         from models.database import db
         student_row = db.fetch_one("SELECT student_id, class FROM students WHERE user_id = %s", (user["user_id"],))
+        user["student_id"] = student_row["student_id"] if student_row else None
         if student_row:
-            user["student_id"] = student_row["student_id"]
             user["class"] = student_row["class"]
     return user
 

@@ -77,8 +77,8 @@ export default function ProfessorsList() {
       } else {
         setError(response.message || 'Failed to add professor');
       }
-    } catch {
-      setError('Connection error');
+    } catch (err: any) {
+      setError(err?.message || 'Failed to add professor');
     }
   };
 

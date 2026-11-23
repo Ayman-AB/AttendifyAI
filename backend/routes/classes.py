@@ -43,6 +43,7 @@ async def get_class_options():
     }
 
 
+@router.get("")
 @router.get("/")
 async def get_classes():
     try:
@@ -68,11 +69,8 @@ async def get_attendance_class_options(current_user: dict = Depends(get_current_
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-@router.post(
-    "/",
-    status_code=201,
-    dependencies=[Depends(require_roles("admin"))],
-)
+@router.post("", status_code=201, dependencies=[Depends(require_roles("admin"))])
+@router.post("/", status_code=201, dependencies=[Depends(require_roles("admin"))])
 async def create_class(data: ClassCreateRequest):
     try:
         class_group = ClassGroup.create(

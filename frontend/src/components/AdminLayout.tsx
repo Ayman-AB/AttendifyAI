@@ -7,6 +7,7 @@ import { Users, CalendarCheck, LayoutDashboard, GraduationCap, BookOpen, Menu, X
 import { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from './NotificationBell';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -106,6 +107,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
               </button>
 
+              <NotificationBell />
+
               {/* Logout */}
               <button
                 onClick={handleLogout}
@@ -118,6 +121,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
             {/* Mobile menu button */}
             <div className="md:hidden flex items-center gap-2">
+              <NotificationBell />
               <button
                 onClick={toggleTheme}
                 className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"

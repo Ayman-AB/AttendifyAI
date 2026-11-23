@@ -162,6 +162,7 @@ async def register_student(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.get("", response_model=StudentsListResponse, dependencies=[Depends(require_roles("admin", "professor"))])
 @router.get("/", response_model=StudentsListResponse, dependencies=[Depends(require_roles("admin", "professor"))])
 async def get_all_students():
     """Récupérer tous les étudiants"""

@@ -107,6 +107,24 @@ CREATE TABLE IF NOT EXISTS justifications (
     FOREIGN KEY (reviewed_by) REFERENCES users(user_id) ON DELETE SET NULL
 );
 
+-- 7. Table des Notifications
+CREATE TABLE IF NOT EXISTS notifications (
+    notification_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    type VARCHAR(40) NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    message VARCHAR(500) NOT NULL,
+    link VARCHAR(255) NULL,
+    entity_type VARCHAR(30) NULL,
+    entity_id INT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    read_at TIMESTAMP NULL DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    UNIQUE KEY uq_notif_event (user_id, type, entity_type, entity_id),
+    INDEX idx_notif_user (user_id, is_read, created_at)
+);
+
 -- ========================================================
 -- DONNÉES DE TEST INITIALES
 -- ========================================================
