@@ -5,7 +5,18 @@ class Session:
     
     @staticmethod
     def create(session_date, course_name, class_name):
-        """Créer une nouvelle session"""
+        """Créer une nouvelle session ou réutiliser une session existante identique pour la date"""
+        existing = db.fetch_one(
+            """
+            SELECT session_id FROM sessions
+            WHERE session_date = %s AND course_name = %s AND class = %s
+            ORDER BY session_id DESC LIMIT 1
+            """,
+            (session_date, course_name, class_name),
+        )
+        if existing:
+            return existing["session_id"]
+
         query = """
             INSERT INTO sessions (session_date, course_name, class)
             VALUES (%s, %s, %s)
@@ -21,20 +32,39 @@ class Session:
     
     @staticmethod
     def get_all():
-        """Récupérer toutes les sessions"""
-        query = "SELECT * FROM sessions ORDER BY session_date DESC"
+        """Récupérer toutes les sessions avec statistiques"""
+        query = """
+            SELECT 
+                s.session_id, s.session_date, s.course_name, s.class, s.created_at,
+                COUNT(a.attendance_id) AS total_students,
+                COALESCE(SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END), 0) AS present_count,
+                COALESCE(SUM(CASE WHEN a.status = 'absent' THEN 1 ELSE 0 END), 0) AS absent_count,
+                ROUND(COALESCE(SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(a.attendance_id), 0), 100.0), 1) AS attendance_rate
+            FROM sessions s
+            LEFT JOIN attendance a ON s.session_id = a.session_id
+            GROUP BY s.session_id, s.session_date, s.course_name, s.class, s.created_at
+            ORDER BY s.session_date DESC, s.session_id DESC
+        """
         return db.fetch_all(query)
 
     @staticmethod
     def get_by_professor(user_id):
+        """Récupérer les sessions d'un professeur avec statistiques"""
         query = """
-            SELECT s.*
+            SELECT 
+                s.session_id, s.session_date, s.course_name, s.class, s.created_at,
+                COUNT(a.attendance_id) AS total_students,
+                COALESCE(SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END), 0) AS present_count,
+                COALESCE(SUM(CASE WHEN a.status = 'absent' THEN 1 ELSE 0 END), 0) AS absent_count,
+                ROUND(COALESCE(SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(a.attendance_id), 0), 100.0), 1) AS attendance_rate
             FROM sessions s
             JOIN classes c ON c.class_code = s.class
             JOIN class_professors cp ON cp.class_id = c.class_id
             JOIN professors p ON p.professor_id = cp.professor_id
+            LEFT JOIN attendance a ON s.session_id = a.session_id
             WHERE p.user_id = %s
-            ORDER BY s.session_date DESC
+            GROUP BY s.session_id, s.session_date, s.course_name, s.class, s.created_at
+            ORDER BY s.session_date DESC, s.session_id DESC
         """
         return db.fetch_all(query, (user_id,))
     
@@ -55,7 +85,15 @@ class Attendance:
     
     @staticmethod
     def create(session_id, student_id, status):
-        """Enregistrer une présence"""
+        """Enregistrer une présence (met à jour le statut si l'étudiant est déjà enregistré pour cette session)"""
+        existing = db.fetch_one(
+            "SELECT attendance_id FROM attendance WHERE session_id = %s AND student_id = %s",
+            (session_id, student_id),
+        )
+        if existing:
+            Attendance.update_status(existing["attendance_id"], status)
+            return existing["attendance_id"]
+
         query = """
             INSERT INTO attendance (session_id, student_id, status)
             VALUES (%s, %s, %s)
@@ -78,7 +116,7 @@ class Attendance:
     def get_by_student(student_id):
         """Récupérer l'historique de présence d'un étudiant"""
         query = """
-            SELECT a.*, s.session_date, s.course_name
+            SELECT a.*, s.session_date, s.course_name, s.class
             FROM attendance a
             JOIN sessions s ON a.session_id = s.session_id
             WHERE a.student_id = %s
@@ -89,7 +127,7 @@ class Attendance:
     @staticmethod
     def get_by_student_and_professor(student_id, user_id):
         query = """
-            SELECT a.*, s.session_date, s.course_name
+            SELECT a.*, s.session_date, s.course_name, s.class
             FROM attendance a
             JOIN sessions s ON s.session_id = a.session_id
             JOIN classes c ON c.class_code = s.class

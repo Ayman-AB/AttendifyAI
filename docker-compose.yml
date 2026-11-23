@@ -41,10 +41,10 @@ services:
       MYSQL_PORT: 3306
       # App Configuration
       FLASK_DEBUG: "true"
-      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
-      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?set FRONTEND_ORIGIN in .env} 
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-attendifyai-key-2026-very-secure}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@attendify.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000} 
     volumes:
       - ./backend:/app
       - backend_uploads:/app/uploads
@@ -71,7 +71,7 @@ services:
       - "3000:3000"
     environment:
       BACKEND_URL: http://backend:5000
-      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-attendifyai-key-2026-very-secure}
     volumes:
       - ./frontend:/app
       - /app/node_modules

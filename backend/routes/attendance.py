@@ -9,6 +9,7 @@ from utils.face_recognition import face_engine
 from utils.file_handler import validate_image_file
 from core.deps import get_current_user, require_roles
 from datetime import datetime
+import asyncio
 import json
 import traceback
 
@@ -62,8 +63,8 @@ async def verify_attendance(
         if img is None:
             raise HTTPException(status_code=400, detail=message)
         
-        # Extraire tous les embeddings de la photo de groupe
-        embeddings, message = face_engine.extract_multiple_embeddings_from_image(img)
+        # Extraire tous les embeddings de la photo de groupe (non-bloquant)
+        embeddings, message = await asyncio.to_thread(face_engine.extract_multiple_embeddings_from_image, img)
         
         if len(embeddings) == 0:
             raise HTTPException(status_code=400, detail=message or "Aucun visage détecté sur la photo")
@@ -154,16 +155,24 @@ async def update_attendance_status(
     ):
         raise HTTPException(status_code=403, detail="Accès non autorisé")
     
-    previous = Attendance.get_with_session(attendance_id)
+    previous = None
+    try:
+        previous = Attendance.get_with_session(attendance_id)
+    except Exception:
+        pass
+
     success = Attendance.update_status(attendance_id, data.status)
     if not success:
         raise HTTPException(status_code=500, detail="Échec de mise à jour du statut")
         
-    if previous and previous["status"] != data.status:
-        if data.status == "absent":
-            notify_absences(previous, [{"attendance_id": attendance_id, "student_id": previous["student_id"]}])
-        else:
-            retract_absence(attendance_id)
+    try:
+        if previous and previous.get("status") != data.status:
+            if data.status == "absent":
+                notify_absences(previous, [{"attendance_id": attendance_id, "student_id": previous["student_id"]}])
+            else:
+                retract_absence(attendance_id)
+    except Exception as e:
+        print(f"⚠️ Notification update error: {e}")
 
     return {
         "success": True, 
@@ -277,52 +286,11 @@ async def get_student_attendance(
 async def get_all_sessions(current_user: dict = Depends(get_current_user)):
     """Récupérer l'historique complet des sessions avec statistiques"""
     try:
-        from models.database import db
-        where_clause = ""
-        params = []
-        if current_user["role"] != "admin":
-            where_clause = """
-                JOIN classes c ON c.class_code = s.class
-                JOIN class_professors cp ON cp.class_id = c.class_id
-                JOIN professors p ON p.professor_id = cp.professor_id
-                WHERE p.user_id = %s
-            """
-            params.append(current_user["user_id"])
-
-        query = f"""
-            SELECT 
-                s.session_id,
-                s.session_date,
-                s.course_name,
-                s.class,
-                s.created_at,
-                COUNT(a.attendance_id) AS total_students,
-                COALESCE(SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END), 0) AS present_count,
-                COALESCE(SUM(CASE WHEN a.status = 'absent' THEN 1 ELSE 0 END), 0) AS absent_count
-            FROM sessions s
-            {where_clause}
-            LEFT JOIN attendance a ON s.session_id = a.session_id
-            GROUP BY s.session_id, s.session_date, s.course_name, s.class, s.created_at
-            ORDER BY s.session_date DESC, s.session_id DESC
-        """
-        rows = db.fetch_all(query, tuple(params) if params else None)
-        sessions = []
-        for r in rows:
-            total = int(r.get('total_students', 0))
-            present = int(r.get('present_count', 0))
-            absent = int(r.get('absent_count', 0))
-            rate = round((present / total * 100), 1) if total > 0 else 100.0
-            sessions.append({
-                'session_id': r['session_id'],
-                'session_date': str(r['session_date']),
-                'course_name': r.get('course_name') or 'Séance',
-                'class': r.get('class') or '',
-                'created_at': str(r.get('created_at', '')),
-                'total_students': total,
-                'present_count': present,
-                'absent_count': absent,
-                'attendance_rate': rate
-            })
+        sessions = (
+            Session.get_all()
+            if current_user["role"] == "admin"
+            else Session.get_by_professor(current_user["user_id"])
+        )
         return {
             'success': True,
             'sessions': sessions
@@ -331,11 +299,32 @@ async def get_all_sessions(current_user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/absents", dependencies=[Depends(require_roles("admin", "professor"))])
-async def get_absents_summary(class_name: Optional[str] = None):
-    """Vue rapide des étudiants absents avec compteur d'absences, filtrable par classe"""
+async def get_absents_summary(
+    class_name: Optional[str] = None,
+    current_user: dict = Depends(get_current_user),
+):
+    """Vue rapide des étudiants absents (excluant les absences justifiées et approuvées), filtrable par classe et scopée pour l'enseignant"""
     try:
         from models.database import db
-        query = """
+
+        prof_join = ""
+        prof_where = ""
+        params = []
+
+        if current_user["role"] != "admin":
+            prof_join = """
+                JOIN classes c ON c.class_code = s.class
+                JOIN class_professors cp ON cp.class_id = c.class_id
+                JOIN professors p ON p.professor_id = cp.professor_id
+            """
+            prof_where = " AND p.user_id = %s"
+            params.append(current_user["user_id"])
+
+        if class_name:
+            prof_where += " AND s.class = %s"
+            params.append(class_name)
+
+        query = f"""
             SELECT 
                 s.student_id,
                 s.student_name,
@@ -343,18 +332,22 @@ async def get_absents_summary(class_name: Optional[str] = None):
                 s.class,
                 COUNT(a.attendance_id) AS total_absences,
                 MAX(sess.session_date) AS last_absence_date,
-                MAX(sess.course_name) AS last_course
+                (
+                    SELECT s_sub.course_name 
+                    FROM attendance a_sub 
+                    JOIN sessions s_sub ON s_sub.session_id = a_sub.session_id 
+                    WHERE a_sub.student_id = s.student_id AND a_sub.status = 'absent'
+                    ORDER BY s_sub.session_date DESC, s_sub.session_id DESC 
+                    LIMIT 1
+                ) AS last_course
             FROM students s
+            {prof_join}
             JOIN attendance a ON s.student_id = a.student_id
             JOIN sessions sess ON a.session_id = sess.session_id
+            LEFT JOIN justifications j ON j.attendance_id = a.attendance_id
             WHERE a.status = 'absent'
-        """
-        params = []
-        if class_name:
-            query += " AND s.class = %s"
-            params.append(class_name)
-
-        query += """
+              AND (j.status IS NULL OR j.status != 'approved')
+              {prof_where}
             GROUP BY s.student_id, s.student_name, s.email, s.class
             ORDER BY total_absences DESC, s.student_name ASC
         """

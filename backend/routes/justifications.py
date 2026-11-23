@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from core.deps import get_current_user, require_roles
 from models.justification import Justification
+from models.notification import notify_justification_submitted, notify_justification_decided
 
 
 router = APIRouter(prefix="/api/justifications", tags=["justifications"])
@@ -36,6 +37,7 @@ async def get_my_justifications(current_user: dict = Depends(get_current_user)):
     }
 
 
+@router.post("", status_code=201, dependencies=[Depends(require_roles("student"))])
 @router.post("/", status_code=201, dependencies=[Depends(require_roles("student"))])
 async def submit_justification(
     attendance_id: int = Form(...),
@@ -86,6 +88,9 @@ async def submit_justification(
     except ValueError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
 
+    student_name = current_user.get("full_name") or "Un étudiant"
+    notify_justification_submitted(justification_id, student_name)
+
     return {"success": True, "justification_id": justification_id}
 
 
@@ -114,6 +119,14 @@ async def review_justification(
         raise HTTPException(status_code=404, detail="Justification non trouvée")
     if result == "already_reviewed":
         raise HTTPException(status_code=409, detail="Cette justification a déjà été traitée")
+
+    try:
+        justification = Justification.get_by_id(justification_id)
+        if justification and justification.get("student_id"):
+            notify_justification_decided(justification_id, justification["student_id"], data.status == "approved")
+    except Exception as e:
+        print(f"⚠️ notify_justification_decided: {e}")
+
     return {"success": True, "message": "Justification traitée"}
 
 

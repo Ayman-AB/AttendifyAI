@@ -17,8 +17,12 @@ async def validate_image_file(file: UploadFile):
         return None, f"Type de fichier non autorisé. Accepté: {', '.join(settings.allowed_extensions)}"
     
     try:
-        # Lire l'image directement en mémoire
-        file_data = await file.read()
+        # Lire l'image avec limite de taille maximale
+        file_data = await file.read(settings.max_file_size + 1)
+        if len(file_data) > settings.max_file_size:
+            max_mb = settings.max_file_size // (1024 * 1024)
+            return None, f"Fichier trop volumineux. La taille maximale autorisée est de {max_mb} Mo"
+
         nparr = np.frombuffer(file_data, np.uint8)
         img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
         

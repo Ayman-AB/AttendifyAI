@@ -43,8 +43,8 @@ async def get_class_options():
     }
 
 
-@router.get("")
-@router.get("/")
+@router.get("", dependencies=[Depends(require_roles("admin", "professor"))])
+@router.get("/", dependencies=[Depends(require_roles("admin", "professor"))])
 async def get_classes():
     try:
         return {"success": True, "classes": ClassGroup.get_all()}

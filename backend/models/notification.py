@@ -114,7 +114,7 @@ def notify_justification_submitted(justification_id: int, student_name: str):
                 "justification_submitted",
                 "Nouveau justificatif",
                 f"{student_name} a déposé un justificatif d'absence.",
-                "/admin/absences",
+                "/admin/justifications",
                 "justification",
                 justification_id
             )

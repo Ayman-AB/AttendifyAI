@@ -73,7 +73,22 @@ class Student:
     
     @staticmethod
     def update(student_id, name=None, email=None, face_embeddings=None):
-        """Mettre à jour un étudiant"""
+        """Mettre à jour un étudiant et son compte utilisateur associé"""
+        student = db.fetch_one("SELECT user_id, email FROM students WHERE student_id = %s", (student_id,))
+        if not student:
+            return False
+        user_id = student.get("user_id")
+        old_email = student.get("email")
+
+        # Vérifier l'unicité de l'email s'il change
+        if email is not None and email != old_email:
+            existing_user = db.fetch_one("SELECT user_id FROM users WHERE email = %s AND user_id != %s", (email, user_id or 0))
+            if existing_user:
+                raise ValueError("A user with this email already exists")
+            existing_student = db.fetch_one("SELECT student_id FROM students WHERE email = %s AND student_id != %s", (email, student_id))
+            if existing_student:
+                raise ValueError("A student with this email already exists")
+
         updates = []
         params = []
         
@@ -98,6 +113,25 @@ class Student:
         params.append(student_id)
         query = f"UPDATE students SET {', '.join(updates)} WHERE student_id = %s"
         db.execute_query(query, params)
+
+        # Mettre à jour la table users synchronisée
+        user_updates = []
+        user_params = []
+        if name is not None:
+            user_updates.append("full_name = %s")
+            user_params.append(name)
+        if email is not None:
+            user_updates.append("email = %s")
+            user_params.append(email)
+
+        if user_updates:
+            if user_id:
+                user_params.append(user_id)
+                db.execute_query(f"UPDATE users SET {', '.join(user_updates)} WHERE user_id = %s", user_params)
+            elif old_email:
+                user_params.append(old_email)
+                db.execute_query(f"UPDATE users SET {', '.join(user_updates)} WHERE email = %s AND role = 'student'", user_params)
+
         return True
 
     @staticmethod
@@ -110,7 +144,20 @@ class Student:
     
     @staticmethod
     def delete(student_id):
-        """Supprimer un étudiant"""
-        query = "DELETE FROM students WHERE student_id = %s"
-        db.execute_query(query, (student_id,))
+        """Supprimer un étudiant et son compte utilisateur associé"""
+        student = db.fetch_one("SELECT user_id, email FROM students WHERE student_id = %s", (student_id,))
+        if not student:
+            return False
+        user_id = student.get("user_id")
+        email = student.get("email")
+
+        # Supprimer de students
+        db.execute_query("DELETE FROM students WHERE student_id = %s", (student_id,))
+
+        # Supprimer le compte utilisateur
+        if user_id:
+            db.execute_query("DELETE FROM users WHERE user_id = %s", (user_id,))
+        elif email:
+            db.execute_query("DELETE FROM users WHERE email = %s AND role = 'student'", (email,))
+
         return True

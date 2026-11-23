@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     
     # AI Configuration
     face_detection_model: str = "buffalo_l"
-    face_similarity_threshold: float = 0.6
+    face_similarity_threshold: float = 0.52
 
     @model_validator(mode="after")
     def validate_jwt_secret(self):

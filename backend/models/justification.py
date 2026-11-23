@@ -58,6 +58,7 @@ class Justification:
                    st.student_name, st.email AS student_email, st.class AS student_class,
                    s.session_date, s.course_name, s.class AS class_name,
                    j.reason, j.explanation, j.evidence_filename, j.status,
+                   j.status AS justification_status,
                    j.admin_response, j.submitted_at, j.reviewed_at
             FROM justifications j
             JOIN students st ON st.student_id = j.student_id

@@ -120,7 +120,7 @@ async def register_student(
             
             if embedding is None:
                 if status == "Modèle IA non initialisé":
-                    embedding = np.zeros(512, dtype=np.float32)
+                    raise HTTPException(status_code=503, detail="Modèle IA non initialisé. Impossible d'enregistrer un profil sans modèle IA.")
                 else:
                     raise HTTPException(status_code=400, detail=f"Photo {photo.filename}: {status}")
             
@@ -224,7 +224,7 @@ async def delete_student(student_id: int):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.delete("/{student_id}/photos")
+@router.delete("/{student_id}/photos", dependencies=[Depends(require_roles("admin"))])
 async def clear_student_face_profiles(student_id: int):
     """Clear a student's stored face profiles without deleting the student."""
     try:
@@ -241,6 +241,8 @@ async def clear_student_face_profiles(student_id: int):
         }
     except HTTPException:
         raise
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e
 
@@ -289,6 +291,8 @@ async def update_student(student_id : int, body : StudentUpdateRequest):
 
     except HTTPException:
         raise
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e
 
@@ -345,7 +349,7 @@ async def update_student_with_photos(
             embedding, status = face_engine.extract_face_embedding_from_image(img)
             if embedding is None:
                 if status == "Modèle IA non initialisé":
-                    embedding = np.zeros(512, dtype=np.float32)
+                    raise HTTPException(status_code=503, detail="Modèle IA non initialisé. Impossible d'enregistrer un profil sans modèle IA.")
                 else:
                     raise HTTPException(
                         status_code=400,
@@ -384,5 +388,7 @@ async def update_student_with_photos(
 
     except HTTPException:
         raise
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e

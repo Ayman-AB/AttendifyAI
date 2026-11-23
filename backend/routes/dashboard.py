@@ -1,10 +1,11 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from core.deps import require_roles
 from models.database import db
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
 
-@router.get("/stats")
+@router.get("/stats", dependencies=[Depends(require_roles("admin"))])
 async def get_dashboard_stats():
     """Return live counts and attendance rate for the admin dashboard."""
     query = """

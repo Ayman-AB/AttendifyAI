@@ -199,17 +199,6 @@ export const api = {
   },
 
   // Student endpoints
-  async loginStudent(email: string, password: string): Promise<{
-    success: boolean;
-    message: string;
-    student?: StudentAccount;
-  }> {
-    return request('/api/students/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    });
-  },
-
   async getStudentAttendance(studentId: number): Promise<{
     success: boolean;
     attendance_history: StudentAttendanceRecord[];

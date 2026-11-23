@@ -130,46 +130,89 @@ class FaceRecognitionEngine:
             return [], f"Erreur: {str(e)}"
     
     def compare_embeddings(self, embedding1, embedding2):
-        """Comparer deux embeddings (similarité cosinus)"""
-        from sklearn.metrics.pairwise import cosine_similarity
-        
-        # Normaliser les vecteurs
-        emb1 = np.array(embedding1).reshape(1, -1)
-        emb2 = np.array(embedding2).reshape(1, -1)
-        
-        # Calculer la similarité cosinus
-        similarity = cosine_similarity(emb1, emb2)[0][0]
-        return float(similarity)
+        """Comparer deux embeddings (similarité cosinus vectorisée)"""
+        try:
+            emb1 = np.array(embedding1, dtype=np.float32)
+            emb2 = np.array(embedding2, dtype=np.float32)
+            n1 = np.linalg.norm(emb1)
+            n2 = np.linalg.norm(emb2)
+            if n1 == 0 or n2 == 0:
+                return 0.0
+            return float(np.dot(emb1, emb2) / (n1 * n2))
+        except Exception:
+            return 0.0
     
     def find_student_by_embedding(self, embedding, students_data, threshold=None):
-        """Trouver l'étudiant correspondant basé sur l'embedding"""
-        best_match = None
-        best_score = 0
-        
-        # Utiliser le seuil de config ou la valeur par défaut
+        """Trouver l'étudiant correspondant basé sur l'embedding avec matching matriciel ultra-rapide"""
         similarity_threshold = threshold or settings.face_similarity_threshold
-        
-        for student in students_data:
-            if 'face_embeddings' not in student:
-                continue
-            
-            try:
-                stored_embeddings = json.loads(student['face_embeddings'])
-                if isinstance(stored_embeddings, dict):
-                    stored_embeddings = stored_embeddings.get('embeddings', [])
-                
-                for stored_emb in stored_embeddings:
-                    similarity = self.compare_embeddings(embedding, stored_emb)
+
+        try:
+            query = np.array(embedding, dtype=np.float32)
+            q_norm = np.linalg.norm(query)
+            if q_norm == 0:
+                return None, 0.0
+            query = query / q_norm
+
+            matrix_rows = []
+            student_mapping = []
+
+            for student in students_data:
+                if 'face_embeddings' not in student:
+                    continue
+                try:
+                    stored = student['face_embeddings']
+                    if isinstance(stored, str):
+                        stored_data = json.loads(stored)
+                    else:
+                        stored_data = stored
                     
-                    if similarity > best_score:
-                        best_score = similarity
-                        best_match = student
-            except:
-                continue
-        
-        if best_score >= similarity_threshold:
-            return best_match, best_score
-        return None, best_score
+                    if isinstance(stored_data, dict):
+                        embs = stored_data.get('embeddings', [])
+                    elif isinstance(stored_data, list):
+                        embs = stored_data
+                    else:
+                        embs = []
+
+                    for e in embs:
+                        arr = np.array(e, dtype=np.float32)
+                        a_norm = np.linalg.norm(arr)
+                        if a_norm > 0:
+                            matrix_rows.append(arr / a_norm)
+                            student_mapping.append(student)
+                except Exception:
+                    continue
+
+            if not matrix_rows:
+                return None, 0.0
+
+            matrix = np.vstack(matrix_rows)
+            scores = np.dot(matrix, query)
+            best_idx = int(np.argmax(scores))
+            best_score = float(scores[best_idx])
+
+            if best_score >= similarity_threshold:
+                return student_mapping[best_idx], best_score
+            return None, best_score
+        except Exception:
+            # Fallback en boucle classique si erreur numpy
+            best_match = None
+            best_score = 0.0
+            for student in students_data:
+                if 'face_embeddings' not in student:
+                    continue
+                try:
+                    stored = json.loads(student['face_embeddings']) if isinstance(student['face_embeddings'], str) else student['face_embeddings']
+                    embs = stored.get('embeddings', []) if isinstance(stored, dict) else (stored if isinstance(stored, list) else [])
+                    for stored_emb in embs:
+                        sim = self.compare_embeddings(embedding, stored_emb)
+                        if sim > best_score:
+                            best_score = sim
+                            best_match = student
+                except Exception:
+                    continue
+            if best_score >= similarity_threshold:
+                return best_match, best_score
+            return None, best_score
 
 # Instance globale
 face_engine = FaceRecognitionEngine()

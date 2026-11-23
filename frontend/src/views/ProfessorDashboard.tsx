@@ -9,7 +9,7 @@ import {
   ExternalLink, Loader2
 } from 'lucide-react';
 import Link from 'next/link';
-import { api, AttendanceResult } from '../services/api';
+import { api, AttendanceResult, AttendanceClassOption } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import FileUpload from '../components/FileUpload';
 import AttendanceResults from '../components/AttendanceResults';
@@ -39,6 +39,8 @@ export default function ProfessorDashboard() {
 
   // Données
   const [classes, setClasses] = useState<string[]>([]);
+  const [assignedClasses, setAssignedClasses] = useState<AttendanceClassOption[]>([]);
+  const [selectedClassId, setSelectedClassId] = useState<string>('');
   const [sessions, setSessions] = useState<any[]>([]);
   const [absents, setAbsents] = useState<any[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
@@ -53,8 +55,7 @@ export default function ProfessorDashboard() {
   // Scan live (Webcam IA)
   const [photo, setPhoto] = useState<File[]>([]);
   const [captureMode, setCaptureMode] = useState<CaptureMode>('webcam');
-  const [selectedClass, setSelectedClass] = useState<string>('');
-  const [courseName, setCourseName] = useState<string>(user?.subject || 'Intelligence Artificielle');
+  const [courseName, setCourseName] = useState<string>(user?.subject || '');
   const [isLoading, setIsLoading] = useState(false);
   const [processStep, setProcessStep] = useState<ProcessStep>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -72,15 +73,23 @@ export default function ProfessorDashboard() {
   const loadDashboardData = async () => {
     setIsLoadingData(true);
     try {
-      const [studentsRes, sessionsRes, absentsRes] = await Promise.allSettled([
+      const [studentsRes, sessionsRes, absentsRes, classOptionsRes] = await Promise.allSettled([
         api.getAllStudents(),
         api.getAttendanceSessions(),
         api.getAbsentsSummary(),
+        api.getAttendanceClassOptions(),
       ]);
 
       if (studentsRes.status === 'fulfilled' && studentsRes.value?.success && studentsRes.value?.students) {
         const unique = [...new Set(studentsRes.value.students.map((s: any) => s.class).filter(Boolean))] as string[];
         setClasses(unique);
+      }
+
+      if (classOptionsRes.status === 'fulfilled' && classOptionsRes.value?.success && classOptionsRes.value?.classes) {
+        setAssignedClasses(classOptionsRes.value.classes);
+        if (classOptionsRes.value.classes.length > 0) {
+          setSelectedClassId(String(classOptionsRes.value.classes[0].class_id));
+        }
       }
 
       if (sessionsRes.status === 'fulfilled' && sessionsRes.value?.success && sessionsRes.value?.sessions) {
@@ -181,6 +190,22 @@ export default function ProfessorDashboard() {
   };
 
   const handleVerify = async () => {
+    if (!courseName.trim()) {
+      setNotification({
+        type: 'error',
+        message: 'Veuillez saisir le nom de la matière ou du cours.',
+      });
+      return;
+    }
+
+    if (!selectedClassId) {
+      setNotification({
+        type: 'error',
+        message: 'Veuillez sélectionner la classe concernée.',
+      });
+      return;
+    }
+
     if (!photo.length) {
       setNotification({
         type: 'error',
@@ -189,7 +214,7 @@ export default function ProfessorDashboard() {
       return;
     }
 
-    const effectiveCourse = courseName.trim() || 'Intelligence Artificielle';
+    const effectiveCourse = courseName.trim();
 
     setIsLoading(true);
     setResult(null);
@@ -204,8 +229,10 @@ export default function ProfessorDashboard() {
       const formData = new FormData();
       formData.append('session_date', new Date().toISOString().split('T')[0]);
       formData.append('course_name', effectiveCourse);
-      if (selectedClass.trim()) {
-        formData.append('class', selectedClass.trim());
+      if (selectedClassId === 'all') {
+        formData.append('all_students', 'true');
+      } else {
+        formData.append('class_id', selectedClassId);
       }
       formData.append('group_photo', photo[0]);
 
@@ -826,31 +853,23 @@ export default function ProfessorDashboard() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Classe ciblée (optionnel)
+                    Classe ciblée *
                   </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={selectedClass}
-                      onChange={(e) => setSelectedClass(e.target.value)}
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800 text-sm focus:outline-none"
-                      placeholder="Ex: GI-2A (ou laisser vide pour tous)"
-                    />
-                    {classes.length > 0 && (
-                      <select
-                        onChange={(e) => {
-                          if (e.target.value) setSelectedClass(e.target.value);
-                        }}
-                        className="h-10 px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-xs cursor-pointer"
-                        defaultValue=""
-                      >
-                        <option value="" disabled>Choisir</option>
-                        {classes.map((cls) => (
-                          <option key={cls} value={cls}>{cls}</option>
-                        ))}
-                      </select>
+                  <select
+                    value={selectedClassId}
+                    onChange={(e) => setSelectedClassId(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800 text-sm focus:outline-none cursor-pointer"
+                  >
+                    <option value="" disabled>Sélectionner une classe</option>
+                    {assignedClasses.map((ac) => (
+                      <option key={ac.class_id} value={ac.class_id}>
+                        {ac.class_code} ({ac.student_count} étudiants)
+                      </option>
+                    ))}
+                    {assignedClasses.length === 0 && (
+                      <option value="" disabled>Aucune classe assignée</option>
                     )}
-                  </div>
+                  </select>
                 </div>
 
                 <div>
