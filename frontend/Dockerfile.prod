@@ -1,0 +1,37 @@
+# Production Dockerfile for AttendifyAI Frontend
+# Stage 1: Build stage
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Copy dependency specifications
+COPY package*.json ./
+
+# Install dependencies strictly
+RUN npm ci
+
+# Copy application source code
+COPY . .
+
+# Build Next.js application for production
+# Note: Production build requires TypeScript typecheck (npx tsc --noEmit) to pass
+# and outbound network access for Google Fonts (next/font/google).
+RUN npm run build
+
+# Stage 2: Production runtime stage
+FROM node:20-alpine AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+# Copy built artifacts and runtime dependencies
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/public ./public
+
+EXPOSE 3000
+
+CMD ["npm", "start"]

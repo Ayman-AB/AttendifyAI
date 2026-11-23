@@ -5,17 +5,18 @@ services:
     container_name: attendify_mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: rootpassword
-      MYSQL_DATABASE: student_attendance
-      MYSQL_USER: attendify_user
-      MYSQL_PASSWORD: attendify_pass
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-student_attendance}
+      MYSQL_USER: ${MYSQL_USER:-attendify_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-attendify_pass}
     ports:
-      - "3306:3306"
+      # Published on loopback only to avoid exposing MySQL publicly to the host network
+      - "127.0.0.1:3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./base.sql:/docker-entrypoint-initdb.d/base.sql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-rootpassword}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -34,17 +35,17 @@ services:
     environment:
       PYTHONUNBUFFERED: "1"
       # Database Configuration
-      MYSQL_HOST: mysql
-      MYSQL_USER: attendify_user
-      MYSQL_PASSWORD: attendify_pass
-      MYSQL_DATABASE: student_attendance
-      MYSQL_PORT: 3306
-      # App Configuration
-      FLASK_DEBUG: "true"
-      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-attendifyai-key-2026-very-secure}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@attendify.com}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
-      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000} 
+      MYSQL_HOST: ${MYSQL_HOST:-mysql}
+      MYSQL_USER: ${MYSQL_USER:-attendify_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-attendify_pass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-student_attendance}
+      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      # App Configuration: production MUST set FLASK_DEBUG=false
+      FLASK_DEBUG: ${FLASK_DEBUG:-true}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-use-a-long-random-string}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@attendify.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-dev-only}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
     volumes:
       - ./backend:/app
       - backend_uploads:/app/uploads
@@ -71,7 +72,7 @@ services:
       - "3000:3000"
     environment:
       BACKEND_URL: http://backend:5000
-      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-attendifyai-key-2026-very-secure}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-use-a-long-random-string}
     volumes:
       - ./frontend:/app
       - /app/node_modules

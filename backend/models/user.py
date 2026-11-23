@@ -35,3 +35,26 @@ def ensure_admin(email: str, password: str) -> None:
         return
     create(email=email, full_name="Admin", password=password, role="admin")
     print(f"✅ Compte administrateur initial créé: {email}")
+
+def ensure_demo_professor() -> None:
+    """Create a demo professor account (prof@attendify.com / prof123) only during debug mode."""
+    existing = get_by_email("prof@attendify.com")
+    if existing:
+        print("⚠️ [DEBUG WARNING] Demo professor account exists: prof@attendify.com. Do not use in production!")
+        return
+    print("⚠️ [DEBUG WARNING] FLASK_DEBUG=true: Seeding demo professor account (prof@attendify.com / prof123). Do not use in production!")
+    user_id = create(
+        email="prof@attendify.com",
+        full_name="Dr. Yassir Rachid",
+        password="prof123",
+        role="professor"
+    )
+    db.execute_query(
+        """
+        INSERT INTO professors (user_id, professor_name, department, subject)
+        VALUES (%s, %s, %s, %s)
+        ON DUPLICATE KEY UPDATE professor_name = VALUES(professor_name)
+        """,
+        (user_id, "Dr. Yassir Rachid", "Informatique", "Intelligence Artificielle")
+    )
+    print("✅ Compte professeur de démo initialisé (prof@attendify.com / prof123)")
