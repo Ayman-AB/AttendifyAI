@@ -142,77 +142,109 @@ class FaceRecognitionEngine:
         except Exception:
             return 0.0
     
-    def find_student_by_embedding(self, embedding, students_data, threshold=None):
-        """Trouver l'étudiant correspondant basé sur l'embedding avec matching matriciel ultra-rapide"""
-        similarity_threshold = threshold or settings.face_similarity_threshold
+    @staticmethod
+    def _build_student_matrix(students_data):
+        """Build a normalised embedding matrix from students_data.
 
-        try:
+        Returns:
+            matrix: np.ndarray of shape (N, D) with normalised rows
+            student_mapping: list[dict] parallel to matrix rows (one entry per embedding)
+        """
+        matrix_rows = []
+        student_mapping = []
+        for student in students_data:
+            if 'face_embeddings' not in student:
+                continue
+            try:
+                stored = student['face_embeddings']
+                stored_data = json.loads(stored) if isinstance(stored, str) else stored
+                if isinstance(stored_data, dict):
+                    embs = stored_data.get('embeddings', [])
+                elif isinstance(stored_data, list):
+                    embs = stored_data
+                else:
+                    embs = []
+                for e in embs:
+                    arr = np.array(e, dtype=np.float32)
+                    n = np.linalg.norm(arr)
+                    if n > 0:
+                        matrix_rows.append(arr / n)
+                        student_mapping.append(student)
+            except Exception:
+                continue
+        if not matrix_rows:
+            return None, []
+        return np.vstack(matrix_rows), student_mapping
+
+    def batch_match(self, embeddings, students_data, threshold=None):
+        """Match ALL detected face embeddings against students in one matrix multiply.
+
+        Builds the student matrix ONCE, then for each detected face computes
+        cosine scores with a single dot product row.  Applies best-score-per-student
+        logic (Ayman's rescan logic depends on the same behaviour as the old loop).
+
+        Returns:
+            detected_student_ids: set of matched student_id integers
+            confidence_map: dict[student_id -> best float confidence]
+        """
+        similarity_threshold = threshold or settings.face_similarity_threshold
+        detected_student_ids = set()
+        confidence_map = {}
+
+        if not embeddings or not students_data:
+            return detected_student_ids, confidence_map
+
+        matrix, student_mapping = self._build_student_matrix(students_data)
+        if matrix is None:
+            return detected_student_ids, confidence_map
+
+        for embedding in embeddings:
             query = np.array(embedding, dtype=np.float32)
             q_norm = np.linalg.norm(query)
             if q_norm == 0:
-                return None, 0.0
+                continue
             query = query / q_norm
-
-            matrix_rows = []
-            student_mapping = []
-
-            for student in students_data:
-                if 'face_embeddings' not in student:
-                    continue
-                try:
-                    stored = student['face_embeddings']
-                    if isinstance(stored, str):
-                        stored_data = json.loads(stored)
-                    else:
-                        stored_data = stored
-                    
-                    if isinstance(stored_data, dict):
-                        embs = stored_data.get('embeddings', [])
-                    elif isinstance(stored_data, list):
-                        embs = stored_data
-                    else:
-                        embs = []
-
-                    for e in embs:
-                        arr = np.array(e, dtype=np.float32)
-                        a_norm = np.linalg.norm(arr)
-                        if a_norm > 0:
-                            matrix_rows.append(arr / a_norm)
-                            student_mapping.append(student)
-                except Exception:
-                    continue
-
-            if not matrix_rows:
-                return None, 0.0
-
-            matrix = np.vstack(matrix_rows)
             scores = np.dot(matrix, query)
             best_idx = int(np.argmax(scores))
             best_score = float(scores[best_idx])
+            if best_score >= similarity_threshold:
+                matched = student_mapping[best_idx]
+                s_id = matched['student_id']
+                detected_student_ids.add(s_id)
+                if s_id not in confidence_map or best_score > confidence_map[s_id]:
+                    confidence_map[s_id] = best_score
 
-            if best_score >= similarity_threshold:
-                return student_mapping[best_idx], best_score
-            return None, best_score
-        except Exception:
-            # Fallback en boucle classique si erreur numpy
-            best_match = None
-            best_score = 0.0
-            for student in students_data:
-                if 'face_embeddings' not in student:
-                    continue
-                try:
-                    stored = json.loads(student['face_embeddings']) if isinstance(student['face_embeddings'], str) else student['face_embeddings']
-                    embs = stored.get('embeddings', []) if isinstance(stored, dict) else (stored if isinstance(stored, list) else [])
-                    for stored_emb in embs:
-                        sim = self.compare_embeddings(embedding, stored_emb)
-                        if sim > best_score:
-                            best_score = sim
-                            best_match = student
-                except Exception:
-                    continue
-            if best_score >= similarity_threshold:
-                return best_match, best_score
-            return None, best_score
+        return detected_student_ids, confidence_map
+
+    def find_student_by_embedding(self, embedding, students_data, threshold=None):
+        """Trouver l'étudiant correspondant basé sur l'embedding avec matching matriciel ultra-rapide.
+
+        Delegates to batch_match (single embedding) so the matrix is built once
+        and we keep the exact same return contract.
+        """
+        similarity_threshold = threshold or settings.face_similarity_threshold
+        detected, confidence_map = self.batch_match([embedding], students_data, threshold)
+        if not detected:
+            # Return best non-matching score for the caller
+            try:
+                matrix, student_mapping = self._build_student_matrix(students_data)
+                if matrix is None:
+                    return None, 0.0
+                query = np.array(embedding, dtype=np.float32)
+                q_norm = np.linalg.norm(query)
+                if q_norm == 0:
+                    return None, 0.0
+                scores = np.dot(matrix, query / q_norm)
+                return None, float(np.max(scores))
+            except Exception:
+                return None, 0.0
+        # Return the student with the best confidence
+        best_sid = max(confidence_map, key=confidence_map.get)
+        best_score = confidence_map[best_sid]
+        matched_student = next(
+            (s for s in students_data if s.get('student_id') == best_sid), None
+        )
+        return matched_student, best_score
 
 # Instance globale
 face_engine = FaceRecognitionEngine()

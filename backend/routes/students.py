@@ -3,9 +3,11 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 from models.student import Student
 from models.database import db
+from models.class_group import ClassGroup
 from utils.face_recognition import face_engine
 from utils.file_handler import validate_image_file
-from core.deps import require_roles
+from core.deps import require_roles, get_current_user
+import asyncio
 import json
 import hashlib
 import numpy as np
@@ -116,7 +118,9 @@ async def register_student(
                 continue
             
             # Extraire l'embedding directement depuis l'image en mémoire
-            embedding, status = face_engine.extract_face_embedding_from_image(img)
+            embedding, status = await asyncio.to_thread(
+                face_engine.extract_face_embedding_from_image, img
+            )
             
             if embedding is None:
                 if status == "Modèle IA non initialisé":
@@ -346,7 +350,9 @@ async def update_student_with_photos(
                 duplicates_skipped += 1
                 continue
 
-            embedding, status = face_engine.extract_face_embedding_from_image(img)
+            embedding, status = await asyncio.to_thread(
+                face_engine.extract_face_embedding_from_image, img
+            )
             if embedding is None:
                 if status == "Modèle IA non initialisé":
                     raise HTTPException(status_code=503, detail="Modèle IA non initialisé. Impossible d'enregistrer un profil sans modèle IA.")

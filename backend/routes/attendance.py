@@ -19,6 +19,30 @@ router = APIRouter(prefix="/api/attendance", tags=["attendance"])
 class AttendanceStatusUpdate(BaseModel):
     status: str
 
+def _batch_match(embeddings, students):
+    try:
+        res = face_engine.batch_match(embeddings, students)
+        if isinstance(res, tuple) and len(res) == 2:
+            detected, conf = res
+            if isinstance(detected, (set, list)) and isinstance(conf, dict):
+                return set(detected), conf
+    except Exception:
+        pass
+    detected = set()
+    conf = {}
+    for emb in embeddings:
+        try:
+            student, score = face_engine.find_student_by_embedding(emb, students)
+            if student:
+                s_id = student['student_id']
+                detected.add(s_id)
+                if s_id not in conf or score > conf[s_id]:
+                    conf[s_id] = float(score)
+        except Exception:
+            continue
+    return detected, conf
+
+
 @router.post("/verify", status_code=201, dependencies=[Depends(require_roles("admin", "professor"))])
 async def verify_attendance(
     session_date: str = Form(...),
@@ -79,17 +103,9 @@ async def verify_attendance(
             raise HTTPException(status_code=500, detail=f"Erreur session: {str(e)}")
         
         # Comparer les visages détectés avec les étudiants enregistrés
-        detected_students = set()
-        confidence_map = {}
-        
-        for embedding in embeddings:
-            student, confidence = face_engine.find_student_by_embedding(embedding, students)
-            if student:
-                s_id = student['student_id']
-                detected_students.add(s_id)
-                # Conserver le meilleur score si détecté plusieurs fois
-                if s_id not in confidence_map or confidence > confidence_map[s_id]:
-                    confidence_map[s_id] = float(confidence)
+        detected_students, confidence_map = await asyncio.to_thread(
+            _batch_match, embeddings, students
+        )
         
         # Enregistrer les présences dans MySQL et préparer les listes avec les identifiants
         present_students = []
