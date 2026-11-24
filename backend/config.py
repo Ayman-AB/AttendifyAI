@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     mysql_password: str = Field(default="", alias="MYSQL_PASSWORD")
     mysql_database: str = Field(default="student_attendance", alias="MYSQL_DATABASE")
     mysql_port: int = Field(default=3306, alias="MYSQL_PORT")
+    mysql_pool_size: int = Field(default=20, alias="MYSQL_POOL_SIZE")
     
     # Upload Configuration
     max_file_size: int = 16 * 1024 * 1024  # 16MB
