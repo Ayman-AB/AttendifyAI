@@ -2,7 +2,7 @@
 
 import Link from 'next/link'; 
 import { usePathname, useRouter } from 'next/navigation';
-import { CalendarDays, ClipboardList, LayoutDashboard, LogOut } from 'lucide-react';
+import { AlertCircle, CalendarDays, ClipboardList, LayoutDashboard, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import NotificationBell from './NotificationBell';
 
@@ -15,7 +15,7 @@ const navItems = [
 export default function StudentLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { student, logout } = useAuth();
+  const { student, error, isLoading, logout } = useAuth();
 
   const handleLogout = async () => {
     await logout();
@@ -67,7 +67,18 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">{children}</main>
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {!isLoading && error && (
+          <div
+            role="alert"
+            className="mb-6 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+        {!isLoading && !student && error ? null : children}
+      </main>
     </div>
   );
 }

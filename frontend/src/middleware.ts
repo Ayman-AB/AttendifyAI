@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
 
 export const config = {
-  matcher: ['/admin/:path*', '/professor/:path*', '/verify/:path*', '/student/:path*', '/login'],
+  matcher: ['/admin/:path*', '/professor/:path*', '/verify/:path*', '/student/:path*', '/register/:path*', '/login'],
 };
 
 function getRoleHome(role?: string): string {
@@ -51,7 +51,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // Check role permissions on protected paths
-  if (pathname.startsWith('/admin') && role !== 'admin') {
+  if ((pathname.startsWith('/admin') || pathname.startsWith('/register')) && role !== 'admin') {
     return NextResponse.redirect(new URL(roleHome, request.url));
   }
   if (pathname.startsWith('/professor') && role !== 'professor') {
