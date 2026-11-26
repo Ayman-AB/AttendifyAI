@@ -34,12 +34,12 @@ services:
       - "5000:5000"
     environment:
       PYTHONUNBUFFERED: "1"
-      # Database Configuration
-      MYSQL_HOST: ${MYSQL_HOST:-mysql}
+      # Database Configuration (forced to Docker network service name and port)
+      MYSQL_HOST: mysql
       MYSQL_USER: ${MYSQL_USER:-attendify_user}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-attendify_pass}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-student_attendance}
-      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      MYSQL_PORT: "3306"
       # App Configuration: production MUST set FLASK_DEBUG=false
       FLASK_DEBUG: ${FLASK_DEBUG:-true}
       JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-use-a-long-random-string}
