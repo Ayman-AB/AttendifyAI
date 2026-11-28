@@ -218,6 +218,20 @@ class ClassGroup:
         ) is not None
 
     @staticmethod
+    def get_professor_student_ids(user_id):
+        rows = db.fetch_all(
+            """
+            SELECT DISTINCT cs.student_id
+            FROM class_students cs
+            JOIN class_professors cp ON cp.class_id = cs.class_id
+            JOIN professors p ON p.professor_id = cp.professor_id
+            WHERE p.user_id = %s
+            """,
+            (user_id,),
+        )
+        return {r["student_id"] for r in (rows or [])}
+
+    @staticmethod
     def create(filiere_code, year, academic_term=""):
         filiere = FILIERE_OPTIONS.get(filiere_code)
         if not filiere or year not in filiere["years"]:

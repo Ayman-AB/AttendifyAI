@@ -1,9 +1,16 @@
-from fastapi import APIRouter, HTTPException, Depends, Response
+from typing import Optional
+from fastapi import APIRouter, HTTPException, Depends, Response, Request
 from pydantic import BaseModel, Field
 from config import get_settings
 from core.security import verify_password, create_access_token
 from core.deps import get_current_user
 from models import user as user_model
+from utils.rate_limit import (
+    check_rate_limit,
+    record_failed_attempt,
+    reset_failed_attempts,
+    DUMMY_BCRYPT_HASH,
+)
 
 settings = get_settings()
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -17,13 +24,24 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(..., min_length=8)
 
 @router.post("/login")
-async def login(credentials: LoginRequest, response: Response):
+async def login(credentials: LoginRequest, response: Response, request: Request = None):
+    client_ip = "127.0.0.1"
+    if request and request.client:
+        client_ip = request.client.host
+
+    check_rate_limit(credentials.email, client_ip)
+
     user = user_model.get_by_email(credentials.email)
     if not user or not user.get("is_active"):
+        verify_password(credentials.password, DUMMY_BCRYPT_HASH)
+        record_failed_attempt(credentials.email, client_ip)
         raise HTTPException(status_code=401, detail="Identifiants invalides")
     
     if not verify_password(credentials.password, user.get("password_hash", "")):
+        record_failed_attempt(credentials.email, client_ip)
         raise HTTPException(status_code=401, detail="Identifiants invalides")
+    
+    reset_failed_attempts(credentials.email, client_ip)
     
     token = create_access_token(user_id=user["user_id"], role=user["role"])
     max_age = settings.jwt_expire_minutes * 60
