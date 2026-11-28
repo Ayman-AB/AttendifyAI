@@ -86,3 +86,68 @@ class DashboardRouteTests(BackendTestCase):
     def test_missing_stats_becomes_server_error(self):
         with patch.object(dashboard.db, "fetch_one", return_value=None):
             self.assert_http_error(500, run_async, dashboard.get_dashboard_stats())
+
+    def test_student_dashboard_stats_returns_personal_summary_and_course_breakdown(self):
+        student = {
+            "student_id": 12,
+            "student_name": "Yassir",
+            "email": "y@example.com",
+            "class": "CS-2",
+        }
+        records = [
+            {
+                "attendance_id": 1,
+                "session_date": "2026-03-11",
+                "course_name": "Vision AI",
+                "status": "present",
+                "justification_status": None,
+            },
+            {
+                "attendance_id": 2,
+                "session_date": "2026-03-10",
+                "course_name": "Vision AI",
+                "status": "absent",
+                "justification_status": "approved",
+            },
+            {
+                "attendance_id": 3,
+                "session_date": "2026-03-09",
+                "course_name": "Python",
+                "status": "absent",
+                "justification_status": None,
+            },
+        ]
+        with (
+            patch.object(dashboard.Student, "get_by_id", return_value=student),
+            patch.object(dashboard.Attendance, "get_by_student", return_value=records),
+        ):
+            result = run_async(
+                dashboard.get_student_dashboard_stats({"user_id": 5, "role": "student", "student_id": 12})
+            )
+        self.assertTrue(result["success"])
+        self.assertEqual(result["total_sessions"], 3)
+        self.assertEqual(result["present_count"], 1)
+        self.assertEqual(result["excused_count"], 1)
+        self.assertEqual(result["absent_count"], 1)
+        self.assertEqual(result["attendance_rate"], 50.0)
+        self.assertEqual(len(result["course_stats"]), 2)
+        self.assertTrue(
+            route_has_role_guard(dashboard.router, "/api/dashboard/student/stats", "GET", ("student",))
+        )
+
+    def test_student_dashboard_stats_zero_sessions_and_unlinked_account(self):
+        student = {"student_id": 12, "student_name": "Yassir", "email": "y@example.com", "class": "CS-2"}
+        with (
+            patch.object(dashboard.Student, "get_by_id", return_value=student),
+            patch.object(dashboard.Attendance, "get_by_student", return_value=[]),
+        ):
+            result = run_async(
+                dashboard.get_student_dashboard_stats({"user_id": 5, "role": "student", "student_id": 12})
+            )
+        self.assertEqual(result["attendance_rate"], 0.0)
+
+        self.assert_http_error(
+            404,
+            run_async,
+            dashboard.get_student_dashboard_stats({"user_id": 5, "role": "student", "student_id": None}),
+        )

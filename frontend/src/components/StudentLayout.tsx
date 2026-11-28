@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link'; 
 import { usePathname, useRouter } from 'next/navigation';
 import { AlertCircle, CalendarDays, ClipboardList, LayoutDashboard, LogOut } from 'lucide-react';
@@ -15,12 +16,26 @@ const navItems = [
 export default function StudentLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { student, error, isLoading, logout } = useAuth();
+  const { student, role, error, isLoading, logout } = useAuth();
+
+  useEffect(() => {
+    if (!isLoading && role !== 'student') {
+      router.replace('/login');
+    }
+  }, [role, isLoading, router]);
 
   const handleLogout = async () => {
     await logout();
     router.push('/login');
   };
+
+  if (isLoading || role !== 'student') {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-white">
@@ -34,6 +49,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
               <NotificationBell />
               <span className="hidden text-sm text-slate-600 dark:text-slate-300 sm:inline">
                 {student?.student_name}
+                {student?.class ? ` · ${student.class}` : ''}
               </span>
               <button
                 type="button"

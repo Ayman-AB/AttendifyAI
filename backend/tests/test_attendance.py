@@ -341,6 +341,15 @@ class AttendanceRouteTests(BackendTestCase):
             route_has_role_guard(attendance.router, "/api/attendance/verify", "POST", ("admin", "professor"))
         )
         self.assertTrue(
+            route_has_role_guard(attendance.router, "/api/attendance/checkin/start", "POST", ("admin", "professor"))
+        )
+        self.assertTrue(
+            route_has_role_guard(attendance.router, "/api/attendance/checkin/scan", "POST", ("admin", "professor"))
+        )
+        self.assertTrue(
+            route_has_role_guard(attendance.router, "/api/attendance/checkin/finish", "POST", ("admin", "professor"))
+        )
+        self.assertTrue(
             route_has_role_guard(
                 attendance.router,
                 "/api/attendance/{attendance_id}/status",
@@ -348,6 +357,111 @@ class AttendanceRouteTests(BackendTestCase):
                 ("admin", "professor"),
             )
         )
+
+    def test_checkin_loop_start_scan_and_finish_preserve_present_and_mark_absents_at_end(self):
+        class_data = {
+            "class": {"class_code": "CS-1"},
+            "students": [
+                {"student_id": 1, "student_name": "Alice", "email": "alice@example.com"},
+                {"student_id": 2, "student_name": "Bob", "email": "bob@example.com"},
+            ],
+        }
+        session_row = {
+            "session_id": 77,
+            "session_date": "2026-03-10",
+            "course_name": "Vision AI",
+            "class": "CS-1",
+        }
+        prof_user = {"user_id": 4, "role": "professor"}
+
+        with (
+            patch.object(ClassGroup, "get_attendance_class", return_value=class_data),
+            patch.object(Session, "create", return_value=77),
+            patch.object(Attendance, "get_by_session", return_value=[]),
+            patch.object(Attendance, "record_scan_result") as record_scan,
+        ):
+            started = run_async(
+                attendance.start_checkin_session(
+                    attendance.CheckInStartRequest(
+                        session_date="2026-03-10",
+                        course_name="Vision AI",
+                        class_id=3,
+                    ),
+                    prof_user,
+                )
+            )
+        self.assertEqual(started["session_id"], 77)
+        self.assertEqual(started["present_count"], 0)
+        self.assertEqual(started["pending_count"], 2)
+        record_scan.assert_not_called()
+
+        # Frame with no face in front of camera returns 200 waiting without touching DB
+        with (
+            patch.object(Session, "get_by_id", return_value=session_row),
+            patch.object(ClassGroup, "professor_teaches_class_code", return_value=True),
+            patch.object(Student, "get_by_class", return_value=class_data["students"]),
+            patch.object(attendance, "validate_image_file", new=AsyncMock(return_value=(object(), ""))),
+            patch.object(
+                attendance.face_engine,
+                "extract_face_embedding_from_image",
+                return_value=(None, "Aucun visage détecté"),
+            ),
+            patch.object(Attendance, "get_by_session", return_value=[]),
+            patch.object(Attendance, "record_scan_result") as record_scan,
+        ):
+            waiting = run_async(
+                attendance.scan_checkin_frame(77, make_upload("empty.jpg", b"frame"), prof_user)
+            )
+        self.assertFalse(waiting["face_detected"])
+        self.assertFalse(waiting["recognized"])
+        record_scan.assert_not_called()
+
+        # Frame recognizing Alice marks ONLY Alice present
+        alice_row = {"attendance_id": 501, "student_id": 1, "status": "present"}
+        with (
+            patch.object(Session, "get_by_id", return_value=session_row),
+            patch.object(ClassGroup, "professor_teaches_class_code", return_value=True),
+            patch.object(Student, "get_by_class", return_value=class_data["students"]),
+            patch.object(attendance, "validate_image_file", new=AsyncMock(return_value=(object(), ""))),
+            patch.object(
+                attendance.face_engine,
+                "extract_face_embedding_from_image",
+                return_value=([0.9, 0.1], "Succès"),
+            ),
+            patch.object(attendance, "_batch_match", return_value=({1}, {1: 0.92})),
+            patch.object(Attendance, "record_scan_result", return_value=(501, "present", "created")) as record_scan,
+            patch.object(Attendance, "get_by_session", return_value=[alice_row]),
+        ):
+            scan_res = run_async(
+                attendance.scan_checkin_frame(77, make_upload("alice.jpg", b"face"), prof_user)
+            )
+        self.assertTrue(scan_res["recognized"])
+        self.assertFalse(scan_res["already_checked_in"])
+        self.assertEqual(scan_res["student"]["student_id"], 1)
+        self.assertEqual(scan_res["present_count"], 1)
+        self.assertEqual(scan_res["pending_count"], 1)
+        record_scan.assert_called_once_with(77, 1, "present")
+
+        # Finish marks remaining unscanned Bob as absent and notifies Bob once
+        with (
+            patch.object(Session, "get_by_id", return_value=session_row),
+            patch.object(ClassGroup, "professor_teaches_class_code", return_value=True),
+            patch.object(Student, "get_by_class", return_value=class_data["students"]),
+            patch.object(
+                Attendance,
+                "record_scan_result",
+                side_effect=[(501, "present", "unchanged"), (502, "absent", "created")],
+            ),
+            patch.object(attendance, "notify_absences") as notify_absences,
+        ):
+            finished = run_async(
+                attendance.finish_checkin_session(attendance.CheckInFinishRequest(session_id=77), prof_user)
+            )
+        self.assertEqual(finished["present"], 1)
+        self.assertEqual(finished["absent"], 1)
+        notify_absences.assert_called_once()
+        self.assertEqual(len(notify_absences.call_args.args[1]), 1)
+        self.assertEqual(notify_absences.call_args.args[1][0]["student_id"], 2)
 
 
 if __name__ == "__main__":

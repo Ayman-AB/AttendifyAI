@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
   Search,
@@ -20,6 +21,8 @@ import {
   XCircle,
   RotateCcw,
   BookOpen,
+  AlertCircle,
+  X,
 } from 'lucide-react';
 import { api, ClassRecord, Student } from '../services/api';
 import Notification from '../components/Notification';
@@ -69,6 +72,113 @@ const itemVariants = {
 const cn = (...classes: Array<string | false | null | undefined>) =>
   classes.filter(Boolean).join(' ');
 
+function ModalErrorAlert({
+  message,
+  onClose,
+}: {
+  message: string;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3.5 text-sm font-medium text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
+    >
+      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+      <div className="flex-1">{message}</div>
+      <button
+        type="button"
+        onClick={onClose}
+        className="rounded p-0.5 text-red-600 hover:bg-red-100 dark:text-red-400 dark:hover:bg-red-900/50"
+        aria-label="Dismiss error message"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+function StudentClassSelect({
+  id,
+  value,
+  onChange,
+  classes,
+  isLoading,
+  error,
+  onRetry,
+  required = false,
+  className,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  classes: ClassRecord[];
+  isLoading: boolean;
+  error: string;
+  onRetry: () => void;
+  required?: boolean;
+  className: string;
+}) {
+  const isEmpty = !isLoading && !error && classes.length === 0;
+  const placeholderLabel = isLoading
+    ? 'Loading classes...'
+    : error
+      ? 'Could not load classes'
+      : isEmpty
+        ? 'No classes available'
+        : required
+          ? 'Select a class'
+          : 'No class';
+
+  return (
+    <div className="min-w-0 sm:col-span-2">
+      <label
+        htmlFor={id}
+        className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300"
+      >
+        {required ? 'Class *' : 'Class'}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={cn(className, 'w-full min-w-0 pl-3')}
+        required={required}
+        disabled={isLoading || !!error || isEmpty}
+      >
+        <option value="">{placeholderLabel}</option>
+        {classes.map((classRecord) => (
+          <option key={classRecord.id} value={classRecord.id}>
+            {classRecord.code} — {classRecord.name}
+            {classRecord.term ? ` (${classRecord.term})` : ''}
+          </option>
+        ))}
+      </select>
+      {error && (
+        <div role="alert" className="mt-1.5 flex items-center justify-between gap-2 text-sm text-red-600 dark:text-red-400">
+          <span>Failed to load classes: {error}</span>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="shrink-0 font-medium underline hover:no-underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      {isEmpty && (
+        <p className="mt-1.5 text-sm text-amber-700 dark:text-amber-300">
+          No classes found yet. Create a class first on the{' '}
+          <Link href="/admin/classes" className="font-medium underline hover:no-underline">
+            Classes page
+          </Link>
+          .
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function StudentsList() {
   const [allStudents, setAllStudents] = useState<Student[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
@@ -82,6 +192,9 @@ export default function StudentsList() {
   const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
   const [studentToClearProfiles, setStudentToClearProfiles] = useState<Student | null>(null);
   const [photoUploadResetKey, setPhotoUploadResetKey] = useState(0);
+  const [addPhotoResetKey, setAddPhotoResetKey] = useState(0);
+  const [addError, setAddError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
   // Historique complet pour la modale
   const [historyStudent, setHistoryStudent] = useState<Student | null>(null);
   const [historyRecords, setHistoryRecords] = useState<any[]>([]);
@@ -138,6 +251,7 @@ export default function StudentsList() {
   };
 
   const loadClassOptions = async () => {
+    setIsLoadingClasses(true);
     try {
       const response = await api.getClasses();
       if (!response.success) {
@@ -198,29 +312,34 @@ export default function StudentsList() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.email || !formData.password) {
-      setNotification({
-        type: 'error',
-        message: 'Veuillez remplir tous les champs obligatoires',
-      });
+    if (!formData.name.trim() || !formData.email.trim() || !formData.password.trim()) {
+      setAddError('Please fill in all required fields (full name, email address, and initial password).');
+      return;
+    }
+
+    if (classes.length === 0) {
+      setAddError('No classes exist yet. Please create a class on the Classes page first.');
+      return;
+    }
+
+    if (!selectedClassId) {
+      setAddError('Please select a class for the student.');
       return;
     }
 
     if (photos.length === 0) {
-      setNotification({
-        type: 'error',
-        message: 'Veuillez télécharger au moins une photo',
-      });
+      setAddError('No face photos uploaded. Please select 1 to 5 clear face photos before saving.');
       return;
     }
 
     setIsSubmitting(true);
+    setAddError(null);
     setNotification(null);
 
     try {
       const data = new FormData();
-      data.append('name', formData.name);
-      data.append('email', formData.email);
+      data.append('name', formData.name.trim());
+      data.append('email', formData.email.trim());
       data.append('password', formData.password);
       if (selectedClassId) {
         data.append('class_id', selectedClassId);
@@ -234,24 +353,22 @@ export default function StudentsList() {
       if (response.success) {
         setNotification({
           type: 'success',
-          message: `Étudiant enregistré avec succès! (${response.photos_analyzed} photos analyzed; ${response.duplicates_skipped ?? 0} exact duplicates skipped)`,
+          message: `Student registered successfully! (${response.photos_analyzed} photo(s) analyzed; ${response.duplicates_skipped ?? 0} exact duplicate(s) skipped)`,
         });
         setShowAddForm(false);
         setFormData({ name: '', email: '', password: '' });
         setSelectedClassId('');
         setPhotos([]);
-        loadStudents();
+        setAddError(null);
+        setAddPhotoResetKey((value) => value + 1);
+        await Promise.all([loadStudents(), loadClassOptions()]);
       } else {
-        setNotification({
-          type: 'error',
-          message: response.message || 'Erreur lors de l\'enregistrement',
-        });
+        setAddError(response.message || 'Failed to register student.');
       }
     } catch (error) {
-      setNotification({
-        type: 'error',
-        message: error instanceof Error ? error.message : 'Erreur de connexion au serveur',
-      });
+      setAddError(
+        error instanceof Error ? error.message : 'Unable to reach the server. Please try again.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -264,7 +381,13 @@ export default function StudentsList() {
       return;
     }
 
+    if (!currentEditingStudent.name.trim() || !currentEditingStudent.email.trim()) {
+      setEditError('Full name and email address are required.');
+      return;
+    }
+
     setIsSubmitting(true);
+    setEditError(null);
     setNotification(null);
 
     try {
@@ -276,8 +399,8 @@ export default function StudentsList() {
       };
       if (photos.length > 0) {
         const data = new FormData();
-        data.append('name', currentEditingStudent.name);
-        data.append('email', currentEditingStudent.email);
+        data.append('name', currentEditingStudent.name.trim());
+        data.append('email', currentEditingStudent.email.trim());
         if (!isLoadingClasses && !classOptionsError) {
           data.append('class_id', selectedClassId);
         }
@@ -289,6 +412,8 @@ export default function StudentsList() {
       } else {
         response = await api.updateStudent({
           ...currentEditingStudent,
+          name: currentEditingStudent.name.trim(),
+          email: currentEditingStudent.email.trim(),
           ...(!isLoadingClasses && !classOptionsError
             ? { class_id: selectedClassId ? Number(selectedClassId) : null }
             : {}),
@@ -313,12 +438,11 @@ export default function StudentsList() {
       setCurrentEditingStudent(null);
       setSelectedClassId('');
       setPhotos([]);
+      setEditError(null);
+      setPhotoUploadResetKey((value) => value + 1);
       await loadStudents();
     } catch (error) {
-      setNotification({
-        type: 'error',
-        message: error instanceof Error ? error.message : 'Failed to update student',
-      });
+      setEditError(error instanceof Error ? error.message : 'Failed to update student');
     } finally {
       setIsSubmitting(false);
     }
@@ -430,10 +554,12 @@ export default function StudentsList() {
       open={showAddForm}
       onOpenChange={(open) => {
         setShowAddForm(open);
+        setAddError(null);
         if (!open) {
           setFormData({ name: '', email: '', password: '' });
           setSelectedClassId('');
           setPhotos([]);
+          setAddPhotoResetKey((value) => value + 1);
         }
       }}
     >
@@ -455,7 +581,13 @@ export default function StudentsList() {
           </div>
           <Button
             type="button"
-            onClick={() => setShowAddForm(true)}
+            onClick={() => {
+              setAddError(null);
+              if (classes.length === 0 || classOptionsError) {
+                void loadClassOptions();
+              }
+              setShowAddForm(true);
+            }}
             className="h-10 shrink-0 rounded-lg bg-brand-600 px-4 text-white shadow-sm hover:bg-brand-700"
           >
             <Plus className="mr-2 h-4 w-4" />
@@ -619,6 +751,8 @@ export default function StudentsList() {
                           size="sm"
                           onClick={() => {
                             setPhotos([]);
+                            setEditError(null);
+                            setPhotoUploadResetKey((value) => value + 1);
                             setCurrentEditingStudent(student);
                             setSelectedClassId(
                               String(classes.find((classRecord) => classRecord.code === student.class)?.id ?? '')
@@ -664,7 +798,7 @@ export default function StudentsList() {
                 Add a student
               </DialogTitle>
               <DialogDescription className="mt-1">
-                Enter student details and upload one to five face photos. Class assignment is optional.
+                Enter student details, choose a class, and upload one to five face photos.
               </DialogDescription>
             </div>
           </div>
@@ -713,27 +847,20 @@ export default function StudentsList() {
                 required
               />
             </div>
-            <div className="min-w-0 sm:col-span-2">
-              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Class (optional)
-              </label>
-              <select
-                value={selectedClassId}
-                onChange={(e) => setSelectedClassId(e.target.value)}
-                className={cn(inputClass, 'w-full min-w-0 pl-3')}
-                disabled={isLoadingClasses || !!classOptionsError}
-              >
-                <option value="">No class</option>
-                {classes.map((classRecord) => (
-                  <option key={classRecord.id} value={classRecord.id}>
-                    {classRecord.filiere_code} - {classRecord.code} ({classRecord.name})
-                  </option>
-                ))}
-              </select>
-              {classOptionsError && (
-                <p className="mt-1 text-sm text-red-600 dark:text-red-400">{classOptionsError}</p>
-              )}
-            </div>
+            <StudentClassSelect
+              id="add-student-class"
+              value={selectedClassId}
+              onChange={(value) => {
+                setSelectedClassId(value);
+                if (addError) setAddError(null);
+              }}
+              classes={classes}
+              isLoading={isLoadingClasses}
+              error={classOptionsError}
+              onRetry={loadClassOptions}
+              required={true}
+              className={inputClass}
+            />
           </div>
 
           <div>
@@ -741,12 +868,20 @@ export default function StudentsList() {
               Photos *
             </label>
             <FileUpload
+              key={`add-${addPhotoResetKey}`}
               multiple={true}
               maxFiles={5}
-              onChange={setPhotos}
-              label="Click or drag and drop 1–5 face photos"
+              onChange={(files) => {
+                setPhotos(files);
+                if (addError) setAddError(null);
+              }}
+              label="Click or drag and drop 1–5 unique face photos"
             />
           </div>
+
+          {addError && (
+            <ModalErrorAlert message={addError} onClose={() => setAddError(null)} />
+          )}
 
           <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:justify-end">
             <Button
@@ -757,6 +892,8 @@ export default function StudentsList() {
                 setFormData({ name: '', email: '', password: '' });
                 setSelectedClassId('');
                 setPhotos([]);
+                setAddError(null);
+                setAddPhotoResetKey((value) => value + 1);
               }}
               className="h-10 rounded-lg px-4"
             >
@@ -787,10 +924,12 @@ export default function StudentsList() {
       open={showEditForm}
       onOpenChange={(open) => {
         setShowEditForm(open);
+        setEditError(null);
         if (!open) {
           setCurrentEditingStudent(null);
           setSelectedClassId('');
           setPhotos([]);
+          setPhotoUploadResetKey((value) => value + 1);
         }
       }}
     >
@@ -850,27 +989,20 @@ export default function StudentsList() {
               />
             </div>
 
-            <div className="min-w-0 sm:col-span-2">
-              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Class
-              </label>
-              <select
-                value={selectedClassId}
-                onChange={(e) => setSelectedClassId(e.target.value)}
-                className={cn(inputClass, 'w-full min-w-0 pl-3')}
-                disabled={isLoadingClasses || !!classOptionsError}
-              >
-                <option value="">No class</option>
-                {classes.map((classRecord) => (
-                  <option key={classRecord.id} value={classRecord.id}>
-                    {classRecord.filiere_code} - {classRecord.code} ({classRecord.name})
-                  </option>
-                ))}
-              </select>
-              {classOptionsError && (
-                <p className="mt-1 text-sm text-red-600 dark:text-red-400">{classOptionsError}</p>
-              )}
-            </div>
+            <StudentClassSelect
+              id="edit-student-class"
+              value={selectedClassId}
+              onChange={(value) => {
+                setSelectedClassId(value);
+                if (editError) setEditError(null);
+              }}
+              classes={classes}
+              isLoading={isLoadingClasses}
+              error={classOptionsError}
+              onRetry={loadClassOptions}
+              required={false}
+              className={inputClass}
+            />
           </div>
 
           <div>
@@ -887,7 +1019,10 @@ export default function StudentsList() {
               key={`${currentEditingStudent.student_id}-${photoUploadResetKey}`}
               multiple={true}
               maxFiles={5}
-              onChange={setPhotos}
+              onChange={(files) => {
+                setPhotos(files);
+                if (editError) setEditError(null);
+              }}
               label="Select up to 5 face photos; exact duplicate files are skipped"
             />
           </div>
@@ -917,6 +1052,10 @@ export default function StudentsList() {
             </Button>
           </div>
 
+          {editError && (
+            <ModalErrorAlert message={editError} onClose={() => setEditError(null)} />
+          )}
+
           <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:justify-end">
             <Button
               type="button"
@@ -924,7 +1063,10 @@ export default function StudentsList() {
               onClick={() => {
                 setShowEditForm(false);
                 setCurrentEditingStudent(null);
+                setSelectedClassId('');
                 setPhotos([]);
+                setEditError(null);
+                setPhotoUploadResetKey((value) => value + 1);
               }}
               className="h-10 rounded-lg px-4"
             >

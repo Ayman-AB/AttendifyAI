@@ -123,6 +123,83 @@ class StudentRouteTests(BackendTestCase):
             )
         extract.assert_not_called()
 
+    def test_register_student_rejects_duplicate_images_in_same_batch(self):
+        image_bytes = b"same-photo-twice"
+        with (
+            patch.object(Student, "get_all", return_value=[]),
+            patch.object(students, "validate_image_file", new=AsyncMock(return_value=(object(), ""))),
+            patch.object(
+                students.face_engine,
+                "extract_face_embedding_from_image",
+                return_value=(Embedding([0.1]), ""),
+            ),
+        ):
+            with self.assertRaises(students.HTTPException) as ctx:
+                run_async(
+                    students.register_student(
+                        name="A Student",
+                        email="unique@example.com",
+                        password="initial-password",
+                        photos=[
+                            make_upload("front.png", image_bytes),
+                            make_upload("front-copy.png", image_bytes),
+                        ],
+                    )
+                )
+        self.assertEqual(ctx.exception.status_code, 409)
+        self.assertIn("Duplicate image uploaded", ctx.exception.detail)
+        self.assertIn("front-copy.png", ctx.exception.detail)
+
+    def test_register_student_rejects_existing_email_before_face_extraction(self):
+        image_bytes = b"already-used"
+        image_hash = hashlib.sha256(image_bytes).hexdigest()
+        existing = {
+            "email": "existing@example.com",
+            "face_embeddings": json.dumps({
+                "embeddings": [[0.2]],
+                "image_hashes": [image_hash],
+            }),
+        }
+        with (
+            patch.object(Student, "get_all", return_value=[existing]),
+            patch.object(students, "validate_image_file", new=AsyncMock()) as validate_photo,
+        ):
+            with self.assertRaises(students.HTTPException) as ctx:
+                run_async(
+                    students.register_student(
+                        name="A Student",
+                        email="Existing@Example.com",
+                        password="initial-password",
+                        photos=[make_upload("face.png", image_bytes)],
+                    )
+                )
+        self.assertEqual(ctx.exception.status_code, 409)
+        self.assertIn("already exists", ctx.exception.detail)
+        validate_photo.assert_not_called()
+
+    def test_register_student_reports_no_face_detected_clearly(self):
+        with (
+            patch.object(Student, "get_all", return_value=[]),
+            patch.object(students, "validate_image_file", new=AsyncMock(return_value=(object(), ""))),
+            patch.object(
+                students.face_engine,
+                "extract_face_embedding_from_image",
+                return_value=(None, "Aucun visage détecté"),
+            ),
+        ):
+            with self.assertRaises(students.HTTPException) as ctx:
+                run_async(
+                    students.register_student(
+                        name="A Student",
+                        email="student@example.com",
+                        password="initial-password",
+                        photos=[make_upload("blurry.png", b"no-face-photo")],
+                    )
+                )
+        self.assertEqual(ctx.exception.status_code, 400)
+        self.assertIn("blurry.png", ctx.exception.detail)
+        self.assertIn("No face detected", ctx.exception.detail)
+
     def test_get_student_returns_not_found(self):
         with patch.object(Student, "get_by_id", return_value=None):
             self.assert_http_error(404, run_async, students.get_student(100))

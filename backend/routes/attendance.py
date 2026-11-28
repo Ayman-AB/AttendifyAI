@@ -21,6 +21,121 @@ logger = logging.getLogger(__name__)
 class AttendanceStatusUpdate(BaseModel):
     status: str
 
+
+class CheckInStartRequest(BaseModel):
+    session_date: str
+    course_name: str
+    class_id: Optional[int] = None
+    all_students: bool = False
+
+
+class CheckInFinishRequest(BaseModel):
+    session_id: int
+
+
+def _validate_session_params(session_date: str, course_name: str) -> tuple[str, str]:
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", session_date):
+        raise HTTPException(status_code=400, detail="La date doit respecter le format YYYY-MM-DD")
+    try:
+        parsed_session_date = datetime.strptime(session_date, "%Y-%m-%d").date()
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail="La date de la session est invalide") from error
+    if parsed_session_date > datetime.now().date():
+        raise HTTPException(status_code=400, detail="La date de la session ne peut pas être dans le futur")
+    normalized_course = course_name.strip()
+    if not 1 <= len(normalized_course) <= 100:
+        raise HTTPException(
+            status_code=400,
+            detail="Le nom du cours doit contenir entre 1 et 100 caractères",
+        )
+    return session_date, normalized_course
+
+
+def _resolve_attendance_scope(
+    class_id: Optional[int],
+    all_students: bool,
+    current_user: dict,
+) -> tuple[str, list]:
+    if all_students:
+        if current_user["role"] != "admin":
+            raise HTTPException(status_code=403, detail="Accès non autorisé")
+        if class_id is not None:
+            raise HTTPException(status_code=400, detail="Choisissez une classe ou tous les étudiants")
+        class_name = "All classes"
+        students = Student.get_all()
+    else:
+        if class_id is None:
+            raise HTTPException(status_code=400, detail="Veuillez choisir une classe")
+        attendance_class = ClassGroup.get_attendance_class(
+            class_id,
+            current_user["user_id"],
+            current_user["role"],
+        )
+        if not attendance_class:
+            raise HTTPException(status_code=404, detail="Classe non trouvée ou non assignée")
+        class_name = attendance_class["class"]["class_code"]
+        students = attendance_class["students"]
+
+    if not students:
+        message = (
+            "Aucun étudiant enregistré dans le système"
+            if all_students
+            else "Aucun étudiant inscrit dans cette classe"
+        )
+        raise HTTPException(status_code=400, detail=message)
+    return class_name, students
+
+
+def _resolve_session_students(session_id: int, current_user: dict) -> tuple[dict, list]:
+    session = Session.get_by_id(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session non trouvée")
+
+    class_name = session["class"]
+    if class_name == "All classes":
+        if current_user["role"] != "admin":
+            raise HTTPException(status_code=403, detail="Accès non autorisé")
+        students = Student.get_all()
+    else:
+        if current_user["role"] != "admin" and not ClassGroup.professor_teaches_class_code(
+            current_user["user_id"],
+            class_name,
+        ):
+            raise HTTPException(status_code=403, detail="Accès non autorisé")
+        students = Student.get_by_class(class_name)
+
+    if not students:
+        raise HTTPException(status_code=400, detail="Aucun étudiant inscrit dans cette session")
+    return session, students
+
+
+def _build_checkin_roster(session_id: int, students: list) -> tuple[list, list]:
+    existing_rows = Attendance.get_by_session(session_id) or []
+    existing_by_student = {row["student_id"]: row for row in existing_rows}
+
+    checked_in = []
+    pending = []
+    for student in students:
+        sid = student["student_id"]
+        existing = existing_by_student.get(sid)
+        if existing and existing.get("status") == "present":
+            checked_in.append({
+                "attendance_id": existing.get("attendance_id"),
+                "student_id": sid,
+                "name": student["student_name"],
+                "email": student.get("email", ""),
+                "status": "present",
+            })
+        else:
+            pending.append({
+                "attendance_id": existing.get("attendance_id") if existing else None,
+                "student_id": sid,
+                "name": student["student_name"],
+                "email": student.get("email", ""),
+                "status": existing.get("status", "pending") if existing else "pending",
+            })
+    return checked_in, pending
+
 def _batch_match(embeddings, students):
     try:
         res = face_engine.batch_match(embeddings, students)
@@ -56,48 +171,8 @@ async def verify_attendance(
 ):
     """Vérifier la présence avec une photo de groupe (Webcam ou Upload)"""
     try:
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", session_date):
-            raise HTTPException(status_code=400, detail="La date doit respecter le format YYYY-MM-DD")
-        try:
-            parsed_session_date = datetime.strptime(session_date, "%Y-%m-%d").date()
-        except ValueError as error:
-            raise HTTPException(status_code=400, detail="La date de la session est invalide") from error
-        if parsed_session_date > datetime.now().date():
-            raise HTTPException(status_code=400, detail="La date de la session ne peut pas être dans le futur")
-        course_name = course_name.strip()
-        if not 1 <= len(course_name) <= 100:
-            raise HTTPException(
-                status_code=400,
-                detail="Le nom du cours doit contenir entre 1 et 100 caractères",
-            )
-
-        if all_students:
-            if current_user["role"] != "admin":
-                raise HTTPException(status_code=403, detail="Accès non autorisé")
-            if class_id is not None:
-                raise HTTPException(status_code=400, detail="Choisissez une classe ou tous les étudiants")
-            class_name = "All classes"
-            students = Student.get_all()
-        else:
-            if class_id is None:
-                raise HTTPException(status_code=400, detail="Veuillez choisir une classe")
-            attendance_class = ClassGroup.get_attendance_class(
-                class_id,
-                current_user["user_id"],
-                current_user["role"],
-            )
-            if not attendance_class:
-                raise HTTPException(status_code=404, detail="Classe non trouvée ou non assignée")
-            class_name = attendance_class["class"]["class_code"]
-            students = attendance_class["students"]
-
-        if not students:
-            message = (
-                "Aucun étudiant enregistré dans le système"
-                if all_students
-                else "Aucun étudiant inscrit dans cette classe"
-            )
-            raise HTTPException(status_code=400, detail=message)
+        session_date, course_name = _validate_session_params(session_date, course_name)
+        class_name, students = _resolve_attendance_scope(class_id, all_students, current_user)
 
         # Charger l'image en mémoire
         img, message = await validate_image_file(group_photo)
@@ -182,6 +257,214 @@ async def verify_attendance(
         raise
     except Exception as error:
         logger.exception("Could not verify attendance")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
+
+
+@router.post("/checkin/start", status_code=201, dependencies=[Depends(require_roles("admin", "professor"))])
+async def start_checkin_session(
+    data: CheckInStartRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    """Démarrer ou reprendre une séance de pointage individuel (mode pointeuse)."""
+    try:
+        session_date, course_name = _validate_session_params(data.session_date, data.course_name)
+        class_name, students = _resolve_attendance_scope(data.class_id, data.all_students, current_user)
+
+        session_id = Session.create(session_date, course_name, class_name)
+        if session_id is None:
+            raise RuntimeError("Session creation returned no identifier")
+
+        checked_in, pending = _build_checkin_roster(session_id, students)
+        return {
+            "success": True,
+            "session_id": session_id,
+            "session_date": session_date,
+            "course_name": course_name,
+            "class": class_name,
+            "total_students": len(students),
+            "present_count": len(checked_in),
+            "pending_count": len(pending),
+            "checked_in_students": checked_in,
+            "pending_students": pending,
+        }
+    except HTTPException:
+        raise
+    except Exception as error:
+        logger.exception("Could not start check-in session")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
+
+
+@router.post("/checkin/scan", dependencies=[Depends(require_roles("admin", "professor"))])
+async def scan_checkin_frame(
+    session_id: int = Form(...),
+    frame: UploadFile = File(...),
+    current_user: dict = Depends(get_current_user),
+):
+    """Scanner un étudiant individuel devant la caméra sans marquer les autres absents."""
+    try:
+        _, students = _resolve_session_students(session_id, current_user)
+
+        img, message = await validate_image_file(frame)
+        if img is None:
+            raise HTTPException(status_code=400, detail=message)
+
+        embedding, status = await asyncio.to_thread(
+            face_engine.extract_face_embedding_from_image, img
+        )
+        if embedding is None:
+            if status == "Modèle IA non initialisé":
+                raise HTTPException(status_code=503, detail="Modèle IA non initialisé")
+            checked_in, pending = _build_checkin_roster(session_id, students)
+            return {
+                "success": True,
+                "face_detected": False,
+                "recognized": False,
+                "message": "En attente d'un visage devant la caméra...",
+                "present_count": len(checked_in),
+                "pending_count": len(pending),
+                "total_students": len(students),
+                "checked_in_students": checked_in,
+                "pending_students": pending,
+            }
+
+        detected_students, confidence_map = await asyncio.to_thread(
+            _batch_match, [embedding], students
+        )
+        if not detected_students:
+            checked_in, pending = _build_checkin_roster(session_id, students)
+            return {
+                "success": True,
+                "face_detected": True,
+                "recognized": False,
+                "message": "Visage non reconnu dans cette classe. Veuillez regarder face à la caméra.",
+                "present_count": len(checked_in),
+                "pending_count": len(pending),
+                "total_students": len(students),
+                "checked_in_students": checked_in,
+                "pending_students": pending,
+            }
+
+        matched_student_id = next(iter(detected_students))
+        matched_student = next(
+            (s for s in students if s["student_id"] == matched_student_id),
+            None,
+        )
+        if not matched_student:
+            checked_in, pending = _build_checkin_roster(session_id, students)
+            return {
+                "success": True,
+                "face_detected": True,
+                "recognized": False,
+                "message": "Étudiant hors du périmètre de cette séance",
+                "present_count": len(checked_in),
+                "pending_count": len(pending),
+                "total_students": len(students),
+                "checked_in_students": checked_in,
+                "pending_students": pending,
+            }
+
+        attendance_id, recorded_status, action = Attendance.record_scan_result(
+            session_id,
+            matched_student_id,
+            "present",
+        )
+        if action == "upgraded":
+            retract_absence(attendance_id)
+
+        confidence = confidence_map.get(matched_student_id, 1.0)
+        already_checked_in = action == "unchanged" and recorded_status == "present"
+        if recorded_status == "absent":
+            scan_message = f"{matched_student['student_name']} est verrouillé manuellement comme absent"
+        elif already_checked_in:
+            scan_message = f"{matched_student['student_name']} déjà pointé"
+        else:
+            scan_message = f"Présence validée pour {matched_student['student_name']}"
+
+        checked_in, pending = _build_checkin_roster(session_id, students)
+        return {
+            "success": True,
+            "face_detected": True,
+            "recognized": True,
+            "already_checked_in": already_checked_in,
+            "action": action,
+            "message": scan_message,
+            "student": {
+                "attendance_id": attendance_id,
+                "student_id": matched_student_id,
+                "name": matched_student["student_name"],
+                "email": matched_student.get("email", ""),
+                "status": recorded_status,
+                "confidence": confidence,
+            },
+            "present_count": len(checked_in),
+            "pending_count": len(pending),
+            "total_students": len(students),
+            "checked_in_students": checked_in,
+            "pending_students": pending,
+        }
+    except HTTPException:
+        raise
+    except Exception as error:
+        logger.exception("Could not scan student check-in frame")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
+
+
+@router.post("/checkin/finish", dependencies=[Depends(require_roles("admin", "professor"))])
+async def finish_checkin_session(
+    data: CheckInFinishRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    """Clôturer la séance de pointage et enregistrer les étudiants non pointés comme absents."""
+    try:
+        session, students = _resolve_session_students(data.session_id, current_user)
+        present_students = []
+        absent_students = []
+        new_absent_students = []
+
+        for student in students:
+            attendance_id, recorded_status, action = Attendance.record_scan_result(
+                data.session_id,
+                student["student_id"],
+                "absent",
+            )
+            record = {
+                "attendance_id": attendance_id,
+                "student_id": student["student_id"],
+                "name": student["student_name"],
+                "email": student.get("email", ""),
+                "status": recorded_status,
+            }
+            if recorded_status == "present":
+                present_students.append(record)
+            else:
+                absent_students.append(record)
+                if action == "created":
+                    new_absent_students.append(record)
+
+        notify_absences(
+            {
+                "course_name": session["course_name"],
+                "session_date": str(session["session_date"]),
+            },
+            new_absent_students,
+        )
+
+        return {
+            "success": True,
+            "message": "Séance clôturée et absences enregistrées avec succès",
+            "session_id": data.session_id,
+            "saved_to_db": True,
+            "total_students": len(students),
+            "present": len(present_students),
+            "absent": len(absent_students),
+            "present_students": present_students,
+            "absent_students": absent_students,
+            "upgraded_students": [],
+        }
+    except HTTPException:
+        raise
+    except Exception as error:
+        logger.exception("Could not finalize check-in session")
         raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.put(
@@ -283,6 +566,77 @@ async def get_session_attendance(
         logger.exception("Could not load session attendance")
         raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
+def build_student_attendance_summary(student: dict, records: list) -> dict:
+    """Build student attendance totals, excused-adjusted rate, and per-course stats."""
+    total_sessions = len(records)
+    present_count = len([r for r in records if r.get('status') == 'present'])
+    excused_count = len([
+        r for r in records
+        if r.get('status') == 'absent' and r.get('justification_status') == 'approved'
+    ])
+    absent_count = len([
+        r for r in records
+        if r.get('status') == 'absent' and r.get('justification_status') != 'approved'
+    ])
+
+    rate_denominator = total_sessions - excused_count
+    if total_sessions == 0:
+        attendance_rate = 0.0
+    elif rate_denominator > 0:
+        attendance_rate = round((present_count / rate_denominator * 100), 1)
+    else:
+        attendance_rate = 100.0
+
+    grouped_courses: dict[str, dict] = {}
+    for record in records:
+        course = (record.get("course_name") or "General").strip() or "General"
+        bucket = grouped_courses.setdefault(
+            course,
+            {
+                "course_name": course,
+                "total_sessions": 0,
+                "present_count": 0,
+                "absent_count": 0,
+                "excused_count": 0,
+            },
+        )
+        bucket["total_sessions"] += 1
+        if record.get("status") == "present":
+            bucket["present_count"] += 1
+        elif record.get("status") == "absent" and record.get("justification_status") == "approved":
+            bucket["excused_count"] += 1
+        else:
+            bucket["absent_count"] += 1
+
+    course_stats = []
+    for bucket in grouped_courses.values():
+        denom = bucket["total_sessions"] - bucket["excused_count"]
+        bucket["attendance_rate"] = (
+            round((bucket["present_count"] / denom) * 100, 1)
+            if denom > 0
+            else 100.0
+        )
+        course_stats.append(bucket)
+    course_stats.sort(key=lambda item: (-item["total_sessions"], item["course_name"]))
+
+    return {
+        'success': True,
+        'student': {
+            'student_id': student['student_id'],
+            'name': student['student_name'],
+            'email': student['email'],
+            'class': student.get('class', ''),
+        },
+        'attendance_history': records,
+        'total_sessions': total_sessions,
+        'present_count': present_count,
+        'absent_count': absent_count,
+        'excused_count': excused_count,
+        'attendance_rate': attendance_rate,
+        'course_stats': course_stats,
+    }
+
+
 @router.get("/student/{student_id}")
 async def get_student_attendance(
     student_id: int,
@@ -311,41 +665,8 @@ async def get_student_attendance(
             if role == "professor"
             else Attendance.get_by_student(student_id)
         )
-        
-        total_sessions = len(records)
-        present_count = len([r for r in records if r.get('status') == 'present'])
-        excused_count = len([
-            r for r in records
-            if r.get('status') == 'absent' and r.get('justification_status') == 'approved'
-        ])
-        absent_count = len([
-            r for r in records
-            if r.get('status') == 'absent' and r.get('justification_status') != 'approved'
-        ])
-        
-        # Calcul du taux d'assiduité global (en %)
-        rate_denominator = total_sessions - excused_count
-        attendance_rate = (
-            round((present_count / rate_denominator * 100), 1)
-            if rate_denominator > 0
-            else 100.0
-        )
 
-        return {
-            'success': True,
-            'student': {
-                'student_id': student['student_id'],
-                'name': student['student_name'],
-                'email': student['email'],
-                'class': student.get('class', '')
-            },
-            'attendance_history': records,
-            'total_sessions': total_sessions,
-            'present_count': present_count,
-            'absent_count': absent_count,
-            'excused_count': excused_count,
-            'attendance_rate': attendance_rate
-        }
+        return build_student_attendance_summary(student, records)
     except HTTPException:
         raise
     except Exception as error:
