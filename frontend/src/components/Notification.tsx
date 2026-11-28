@@ -40,3 +40,29 @@ export default function Notification({ type, message, onClose }: NotificationPro
 
   return null;
 }
+
+export function ValidationToastListener() {
+  useEffect(() => {
+    const handleInvalid = (event: Event) => {
+      const control = event.target;
+      if (
+        !(control instanceof HTMLInputElement) &&
+        !(control instanceof HTMLSelectElement) &&
+        !(control instanceof HTMLTextAreaElement)
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      const firstInvalidControl = control.form?.querySelector(':invalid');
+      if (firstInvalidControl && firstInvalidControl !== control) return;
+
+      toast.error(control.validationMessage, { id: 'attendify-native-validation' });
+    };
+
+    document.addEventListener('invalid', handleInvalid, true);
+    return () => document.removeEventListener('invalid', handleInvalid, true);
+  }, []);
+
+  return null;
+}

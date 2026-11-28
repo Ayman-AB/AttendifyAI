@@ -4,6 +4,7 @@ import '../index.css';
 import { ThemeProvider } from '../context/ThemeContext';
 import { AuthProvider } from '../context/AuthContext';
 import { Toaster } from 'sonner';
+import { ValidationToastListener } from '../components/Notification';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -25,6 +26,7 @@ export default function RootLayout({
             {children}
           </AuthProvider>
         </ThemeProvider>
+        <ValidationToastListener />
         <Toaster position="top-right" richColors closeButton duration={5000} />
       </body>
     </html>
