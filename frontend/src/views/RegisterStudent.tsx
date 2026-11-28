@@ -1,13 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   UserPlus, ArrowLeft, Camera, 
   CheckCircle2, AlertCircle, Loader2, User, Mail, Lock
 } from 'lucide-react';
-import { api } from '../services/api';
+import { api, ClassRecord } from '../services/api';
 import FileUpload from '../components/FileUpload';
 import Notification from '../components/Notification';
 
@@ -32,11 +32,39 @@ export default function RegisterStudent() {
     password: '',
   });
   const [photos, setPhotos] = useState<File[]>([]);
+  const [classes, setClasses] = useState<ClassRecord[]>([]);
+  const [selectedClassId, setSelectedClassId] = useState('');
+  const [classOptionsError, setClassOptionsError] = useState('');
+  const [isLoadingClasses, setIsLoadingClasses] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [notification, setNotification] = useState<{
     type: 'success' | 'error' | 'info';
     message: string;
   } | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    api.getClasses()
+      .then((response) => {
+        if (isMounted) {
+          setClasses(response.classes);
+        }
+      })
+      .catch((error) => {
+        if (isMounted) {
+          setClassOptionsError(error instanceof Error ? error.message : 'Failed to load classes');
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoadingClasses(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,6 +93,9 @@ export default function RegisterStudent() {
       data.append('name', formData.name);
       data.append('email', formData.email);
       data.append('password', formData.password);
+      if (selectedClassId) {
+        data.append('class_id', selectedClassId);
+      }
       photos.forEach((photo) => {
         data.append('photos', photo);
       });
@@ -88,7 +119,7 @@ export default function RegisterStudent() {
     } catch (error) {
       setNotification({
         type: 'error',
-        message: 'Erreur de connexion au serveur',
+        message: error instanceof Error ? error.message : 'Erreur de connexion au serveur',
       });
     } finally {
       setIsLoading(false);
@@ -212,6 +243,32 @@ export default function RegisterStudent() {
             );
           })}
         </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15 }}
+        >
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            Class (optional)
+          </label>
+          <select
+            value={selectedClassId}
+            onChange={(e) => setSelectedClassId(e.target.value)}
+            className="input-field w-full min-w-0 max-w-full"
+            disabled={isLoadingClasses || !!classOptionsError}
+          >
+            <option value="">No class</option>
+            {classes.map((classRecord) => (
+              <option key={classRecord.id} value={classRecord.id}>
+                {classRecord.filiere_code} - {classRecord.code} ({classRecord.name})
+              </option>
+            ))}
+          </select>
+          {classOptionsError && (
+            <p className="mt-1 text-sm text-red-600 dark:text-red-400">{classOptionsError}</p>
+          )}
+        </motion.div>
 
         {/* Photo Upload Section */}
         <motion.div

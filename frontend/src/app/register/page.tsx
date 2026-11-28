@@ -1,7 +1,12 @@
 'use client';
 
+import AdminLayout from '../../components/AdminLayout';
 import RegisterStudent from '../../views/RegisterStudent';
 
 export default function RegisterStudentPage() {
-  return <RegisterStudent />;
+  return (
+    <AdminLayout>
+      <RegisterStudent />
+    </AdminLayout>
+  );
 }

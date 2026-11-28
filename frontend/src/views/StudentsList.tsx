@@ -21,7 +21,7 @@ import {
   RotateCcw,
   BookOpen,
 } from 'lucide-react';
-import { api, Student } from '../services/api';
+import { api, ClassRecord, Student } from '../services/api';
 import Notification from '../components/Notification';
 import FileUpload from '../components/FileUpload';
 import {
@@ -91,6 +91,10 @@ export default function StudentsList() {
   const [historyDateFilter, setHistoryDateFilter] = useState('');
   const [historyStatusFilter, setHistoryStatusFilter] = useState<'all' | 'present' | 'absent'>('all');
   const [formData, setFormData] = useState({ name: '', email: '', password: '' });
+  const [classes, setClasses] = useState<ClassRecord[]>([]);
+  const [selectedClassId, setSelectedClassId] = useState('');
+  const [classOptionsError, setClassOptionsError] = useState('');
+  const [isLoadingClasses, setIsLoadingClasses] = useState(true);
   const [photos, setPhotos] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingStudentId, setDeletingStudentId] = useState<number | null>(null);
@@ -102,6 +106,7 @@ export default function StudentsList() {
 
   useEffect(() => {
     loadStudents();
+    loadClassOptions();
   }, []);
 
   useEffect(() => {
@@ -129,6 +134,21 @@ export default function StudentsList() {
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const loadClassOptions = async () => {
+    try {
+      const response = await api.getClasses();
+      if (!response.success) {
+        throw new Error('Failed to load classes');
+      }
+      setClasses(response.classes);
+      setClassOptionsError('');
+    } catch (error) {
+      setClassOptionsError(error instanceof Error ? error.message : 'Failed to load classes');
+    } finally {
+      setIsLoadingClasses(false);
     }
   };
 
@@ -202,6 +222,9 @@ export default function StudentsList() {
       data.append('name', formData.name);
       data.append('email', formData.email);
       data.append('password', formData.password);
+      if (selectedClassId) {
+        data.append('class_id', selectedClassId);
+      }
       photos.forEach((photo) => {
         data.append('photos', photo);
       });
@@ -215,6 +238,7 @@ export default function StudentsList() {
         });
         setShowAddForm(false);
         setFormData({ name: '', email: '', password: '' });
+        setSelectedClassId('');
         setPhotos([]);
         loadStudents();
       } else {
@@ -254,13 +278,21 @@ export default function StudentsList() {
         const data = new FormData();
         data.append('name', currentEditingStudent.name);
         data.append('email', currentEditingStudent.email);
+        if (!isLoadingClasses && !classOptionsError) {
+          data.append('class_id', selectedClassId);
+        }
         photos.forEach((photo) => data.append('photos', photo));
         response = await api.updateStudentWithPhotos(
           currentEditingStudent.student_id,
           data
         );
       } else {
-        response = await api.updateStudent(currentEditingStudent);
+        response = await api.updateStudent({
+          ...currentEditingStudent,
+          ...(!isLoadingClasses && !classOptionsError
+            ? { class_id: selectedClassId ? Number(selectedClassId) : null }
+            : {}),
+        });
       }
 
       if (!response.success) {
@@ -279,6 +311,7 @@ export default function StudentsList() {
       });
       setShowEditForm(false);
       setCurrentEditingStudent(null);
+      setSelectedClassId('');
       setPhotos([]);
       await loadStudents();
     } catch (error) {
@@ -399,6 +432,7 @@ export default function StudentsList() {
         setShowAddForm(open);
         if (!open) {
           setFormData({ name: '', email: '', password: '' });
+          setSelectedClassId('');
           setPhotos([]);
         }
       }}
@@ -586,6 +620,9 @@ export default function StudentsList() {
                           onClick={() => {
                             setPhotos([]);
                             setCurrentEditingStudent(student);
+                            setSelectedClassId(
+                              String(classes.find((classRecord) => classRecord.code === student.class)?.id ?? '')
+                            );
                             setShowEditForm(true);
                           }}
                           aria-label={`Edit ${student.name}`}
@@ -627,7 +664,7 @@ export default function StudentsList() {
                 Add a student
               </DialogTitle>
               <DialogDescription className="mt-1">
-                Enter student details and upload one to five face photos. Assign the student to a class later from the Classes tab.
+                Enter student details and upload one to five face photos. Class assignment is optional.
               </DialogDescription>
             </div>
           </div>
@@ -676,6 +713,27 @@ export default function StudentsList() {
                 required
               />
             </div>
+            <div className="min-w-0 sm:col-span-2">
+              <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Class (optional)
+              </label>
+              <select
+                value={selectedClassId}
+                onChange={(e) => setSelectedClassId(e.target.value)}
+                className={cn(inputClass, 'w-full min-w-0 pl-3')}
+                disabled={isLoadingClasses || !!classOptionsError}
+              >
+                <option value="">No class</option>
+                {classes.map((classRecord) => (
+                  <option key={classRecord.id} value={classRecord.id}>
+                    {classRecord.filiere_code} - {classRecord.code} ({classRecord.name})
+                  </option>
+                ))}
+              </select>
+              {classOptionsError && (
+                <p className="mt-1 text-sm text-red-600 dark:text-red-400">{classOptionsError}</p>
+              )}
+            </div>
           </div>
 
           <div>
@@ -697,6 +755,7 @@ export default function StudentsList() {
               onClick={() => {
                 setShowAddForm(false);
                 setFormData({ name: '', email: '', password: '' });
+                setSelectedClassId('');
                 setPhotos([]);
               }}
               className="h-10 rounded-lg px-4"
@@ -730,6 +789,7 @@ export default function StudentsList() {
         setShowEditForm(open);
         if (!open) {
           setCurrentEditingStudent(null);
+          setSelectedClassId('');
           setPhotos([]);
         }
       }}
@@ -790,19 +850,26 @@ export default function StudentsList() {
               />
             </div>
 
-            <div>
+            <div className="min-w-0 sm:col-span-2">
               <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
                 Class
               </label>
-              <Input
-                type="text"
-                value={currentEditingStudent.class}
-                className={cn(inputClass, 'pl-3')}
-                disabled
-              />
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Manage class membership from the Classes page.
-              </p>
+              <select
+                value={selectedClassId}
+                onChange={(e) => setSelectedClassId(e.target.value)}
+                className={cn(inputClass, 'w-full min-w-0 pl-3')}
+                disabled={isLoadingClasses || !!classOptionsError}
+              >
+                <option value="">No class</option>
+                {classes.map((classRecord) => (
+                  <option key={classRecord.id} value={classRecord.id}>
+                    {classRecord.filiere_code} - {classRecord.code} ({classRecord.name})
+                  </option>
+                ))}
+              </select>
+              {classOptionsError && (
+                <p className="mt-1 text-sm text-red-600 dark:text-red-400">{classOptionsError}</p>
+              )}
             </div>
           </div>
 

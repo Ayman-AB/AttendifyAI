@@ -47,40 +47,56 @@ class Professor:
     @staticmethod
     def update(professor_id: int, name: str = None, email: str = None, 
                department: str = None, subject: str = None, is_active: bool = None):
-        """Update professor (writes email/is_active to users, name/department/subject to professors)"""
-        prof = db.fetch_one("SELECT user_id FROM professors WHERE professor_id = %s", (professor_id,))
-        if not prof:
-            return False
-        user_id = prof["user_id"]
-        
-        user_updates = []
-        user_params = []
-        if email is not None:
-            user_updates.append("email = %s")
-            user_params.append(email)
-        if is_active is not None:
-            user_updates.append("is_active = %s")
-            user_params.append(is_active)
-        if user_updates:
-            user_params.append(user_id)
-            db.execute_query(f"UPDATE users SET {', '.join(user_updates)} WHERE user_id = %s", user_params)
-        
-        prof_updates = []
-        prof_params = []
-        if name is not None:
-            prof_updates.append("professor_name = %s")
-            prof_params.append(name)
-        if department is not None:
-            prof_updates.append("department = %s")
-            prof_params.append(department)
-        if subject is not None:
-            prof_updates.append("subject = %s")
-            prof_params.append(subject)
-        if prof_updates:
-            prof_params.append(professor_id)
-            db.execute_query(f"UPDATE professors SET {', '.join(prof_updates)} WHERE professor_id = %s", prof_params)
-        
-        return True
+        """Update professor (syncs users.full_name and users.email in the same transaction)"""
+        conn = db.get_connection()
+        try:
+            cursor = conn.cursor(dictionary=True)
+            try:
+                cursor.execute("SELECT user_id FROM professors WHERE professor_id = %s", (professor_id,))
+                prof = cursor.fetchone()
+                if not prof:
+                    return False
+                user_id = prof["user_id"]
+                
+                user_updates = []
+                user_params = []
+                if name is not None:
+                    user_updates.append("full_name = %s")
+                    user_params.append(name)
+                if email is not None:
+                    user_updates.append("email = %s")
+                    user_params.append(email)
+                if is_active is not None:
+                    user_updates.append("is_active = %s")
+                    user_params.append(is_active)
+                if user_updates:
+                    user_params.append(user_id)
+                    cursor.execute(f"UPDATE users SET {', '.join(user_updates)} WHERE user_id = %s", tuple(user_params))
+                
+                prof_updates = []
+                prof_params = []
+                if name is not None:
+                    prof_updates.append("professor_name = %s")
+                    prof_params.append(name)
+                if department is not None:
+                    prof_updates.append("department = %s")
+                    prof_params.append(department)
+                if subject is not None:
+                    prof_updates.append("subject = %s")
+                    prof_params.append(subject)
+                if prof_updates:
+                    prof_params.append(professor_id)
+                    cursor.execute(f"UPDATE professors SET {', '.join(prof_updates)} WHERE professor_id = %s", tuple(prof_params))
+                
+                conn.commit()
+                return True
+            finally:
+                cursor.close()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
     
     @staticmethod
     def delete(professor_id: int):

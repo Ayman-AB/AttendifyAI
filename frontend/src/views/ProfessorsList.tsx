@@ -6,7 +6,7 @@ import {
   Users, Plus, Trash2, X, Check, Search, 
   Mail, Building, BookOpen, ToggleLeft, ToggleRight, Pencil
 } from 'lucide-react';
-import { api, Professor } from '../services/api';
+import { api, ClassRecord, Professor } from '../services/api';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -18,8 +18,18 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
+const DEPARTMENT_OPTIONS = [
+  'School of Computer Science',
+  'School of Engineering',
+  'School of Business',
+  'School of Science',
+];
+
 export default function ProfessorsList() {
   const [professors, setProfessors] = useState<Professor[]>([]);
+  const [classes, setClasses] = useState<ClassRecord[]>([]);
+  const [formOptionsError, setFormOptionsError] = useState('');
+  const [isLoadingFormOptions, setIsLoadingFormOptions] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingProfessor, setEditingProfessor] = useState<Professor | null>(null);
@@ -28,6 +38,7 @@ export default function ProfessorsList() {
     email: '',
     department: '',
     subject: '',
+    class_ids: [] as number[],
   });
   const [editError, setEditError] = useState('');
   const [isSavingEdit, setIsSavingEdit] = useState(false);
@@ -38,12 +49,32 @@ export default function ProfessorsList() {
     name: '',
     email: '',
     password: '',
+    department: '',
     subject: '',
+    class_ids: [] as number[],
   });
 
   useEffect(() => {
     loadProfessors();
+    loadFormOptions();
   }, []);
+
+  const loadFormOptions = async () => {
+    setFormOptionsError('');
+    setIsLoadingFormOptions(true);
+    try {
+      const classResponse = await api.getClasses();
+      if (!classResponse.success) {
+        throw new Error('Failed to load class options');
+      }
+      setClasses(classResponse.classes);
+    } catch (error) {
+      console.error('Error loading professor form options:', error);
+      setFormOptionsError(error instanceof Error ? error.message : 'Failed to load class options');
+    } finally {
+      setIsLoadingFormOptions(false);
+    }
+  };
 
   const loadProfessors = async () => {
     try {
@@ -67,10 +98,13 @@ export default function ProfessorsList() {
         name: formData.name,
         email: formData.email,
         password: formData.password,
-        subject: formData.subject || undefined,
+        department: formData.department || undefined,
+        subject: formData.subject.trim() || undefined,
+        class_ids: formData.class_ids,
       });
 
       if (response.success) {
+        await loadFormOptions();
         loadProfessors();
         setShowAddModal(false);
         resetForm();
@@ -113,6 +147,9 @@ export default function ProfessorsList() {
       email: professor.email,
       department: professor.department || '',
       subject: professor.subject || '',
+      class_ids: classes
+        .filter((classRecord) => classRecord.professor_ids.includes(professor.professor_id))
+        .map((classRecord) => classRecord.id),
     });
     setEditError('');
   };
@@ -128,14 +165,16 @@ export default function ProfessorsList() {
       const response = await api.updateProfessor(editingProfessor.professor_id, {
         name: editFormData.name.trim(),
         email: editFormData.email.trim(),
-        department: editFormData.department.trim(),
+        department: editFormData.department,
         subject: editFormData.subject.trim(),
+        class_ids: editFormData.class_ids,
       });
       if (!response.success) {
         throw new Error(response.message || 'Failed to update professor');
       }
 
       await loadProfessors();
+      await loadFormOptions();
       setEditingProfessor(null);
     } catch (error) {
       setEditError(error instanceof Error ? error.message : 'Failed to update professor');
@@ -145,7 +184,7 @@ export default function ProfessorsList() {
   };
 
   const resetForm = () => {
-    setFormData({ name: '', email: '', password: '', subject: '' });
+    setFormData({ name: '', email: '', password: '', department: '', subject: '', class_ids: [] });
     setError('');
   };
 
@@ -154,7 +193,6 @@ export default function ProfessorsList() {
     p.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.department?.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
   return (
     <motion.div
       variants={containerVariants}
@@ -173,7 +211,9 @@ export default function ProfessorsList() {
           </p>
         </div>
         <button
-          onClick={() => setShowAddModal(true)}
+          onClick={() => {
+            setShowAddModal(true);
+          }}
           className="btn-primary flex items-center gap-2"
         >
           <Plus className="w-5 h-5" />
@@ -224,7 +264,9 @@ export default function ProfessorsList() {
                       <p className="font-medium text-slate-900 dark:text-white">{professor.professor_name}</p>
                     </td>
                     <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{professor.email}</td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300 hidden md:table-cell">{professor.department || '-'}</td>
+                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300 hidden md:table-cell">
+                      {professor.department || '-'}
+                    </td>
                     <td className="px-4 py-3 text-slate-600 dark:text-slate-300 hidden md:table-cell">{professor.subject || '-'}</td>
                     <td className="px-4 py-3">
                       <button
@@ -251,6 +293,7 @@ export default function ProfessorsList() {
                     <td className="px-4 py-3 text-right">
                       <button
                         onClick={() => openEditModal(professor)}
+                        disabled={isLoadingFormOptions}
                         aria-label={`Edit ${professor.professor_name}`}
                         className="p-1.5 text-slate-400 hover:text-brand-600 transition-colors"
                       >
@@ -286,7 +329,7 @@ export default function ProfessorsList() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="card p-6 w-full max-w-md"
+              className="card p-6 w-full max-w-xl max-h-[85vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-6">
@@ -300,10 +343,6 @@ export default function ProfessorsList() {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
-                You can assign this professor to a filière and class later from the Classes tab.
-              </p>
-
               {error && (
                 <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-600 dark:text-red-400 text-sm">
                   {error}
@@ -359,6 +398,59 @@ export default function ProfessorsList() {
 
                 <div>
                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                    Department *
+                  </label>
+                  <div className="relative">
+                    <Building className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                    <select
+                      value={formData.department}
+                      onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                      className="input-field pl-10"
+                      required
+                      disabled={isLoadingFormOptions || !!formOptionsError}
+                    >
+                      <option value="" disabled>Select a department</option>
+                      {DEPARTMENT_OPTIONS.map((department) => (
+                        <option key={department} value={department}>
+                          {department}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                    Class
+                  </label>
+                  {formOptionsError ? (
+                    <p className="text-sm text-red-600 dark:text-red-400">{formOptionsError}</p>
+                  ) : isLoadingFormOptions ? (
+                    <p className="text-sm text-slate-500 dark:text-slate-400">Loading classes...</p>
+                  ) : classes.length === 0 ? (
+                    <p className="text-sm text-slate-500 dark:text-slate-400">No classes available.</p>
+                  ) : (
+                    <select
+                      value={String(formData.class_ids[0] ?? '')}
+                      onChange={(e) => setFormData({
+                        ...formData,
+                        class_ids: e.target.value ? [Number(e.target.value)] : [],
+                      })}
+                      className="input-field"
+                      disabled={isLoadingFormOptions || !!formOptionsError}
+                    >
+                      <option value="">Select a class</option>
+                      {classes.map((classRecord) => (
+                        <option key={classRecord.id} value={classRecord.id}>
+                          {classRecord.filiere_code} - {classRecord.code} ({classRecord.name})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                     Subject
                   </label>
                   <div className="relative">
@@ -381,7 +473,7 @@ export default function ProfessorsList() {
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="btn-primary flex-1 flex items-center justify-center gap-2">
+                  <button type="submit" disabled={isLoadingFormOptions || !!formOptionsError} className="btn-primary flex-1 flex items-center justify-center gap-2 disabled:opacity-50">
                     <Check className="w-5 h-5" />
                     Add Professor
                   </button>
@@ -407,7 +499,7 @@ export default function ProfessorsList() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="card p-6 w-full max-w-md"
+              className="card p-6 w-full max-w-xl max-h-[85vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-6">
@@ -467,13 +559,54 @@ export default function ProfessorsList() {
                   </label>
                   <div className="relative">
                     <Building className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                    <input
-                      type="text"
+                    <select
                       value={editFormData.department}
                       onChange={(e) => setEditFormData({ ...editFormData, department: e.target.value })}
                       className="input-field pl-10"
-                    />
+                      required
+                      disabled={isLoadingFormOptions || !!formOptionsError}
+                    >
+                      <option value="" disabled>Select a department</option>
+                      {DEPARTMENT_OPTIONS.map((department) => (
+                        <option key={department} value={department}>
+                          {department}
+                        </option>
+                      ))}
+                      {editFormData.department && !DEPARTMENT_OPTIONS.includes(editFormData.department) && (
+                        <option value={editFormData.department}>{editFormData.department} (existing)</option>
+                      )}
+                    </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                    Class
+                  </label>
+                  {formOptionsError ? (
+                    <p className="text-sm text-red-600 dark:text-red-400">{formOptionsError}</p>
+                  ) : isLoadingFormOptions ? (
+                    <p className="text-sm text-slate-500 dark:text-slate-400">Loading classes...</p>
+                  ) : classes.length === 0 ? (
+                    <p className="text-sm text-slate-500 dark:text-slate-400">No classes available.</p>
+                  ) : (
+                    <select
+                      value={String(editFormData.class_ids[0] ?? '')}
+                      onChange={(e) => setEditFormData({
+                        ...editFormData,
+                        class_ids: e.target.value ? [Number(e.target.value)] : [],
+                      })}
+                      className="input-field"
+                      disabled={isLoadingFormOptions || !!formOptionsError}
+                    >
+                      <option value="">Select a class</option>
+                      {classes.map((classRecord) => (
+                        <option key={classRecord.id} value={classRecord.id}>
+                          {classRecord.filiere_code} - {classRecord.code} ({classRecord.name})
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
 
                 <div>
@@ -502,7 +635,7 @@ export default function ProfessorsList() {
                   </button>
                   <button
                     type="submit"
-                    disabled={isSavingEdit}
+                    disabled={isSavingEdit || isLoadingFormOptions || !!formOptionsError}
                     className="btn-primary flex-1 flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {isSavingEdit ? (

@@ -6,7 +6,7 @@ class Student:
     """Modèle pour les étudiants"""
 
     @staticmethod
-    def create(name, email, face_embeddings, password):
+    def create(name, email, face_embeddings, password, class_id=None):
         """Créer un nouvel étudiant et son compte utilisateur dans une transaction."""
         # Vérifier si l'email existe déjà dans users ou students
         if db.fetch_one("SELECT 1 FROM users WHERE email = %s", (email,)):
@@ -25,6 +25,17 @@ class Student:
         try:
             cursor = conn.cursor()
             try:
+                class_code = ""
+                if class_id is not None:
+                    cursor.execute(
+                        "SELECT class_code FROM classes WHERE class_id = %s",
+                        (class_id,),
+                    )
+                    class_row = cursor.fetchone()
+                    if not class_row:
+                        raise LookupError("Selected class does not exist")
+                    class_code = class_row[0]
+
                 # 1. Créer le compte utilisateur (role = student)
                 user_query = """
                     INSERT INTO users (email, full_name, password_hash, role, is_active)
@@ -36,10 +47,16 @@ class Student:
                 # 2. Créer l'enregistrement étudiant lié
                 student_query = """
                     INSERT INTO students (user_id, student_name, class, email, face_embeddings)
-                    VALUES (%s, %s, '', %s, %s)
+                    VALUES (%s, %s, %s, %s, %s)
                 """
-                cursor.execute(student_query, (user_id, name, email, embeddings_json))
+                cursor.execute(student_query, (user_id, name, class_code, email, embeddings_json))
                 student_id = cursor.lastrowid
+
+                if class_id is not None:
+                    cursor.execute(
+                        "INSERT INTO class_students (class_id, student_id) VALUES (%s, %s)",
+                        (class_id, student_id),
+                    )
 
                 conn.commit()
                 return student_id
@@ -70,6 +87,53 @@ class Student:
         """Récupérer tous les étudiants d'une classe"""
         query = "SELECT * FROM students WHERE class = %s"
         return db.fetch_all(query, (class_name,))
+
+    @staticmethod
+    def set_class(student_id, class_id):
+        conn = db.get_connection()
+        try:
+            cursor = conn.cursor(dictionary=True)
+            try:
+                cursor.execute(
+                    "SELECT student_id FROM students WHERE student_id = %s",
+                    (student_id,),
+                )
+                if not cursor.fetchone():
+                    return False
+
+                class_code = ""
+                if class_id is not None:
+                    cursor.execute(
+                        "SELECT class_code FROM classes WHERE class_id = %s",
+                        (class_id,),
+                    )
+                    class_row = cursor.fetchone()
+                    if not class_row:
+                        raise LookupError("Selected class does not exist")
+                    class_code = class_row["class_code"]
+
+                cursor.execute(
+                    "UPDATE students SET class = %s WHERE student_id = %s",
+                    (class_code, student_id),
+                )
+                cursor.execute(
+                    "DELETE FROM class_students WHERE student_id = %s",
+                    (student_id,),
+                )
+                if class_id is not None:
+                    cursor.execute(
+                        "INSERT INTO class_students (class_id, student_id) VALUES (%s, %s)",
+                        (class_id, student_id),
+                    )
+                conn.commit()
+                return True
+            finally:
+                cursor.close()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
     
     @staticmethod
     def update(student_id, name=None, email=None, face_embeddings=None):

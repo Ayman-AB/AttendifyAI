@@ -1,6 +1,9 @@
+import time
 import mysql.connector
 from mysql.connector.pooling import MySQLConnectionPool
+from mysql.connector.errors import PoolError
 from mysql.connector import Error
+from fastapi import HTTPException
 from config import get_settings
 
 settings = get_settings()
@@ -16,7 +19,7 @@ class Database:
         try:
             self.pool = MySQLConnectionPool(
                 pool_name="attendify_pool",
-                pool_size=5,
+                pool_size=settings.mysql_pool_size,
                 connection_timeout=5,
                 pool_reset_session=True,
                 host=settings.mysql_host,
@@ -42,8 +45,16 @@ class Database:
         if self.pool is None:
             self.connect()
         if self.pool is None:
-            raise Error("MySQL Connection not available")
-        return self.pool.get_connection()
+            raise HTTPException(status_code=503, detail="Database service unavailable")
+        
+        start_time = time.time()
+        while True:
+            try:
+                return self.pool.get_connection()
+            except PoolError:
+                if time.time() - start_time >= 3.0:
+                    raise HTTPException(status_code=503, detail="Database service unavailable")
+                time.sleep(0.05)
     
     def execute_query(self, query, params=None):
         """Exécuter une requête (INSERT, UPDATE, DELETE)"""

@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
 from models.professor import Professor
+from models.class_group import ClassGroup
 from models import user as user_model
 from models.database import db
 from core.deps import require_roles
@@ -22,6 +23,7 @@ class ProfessorCreate(BaseModel):
     password: str = Field(..., min_length=6)
     department: Optional[str] = None
     subject: Optional[str] = None
+    class_ids: list[int] = Field(default_factory=list)
 
 class ProfessorUpdate(BaseModel):
     name: Optional[str] = None
@@ -29,12 +31,16 @@ class ProfessorUpdate(BaseModel):
     department: Optional[str] = None
     subject: Optional[str] = None
     is_active: Optional[bool] = None
+    class_ids: Optional[list[int]] = None
 
 # Routes
 @router.post("")
 @router.post("/")
 async def create_professor(data: ProfessorCreate):
     """Create a new professor (admin only)"""
+    if len(data.class_ids) != len(set(data.class_ids)):
+        raise HTTPException(status_code=400, detail="A class can only be selected once")
+
     try:
         existing_user = user_model.get_by_email(data.email)
     except Exception as error:
@@ -61,6 +67,20 @@ async def create_professor(data: ProfessorCreate):
             department=data.department,
             subject=data.subject
         )
+        if data.class_ids:
+            ClassGroup.set_professor_classes(professor_id, data.class_ids)
+    except ValueError as error:
+        try:
+            db.execute_query("DELETE FROM users WHERE user_id = %s", (user_id,))
+        except Exception:
+            logger.exception("Could not roll back professor user creation")
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except LookupError as error:
+        try:
+            db.execute_query("DELETE FROM users WHERE user_id = %s", (user_id,))
+        except Exception:
+            logger.exception("Could not roll back professor user creation")
+        raise HTTPException(status_code=400, detail=str(error)) from error
     except Exception:
         logger.exception("Could not create professor profile")
         try:
@@ -110,6 +130,9 @@ async def get_professor(professor_id: int):
 @router.put("/{professor_id}")
 async def update_professor(professor_id: int, data: ProfessorUpdate):
     """Update professor"""
+    if data.class_ids is not None and len(data.class_ids) != len(set(data.class_ids)):
+        raise HTTPException(status_code=400, detail="A class can only be selected once")
+
     try:
         existing = Professor.get_by_id(professor_id)
         if not existing:
@@ -127,6 +150,8 @@ async def update_professor(professor_id: int, data: ProfessorUpdate):
             subject=data.subject,
             is_active=data.is_active
         )
+        if data.class_ids is not None:
+            ClassGroup.set_professor_classes(professor_id, data.class_ids)
         
         return {
             "success": True,
@@ -134,6 +159,8 @@ async def update_professor(professor_id: int, data: ProfessorUpdate):
         }
     except HTTPException:
         raise
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     except Exception as error:
         logger.exception("Could not update professor")
         raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error

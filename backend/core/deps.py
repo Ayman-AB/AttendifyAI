@@ -2,6 +2,7 @@ from typing import Dict, Any
 from fastapi import Request, HTTPException, Depends
 from core.security import decode_access_token
 from models import user as user_model
+from models.database import db
 
 def get_current_user(request: Request) -> Dict[str, Any]:
     """
@@ -22,8 +23,14 @@ def get_current_user(request: Request) -> Dict[str, Any]:
     except Exception:
         raise HTTPException(status_code=401, detail="Jeton invalide ou expiré")
     
+    query = """
+        SELECT u.*, s.student_id, s.class
+        FROM users u
+        LEFT JOIN students s ON s.user_id = u.user_id
+        WHERE u.user_id = %s
+    """
     try:
-        user = user_model.get_by_id(user_id)
+        user = db.fetch_one(query, (user_id,))
     except Exception as e:
         raise HTTPException(status_code=503, detail="Database service unavailable")
     if not user or not user.get("is_active"):
@@ -31,11 +38,12 @@ def get_current_user(request: Request) -> Dict[str, Any]:
     
     user.pop("password_hash", None)
     if user.get("role") == "student":
-        from models.database import db
-        student_row = db.fetch_one("SELECT student_id, class FROM students WHERE user_id = %s", (user["user_id"],))
-        user["student_id"] = student_row["student_id"] if student_row else None
-        if student_row:
-            user["class"] = student_row["class"]
+        if user.get("student_id") is None:
+            user.pop("class", None)
+            user["student_id"] = None
+    else:
+        user.pop("student_id", None)
+        user.pop("class", None)
     return user
 
 def require_roles(*roles: str):

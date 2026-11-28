@@ -19,7 +19,8 @@ export interface StudentAttendanceRecord {
   session_id: number;
   session_date: string;
   course_name: string;
-  class_name: string;
+  class?: string;
+  class_name?: string;
   status: 'present' | 'absent';
   checked_at: string;
 }
@@ -71,6 +72,8 @@ export interface User {
   professor_name?: string;
   department?: string | null;
   subject?: string | null;
+  student_id?: number | null;
+  class?: string | null;
 }
 
 export interface AttendanceStudent {
@@ -156,8 +159,7 @@ async function request<T = any>(endpoint: string, options: RequestInit = {}): Pr
     const isPublicPage =
       typeof window !== 'undefined' &&
       (window.location.pathname === '/' ||
-        window.location.pathname.startsWith('/login') ||
-        window.location.pathname.startsWith('/register'));
+        window.location.pathname.startsWith('/login'));
 
     if (
       response.status === 401 &&
@@ -205,6 +207,7 @@ export const api = {
     total_sessions: number;
     present_count: number;
     absent_count: number;
+    attendance_rate?: number;
   }> {
     return request(`/api/attendance/student/${studentId}`);
   },
@@ -226,7 +229,7 @@ export const api = {
     if (data.evidence) {
       formData.set('evidence', data.evidence);
     }
-    return request('/api/justifications/', {
+    return request('/api/justifications', {
       method: 'POST',
       body: formData,
     });
@@ -268,13 +271,18 @@ export const api = {
   },
 
   async updateStudent(
-    updatedStudent: Pick<Student, 'student_id' | 'name' | 'email'>
+    updatedStudent: Pick<Student, 'student_id' | 'name' | 'email'> & {
+      class_id?: number | null;
+    }
   ): Promise<{ success: boolean; message?: string }> {
     return request(`/api/students/update/${updatedStudent.student_id}`, {
       method: 'PUT',
       body: JSON.stringify({
         name: updatedStudent.name,
         email: updatedStudent.email,
+        ...(updatedStudent.class_id !== undefined
+          ? { class_id: updatedStudent.class_id }
+          : {}),
       }),
     });
   },
@@ -346,6 +354,7 @@ export const api = {
     password: string;
     department?: string;
     subject?: string;
+    class_ids?: number[];
   }): Promise<{ success: boolean; message: string; professor_id: number }> {
     return request('/api/professors', {
       method: 'POST',
@@ -403,6 +412,7 @@ export const api = {
     department?: string;
     subject?: string;
     is_active?: boolean;
+    class_ids?: number[];
   }): Promise<{ success: boolean; message: string }> {
     return request(`/api/professors/${professorId}`, {
       method: 'PUT',

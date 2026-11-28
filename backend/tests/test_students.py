@@ -86,6 +86,7 @@ class StudentRouteTests(BackendTestCase):
                     name="A Student",
                     email="student@example.com",
                     password="initial-password",
+                    class_id=7,
                     photos=[upload],
                 )
             )
@@ -94,6 +95,7 @@ class StudentRouteTests(BackendTestCase):
         self.assertEqual(result["photos_analyzed"], 1)
         created_embeddings = json.loads(create.call_args.args[2])
         self.assertEqual(created_embeddings["embeddings"], [[0.1]])
+        self.assertEqual(create.call_args.kwargs["class_id"], 7)
 
     def test_register_student_rejects_exact_duplicate_photo(self):
         image_bytes = b"already-used"
@@ -137,6 +139,18 @@ class StudentRouteTests(BackendTestCase):
 
         self.assertTrue(result["success"])
         update.assert_called_once_with(5, name="New name", email="new@example.com")
+
+    def test_update_student_sets_optional_class(self):
+        body = students.StudentUpdateRequest.model_validate({"class_id": 7})
+        with (
+            patch.object(Student, "get_by_id", return_value={"student_id": 5}),
+            patch.object(Student, "update", return_value=False),
+            patch.object(Student, "set_class", return_value=True) as set_class,
+        ):
+            result = run_async(students.update_student(5, body))
+
+        self.assertTrue(result["success"])
+        set_class.assert_called_once_with(5, 7)
 
     def test_clear_face_profiles_reports_number_cleared(self):
         student = {

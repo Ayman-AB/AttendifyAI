@@ -218,6 +218,20 @@ class ClassGroup:
         ) is not None
 
     @staticmethod
+    def get_professor_student_ids(user_id):
+        rows = db.fetch_all(
+            """
+            SELECT DISTINCT cs.student_id
+            FROM class_students cs
+            JOIN class_professors cp ON cp.class_id = cs.class_id
+            JOIN professors p ON p.professor_id = cp.professor_id
+            WHERE p.user_id = %s
+            """,
+            (user_id,),
+        )
+        return {r["student_id"] for r in (rows or [])}
+
+    @staticmethod
     def create(filiere_code, year, academic_term=""):
         filiere = FILIERE_OPTIONS.get(filiere_code)
         if not filiere or year not in filiere["years"]:
@@ -340,3 +354,50 @@ class ClassGroup:
             if class_group["id"] == class_id
         )
         return class_group
+
+    @staticmethod
+    def set_professor_classes(professor_id, class_ids):
+        if len(class_ids) != len(set(class_ids)):
+            raise ValueError("A class can only be selected once")
+
+        conn = db.get_connection()
+        try:
+            cursor = conn.cursor(dictionary=True)
+            try:
+                cursor.execute(
+                    "SELECT professor_id FROM professors WHERE professor_id = %s",
+                    (professor_id,),
+                )
+                if not cursor.fetchone():
+                    raise LookupError("Professor not found")
+
+                if class_ids:
+                    placeholders = ", ".join(["%s"] * len(class_ids))
+                    cursor.execute(
+                        f"SELECT class_id FROM classes WHERE class_id IN ({placeholders})",
+                        tuple(class_ids),
+                    )
+                    found_class_ids = {row["class_id"] for row in cursor.fetchall()}
+                    if found_class_ids != set(class_ids):
+                        raise ValueError("One or more selected classes do not exist")
+
+                cursor.execute(
+                    "DELETE FROM class_professors WHERE professor_id = %s",
+                    (professor_id,),
+                )
+                if class_ids:
+                    cursor.executemany(
+                        """
+                        INSERT INTO class_professors (class_id, professor_id)
+                        VALUES (%s, %s)
+                        """,
+                        [(class_id, professor_id) for class_id in class_ids],
+                    )
+                conn.commit()
+            finally:
+                cursor.close()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()

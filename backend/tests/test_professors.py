@@ -4,6 +4,7 @@ from tests.support import BackendTestCase, professors, route_has_role_guard, run
 from models import user as user_model
 from models.database import db
 from models.professor import Professor
+from models.class_group import ClassGroup
 
 
 class ProfessorRoutesTests(BackendTestCase):
@@ -30,6 +31,23 @@ class ProfessorRoutesTests(BackendTestCase):
             role="professor",
         )
         create_professor.assert_called_once()
+
+    def test_create_professor_assigns_selected_classes(self):
+        data = professors.ProfessorCreate(
+            name="Dr. Example",
+            email="professor@example.com",
+            password="secure-password",
+            class_ids=[2, 5],
+        )
+        with (
+            patch.object(user_model, "get_by_email", return_value=None),
+            patch.object(user_model, "create", return_value=8),
+            patch.object(Professor, "create", return_value=12),
+            patch.object(ClassGroup, "set_professor_classes") as set_classes,
+        ):
+            run_async(professors.create_professor(data))
+
+        set_classes.assert_called_once_with(12, [2, 5])
 
     def test_create_professor_rejects_duplicate_email(self):
         data = professors.ProfessorCreate(
@@ -92,6 +110,17 @@ class ProfessorRoutesTests(BackendTestCase):
             deleted = run_async(professors.delete_professor(4))
         self.assertTrue(deleted["success"])
         delete.assert_called_once_with(4)
+
+    def test_update_professor_replaces_class_assignments(self):
+        data = professors.ProfessorUpdate(class_ids=[3, 6])
+        with (
+            patch.object(Professor, "get_by_id", return_value={"professor_id": 4}),
+            patch.object(Professor, "update"),
+            patch.object(ClassGroup, "set_professor_classes") as set_classes,
+        ):
+            run_async(professors.update_professor(4, data))
+
+        set_classes.assert_called_once_with(4, [3, 6])
 
     def test_all_professor_routes_require_admin(self):
         for route in professors.router.routes:
