@@ -14,6 +14,7 @@ import FileUpload from '../components/FileUpload';
 import Notification from '../components/Notification';
 import AttendanceResults from '../components/AttendanceResults';
 import WebcamCapture from '../components/WebcamCapture';
+import KioskCheckInScanner from '../components/KioskCheckInScanner';
 import CaptureModeSwitcher, { CaptureMode } from '../components/CaptureModeSwitcher';
 import ProcessStatus, { ProcessStep } from '../components/ProcessStatus';
 
@@ -53,7 +54,8 @@ export default function VerifyAttendance() {
   const [isLoadingClasses, setIsLoadingClasses] = useState(true);
   const [classesError, setClassesError] = useState<string | null>(null);
   const [groupPhoto, setGroupPhoto] = useState<File[]>([]);
-  const [captureMode, setCaptureMode] = useState<CaptureMode>('webcam');
+  const [captureMode, setCaptureMode] = useState<CaptureMode>('kiosk');
+  const [kioskSessionActive, setKioskSessionActive] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [processStep, setProcessStep] = useState<ProcessStep>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -224,7 +226,7 @@ export default function VerifyAttendance() {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="max-w-3xl mx-auto space-y-6"
+      className={`${captureMode === 'kiosk' ? 'max-w-5xl' : 'max-w-3xl'} mx-auto space-y-6 transition-all`}
     >
       {/* Header */}
       <motion.div variants={itemVariants}>
@@ -301,6 +303,7 @@ export default function VerifyAttendance() {
                   setFormData({ ...formData, session_date: e.target.value })
                 }
                 className="input-field"
+                disabled={kioskSessionActive}
                 required
               />
             </div>
@@ -320,6 +323,7 @@ export default function VerifyAttendance() {
                 }
                 className="input-field"
                 placeholder="Ex : Python, IA & Vision..."
+                disabled={kioskSessionActive}
                 required
               />
             </div>
@@ -338,7 +342,7 @@ export default function VerifyAttendance() {
               onChange={(e) => setFormData({ ...formData, class_id: e.target.value })}
               className="input-field"
               required
-              disabled={isLoadingClasses || !!classesError}
+              disabled={kioskSessionActive || isLoadingClasses || !!classesError}
             >
               <option value="">
                 {isLoadingClasses ? 'Chargement des classes...' : 'Choisir une classe'}
@@ -359,19 +363,48 @@ export default function VerifyAttendance() {
           {/* ═══ SÉLECTEUR DE MODE & CAPTURE ═══ */}
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              Photo pour Reconnaissance <span className="text-red-500">*</span>
+              Mode de capture / Reconnaissance <span className="text-red-500">*</span>
             </label>
 
-            <CaptureModeSwitcher
-              mode={captureMode}
-              onModeChange={(mode) => {
-                setCaptureMode(mode);
-                setGroupPhoto([]);
-                setProcessStep('idle');
-              }}
-            />
+            {!kioskSessionActive && (
+              <CaptureModeSwitcher
+                mode={captureMode}
+                onModeChange={(mode) => {
+                  setCaptureMode(mode);
+                  setGroupPhoto([]);
+                  setProcessStep('idle');
+                }}
+              />
+            )}
 
-            {captureMode === 'webcam' ? (
+            {captureMode === 'kiosk' ? (
+              <KioskCheckInScanner
+                sessionDate={formData.session_date}
+                courseName={formData.course_name}
+                classId={formData.class_id}
+                disabled={isLoadingClasses || !!classesError}
+                onSessionStarted={() => {
+                  setKioskSessionActive(true);
+                  setResults(null);
+                  setErrorMessage(null);
+                  setNotification(null);
+                  setProcessStep('analyzing');
+                }}
+                onCompleted={(completedResults) => {
+                  setKioskSessionActive(false);
+                  setResults(completedResults);
+                  setProcessStep('completed');
+                  setNotification({
+                    type: 'success',
+                    message: `Séance terminée : ${completedResults.present}/${completedResults.total_students} étudiants présents enregistrés en BDD`,
+                  });
+                }}
+                onError={(msg) => {
+                  setErrorMessage(msg);
+                  setNotification({ type: 'error', message: msg });
+                }}
+              />
+            ) : captureMode === 'webcam' ? (
               <WebcamCapture
                 onCapture={(file) => handlePhotoSelected([file])}
                 onReset={() => {
@@ -388,26 +421,27 @@ export default function VerifyAttendance() {
             )}
           </div>
 
-          {/* Bouton de validation */}
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={isLoading || isLoadingClasses || !!classesError || groupPhoto.length === 0}
-              className="w-full btn-primary flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg transition-all"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  <span>Traitement IA & Enregistrement en cours...</span>
-                </>
-              ) : (
-                <>
-                  <Scan className="w-5 h-5" />
-                  <span>Lancer la Reconnaissance & Enregistrer</span>
-                </>
-              )}
-            </button>
-          </div>
+          {captureMode !== 'kiosk' && (
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={isLoading || isLoadingClasses || !!classesError || groupPhoto.length === 0}
+                className="w-full btn-primary flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg transition-all"
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <span>Traitement IA & Enregistrement en cours...</span>
+                  </>
+                ) : (
+                  <>
+                    <Scan className="w-5 h-5" />
+                    <span>Lancer la Reconnaissance & Enregistrer</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </form>
       </motion.div>
 
@@ -502,7 +536,7 @@ export default function VerifyAttendance() {
                       <span>Prendre ou importer la photo</span>
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Basculez entre la <strong>Webcam live</strong> pour photographier la classe en direct, ou téléversez une photo de groupe existante.
+                      Utilisez la <strong>Pointeuse (individuel)</strong> pour que chaque étudiant scanne son visage un par un devant la caméra, ou basculez vers <strong>Photo de groupe</strong> / <strong>Importer une photo</strong>.
                     </p>
                   </div>
                 </div>

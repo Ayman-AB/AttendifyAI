@@ -24,6 +24,7 @@ export interface StudentAttendanceRecord {
   class?: string;
   class_name?: string;
   status: 'present' | 'absent';
+  justification_status?: 'pending' | 'approved' | 'rejected' | null;
   checked_at: string;
 }
 
@@ -133,6 +134,69 @@ export interface AttendanceResult {
   absent_students: AttendanceStudent[];
 }
 
+export interface StudentCourseStat {
+  course_name: string;
+  total_sessions: number;
+  present_count: number;
+  absent_count: number;
+  excused_count: number;
+  attendance_rate: number;
+}
+
+export interface StudentAttendanceSummaryResponse {
+  success: boolean;
+  student?: {
+    student_id: number;
+    name: string;
+    email: string;
+    class: string;
+  };
+  attendance_history: StudentAttendanceRecord[];
+  total_sessions: number;
+  present_count: number;
+  absent_count: number;
+  excused_count?: number;
+  attendance_rate?: number;
+  course_stats?: StudentCourseStat[];
+}
+
+export interface CheckInRosterStudent {
+  attendance_id?: number | null;
+  student_id: number;
+  name: string;
+  email: string;
+  status: 'present' | 'pending' | 'absent';
+  confidence?: number;
+}
+
+export interface CheckInStartResponse {
+  success: boolean;
+  session_id: number;
+  session_date: string;
+  course_name: string;
+  class: string;
+  total_students: number;
+  present_count: number;
+  pending_count: number;
+  checked_in_students: CheckInRosterStudent[];
+  pending_students: CheckInRosterStudent[];
+}
+
+export interface CheckInScanResponse {
+  success: boolean;
+  face_detected: boolean;
+  recognized: boolean;
+  already_checked_in?: boolean;
+  action?: string;
+  message: string;
+  student?: CheckInRosterStudent;
+  present_count: number;
+  pending_count: number;
+  total_students: number;
+  checked_in_students: CheckInRosterStudent[];
+  pending_students: CheckInRosterStudent[];
+}
+
 export interface AppNotification {
   notification_id: number;
   type: 'absence_recorded' | 'justification_submitted' | 'justification_validated' | 'justification_rejected';
@@ -212,15 +276,12 @@ export const api = {
     return request('/api/dashboard/stats');
   },
 
+  async getStudentDashboardStats(): Promise<StudentAttendanceSummaryResponse> {
+    return request('/api/dashboard/student/stats');
+  },
+
   // Student endpoints
-  async getStudentAttendance(studentId: number): Promise<{
-    success: boolean;
-    attendance_history: StudentAttendanceRecord[];
-    total_sessions: number;
-    present_count: number;
-    absent_count: number;
-    attendance_rate?: number;
-  }> {
+  async getStudentAttendance(studentId: number): Promise<StudentAttendanceSummaryResponse> {
     return request(`/api/attendance/student/${studentId}`);
   },
 
@@ -336,6 +397,32 @@ export const api = {
     return request('/api/attendance/verify', {
       method: 'POST',
       body: formData,
+    });
+  },
+
+  async startCheckInSession(payload: {
+    session_date: string;
+    course_name: string;
+    class_id?: number;
+    all_students?: boolean;
+  }): Promise<CheckInStartResponse> {
+    return request('/api/attendance/checkin/start', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async scanCheckInFrame(formData: FormData): Promise<CheckInScanResponse> {
+    return request('/api/attendance/checkin/scan', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  async finishCheckInSession(sessionId: number): Promise<AttendanceResult> {
+    return request('/api/attendance/checkin/finish', {
+      method: 'POST',
+      body: JSON.stringify({ session_id: sessionId }),
     });
   },
 

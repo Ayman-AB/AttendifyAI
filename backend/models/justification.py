@@ -44,7 +44,7 @@ class Justification:
             LEFT JOIN justifications j ON j.attendance_id = a.attendance_id
             WHERE a.student_id = %s
               AND (a.status = 'absent' OR j.justification_id IS NOT NULL)
-            ORDER BY s.session_date DESC, a.attendance_id DESC
+            ORDER BY s.session_date DESC, s.session_id DESC, a.attendance_id DESC
             """,
             (student_id,),
         )
@@ -64,7 +64,7 @@ class Justification:
             JOIN students st ON st.student_id = j.student_id
             JOIN attendance a ON a.attendance_id = j.attendance_id
             JOIN sessions s ON s.session_id = a.session_id
-            ORDER BY (j.status = 'pending') DESC, j.submitted_at DESC
+            ORDER BY (j.status = 'pending') DESC, j.submitted_at DESC, j.justification_id DESC
             """
         )
 

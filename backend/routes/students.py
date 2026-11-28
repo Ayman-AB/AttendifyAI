@@ -88,6 +88,38 @@ class MessageResponse(BaseModel):
     photos_analyzed: Optional[int] = None
     duplicates_skipped: Optional[int] = None
 
+async def _validate_and_hash_photo(photo: UploadFile):
+    """Validate uploaded photo, compute its SHA-256 hash, and return (img, image_hash)."""
+    img, message = await validate_image_file(photo)
+    if img is None:
+        raise HTTPException(status_code=400, detail=f"Photo '{photo.filename}': {message}")
+
+    image_data = await photo.read()
+    image_hash = hashlib.sha256(image_data).hexdigest()
+    await photo.seek(0)
+    return img, image_hash
+
+
+async def _encode_face_or_raise(photo: UploadFile, img):
+    """Extract a single face embedding or raise a clear HTTP error."""
+    embedding, status = await asyncio.to_thread(
+        face_engine.extract_face_embedding_from_image, img
+    )
+    if embedding is None:
+        if status == "Modèle IA non initialisé":
+            raise HTTPException(
+                status_code=503,
+                detail="AI face recognition model is not initialized. Please wait for startup or restart the backend.",
+            )
+        if status == "Aucun visage détecté":
+            raise HTTPException(
+                status_code=400,
+                detail=f"Photo '{photo.filename}': No face detected in this image. Please upload a clear front-facing photo.",
+            )
+        raise HTTPException(status_code=400, detail=f"Photo '{photo.filename}': {status}")
+    return embedding.tolist()
+
+
 @router.post("/register", response_model=MessageResponse, status_code=201, dependencies=[Depends(require_roles("admin"))])
 async def register_student(
     name: str = Form(...),
@@ -99,59 +131,71 @@ async def register_student(
     """Enregistrer un nouvel étudiant avec photos"""
     try:
         if not name.strip():
-            raise HTTPException(status_code=400, detail="Le nom ne peut pas être vide")
+            raise HTTPException(status_code=400, detail="Student full name cannot be blank")
+        if not password or not password.strip():
+            raise HTTPException(status_code=400, detail="Initial password cannot be blank")
         name = name.strip()
-        email = str(email)
+        email = str(email).strip()
         if not photos or len(photos) == 0:
-            raise HTTPException(status_code=400, detail="Au moins une photo est requise")
+            raise HTTPException(status_code=400, detail="At least one face photo is required")
         if len(photos) > MAX_STUDENT_PHOTOS:
             raise HTTPException(
                 status_code=400,
-                detail=f"Vous pouvez télécharger au maximum {MAX_STUDENT_PHOTOS} photos"
+                detail=f"You can upload at most {MAX_STUDENT_PHOTOS} photos"
             )
-        
+
+        registered_students = Student.get_all()
+        normalized_email = email.lower()
+        if any((s.get("email") or "").strip().lower() == normalized_email for s in registered_students):
+            raise HTTPException(
+                status_code=409,
+                detail=f"A student with email '{email}' already exists",
+            )
+
         # Store only face embeddings and exact-file hashes, never the uploaded images.
         all_embeddings = []
         image_hashes = []
         known_hashes = {
             image_hash
-            for registered_student in Student.get_all()
+            for registered_student in registered_students
             for image_hash in _get_student_face_data(registered_student)[1]
         }
+        batch_hashes: dict[str, str] = {}
+        duplicate_registered_files: list[str] = []
         duplicates_skipped = 0
-        
-        for photo in photos:
-            img, message = await validate_image_file(photo)
-            if img is None:
-                raise HTTPException(status_code=400, detail=f"Photo {photo.filename}: {message}")
 
-            image_data = await photo.read()
-            image_hash = hashlib.sha256(image_data).hexdigest()
-            await photo.seek(0)
+        for index, photo in enumerate(photos, start=1):
+            photo_label = photo.filename or f"photo #{index}"
+            img, image_hash = await _validate_and_hash_photo(photo)
+
+            if image_hash in batch_hashes:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        f"Duplicate image uploaded: '{photo_label}' is identical to '{batch_hashes[image_hash]}'. "
+                        "Please upload distinct face photos."
+                    ),
+                )
 
             if image_hash in known_hashes:
                 duplicates_skipped += 1
+                duplicate_registered_files.append(photo_label)
                 continue
-            
-            # Extraire l'embedding directement depuis l'image en mémoire
-            embedding, status = await asyncio.to_thread(
-                face_engine.extract_face_embedding_from_image, img
-            )
-            
-            if embedding is None:
-                if status == "Modèle IA non initialisé":
-                    raise HTTPException(status_code=503, detail="Modèle IA non initialisé. Impossible d'enregistrer un profil sans modèle IA.")
-                else:
-                    raise HTTPException(status_code=400, detail=f"Photo {photo.filename}: {status}")
-            
-            all_embeddings.append(embedding.tolist())
+
+            embedding_list = await _encode_face_or_raise(photo, img)
+            all_embeddings.append(embedding_list)
             image_hashes.append(image_hash)
             known_hashes.add(image_hash)
+            batch_hashes[image_hash] = photo_label
 
         if not all_embeddings:
+            files_summary = ", ".join(duplicate_registered_files)
             raise HTTPException(
                 status_code=409,
-                detail="All uploaded photos are exact duplicates of already registered image files"
+                detail=(
+                    f"Uploaded photo(s) ({files_summary}) are exact duplicates of already registered student image files. "
+                    "Please upload new, unique face photos."
+                ),
             )
         
         # Sauvegarder dans la base de données
@@ -397,34 +441,14 @@ async def update_student_with_photos(
         duplicates_skipped = 0
 
         for photo in photos:
-            img, message = await validate_image_file(photo)
-            if img is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Photo {photo.filename}: {message}"
-                )
-
-            image_data = await photo.read()
-            image_hash = hashlib.sha256(image_data).hexdigest()
-            await photo.seek(0)
+            img, image_hash = await _validate_and_hash_photo(photo)
 
             if image_hash in known_hashes:
                 duplicates_skipped += 1
                 continue
 
-            embedding, status = await asyncio.to_thread(
-                face_engine.extract_face_embedding_from_image, img
-            )
-            if embedding is None:
-                if status == "Modèle IA non initialisé":
-                    raise HTTPException(status_code=503, detail="Modèle IA non initialisé. Impossible d'enregistrer un profil sans modèle IA.")
-                else:
-                    raise HTTPException(
-                        status_code=400,
-                        detail=f"Photo {photo.filename}: {status}"
-                    )
-
-            accepted_embeddings.append(embedding.tolist())
+            embedding_list = await _encode_face_or_raise(photo, img)
+            accepted_embeddings.append(embedding_list)
             accepted_hashes.append(image_hash)
             known_hashes.add(image_hash)
 

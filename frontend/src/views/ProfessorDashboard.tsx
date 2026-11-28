@@ -14,6 +14,7 @@ import { useAuth } from '../context/AuthContext';
 import FileUpload from '../components/FileUpload';
 import AttendanceResults from '../components/AttendanceResults';
 import WebcamCapture from '../components/WebcamCapture';
+import KioskCheckInScanner from '../components/KioskCheckInScanner';
 import CaptureModeSwitcher, { CaptureMode } from '../components/CaptureModeSwitcher';
 import ProcessStatus, { ProcessStep } from '../components/ProcessStatus';
 import Notification from '../components/Notification';
@@ -54,7 +55,8 @@ export default function ProfessorDashboard() {
 
   // Scan live (Webcam IA)
   const [photo, setPhoto] = useState<File[]>([]);
-  const [captureMode, setCaptureMode] = useState<CaptureMode>('webcam');
+  const [captureMode, setCaptureMode] = useState<CaptureMode>('kiosk');
+  const [kioskSessionActive, setKioskSessionActive] = useState(false);
   const [courseName, setCourseName] = useState<string>(user?.subject || '');
   const [isLoading, setIsLoading] = useState(false);
   const [processStep, setProcessStep] = useState<ProcessStep>('idle');
@@ -268,6 +270,7 @@ export default function ProfessorDashboard() {
   const resetForm = () => {
     setPhoto([]);
     setResult(null);
+    setKioskSessionActive(false);
     setProcessStep('idle');
     setErrorMessage(null);
   };
@@ -845,7 +848,8 @@ export default function ProfessorDashboard() {
                   <select
                     value={selectedClassId}
                     onChange={(e) => setSelectedClassId(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800 text-sm focus:outline-none cursor-pointer"
+                    disabled={kioskSessionActive}
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800 text-sm focus:outline-none cursor-pointer disabled:opacity-60"
                   >
                     <option value="" disabled>Sélectionner une classe</option>
                     {assignedClasses.map((ac) => (
@@ -867,7 +871,8 @@ export default function ProfessorDashboard() {
                     type="text"
                     value={courseName}
                     onChange={(e) => setCourseName(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800 text-sm focus:outline-none"
+                    disabled={kioskSessionActive}
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800 text-sm focus:outline-none disabled:opacity-60"
                     placeholder="Ex : Python, Vision IA..."
                     required
                   />
@@ -880,16 +885,45 @@ export default function ProfessorDashboard() {
                   Prise de vue pour reconnaissance *
                 </label>
 
-                <CaptureModeSwitcher
-                  mode={captureMode}
-                  onModeChange={(mode) => {
-                    setCaptureMode(mode);
-                    setPhoto([]);
-                    setProcessStep('idle');
-                  }}
-                />
+                {!kioskSessionActive && (
+                  <CaptureModeSwitcher
+                    mode={captureMode}
+                    onModeChange={(mode) => {
+                      setCaptureMode(mode);
+                      setPhoto([]);
+                      setProcessStep('idle');
+                    }}
+                  />
+                )}
 
-                {captureMode === 'webcam' ? (
+                {captureMode === 'kiosk' ? (
+                  <KioskCheckInScanner
+                    sessionDate={new Date().toISOString().split('T')[0]}
+                    courseName={courseName}
+                    classId={selectedClassId}
+                    onSessionStarted={() => {
+                      setKioskSessionActive(true);
+                      setResult(null);
+                      setErrorMessage(null);
+                      setNotification(null);
+                      setProcessStep('analyzing');
+                    }}
+                    onCompleted={(completedResults) => {
+                      setKioskSessionActive(false);
+                      setResult(completedResults);
+                      setProcessStep('completed');
+                      setNotification({
+                        type: 'success',
+                        message: `Appel clôturé : ${completedResults.present}/${completedResults.total_students} étudiants présents enregistrés en base de données.`,
+                      });
+                      loadDashboardData();
+                    }}
+                    onError={(msg) => {
+                      setErrorMessage(msg);
+                      setNotification({ type: 'error', message: msg });
+                    }}
+                  />
+                ) : captureMode === 'webcam' ? (
                   <WebcamCapture
                     onCapture={(file) => handlePhotoCaptured([file])}
                     onReset={() => {
@@ -907,25 +941,26 @@ export default function ProfessorDashboard() {
                 )}
               </div>
 
-              {/* Bouton de validation */}
-              <button
-                type="button"
-                onClick={handleVerify}
-                disabled={isLoading || !photo.length}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Traitement IA & Enregistrement en cours...</span>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="w-4 h-4" />
-                    <span>Lancer la Reconnaissance & Enregistrer l'Appel</span>
-                  </>
-                )}
-              </button>
+              {captureMode !== 'kiosk' && (
+                <button
+                  type="button"
+                  onClick={handleVerify}
+                  disabled={isLoading || !photo.length}
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Traitement IA & Enregistrement en cours...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-4 h-4" />
+                      <span>Lancer la Reconnaissance & Enregistrer l&apos;Appel</span>
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           ) : (
             <div className="space-y-4">

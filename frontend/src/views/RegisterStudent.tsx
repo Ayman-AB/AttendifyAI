@@ -69,19 +69,20 @@ export default function RegisterStudent() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.email || !formData.password) {
-      setNotification({
-        type: 'error',
-        message: 'Veuillez remplir tous les champs obligatoires',
-      });
+    const showError = (message: string) => {
+      setNotification({ type: 'error', message });
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    if (!formData.name.trim() || !formData.email.trim() || !formData.password.trim()) {
+      showError('Veuillez remplir tous les champs obligatoires (nom, email et mot de passe).');
       return;
     }
 
     if (photos.length === 0) {
-      setNotification({
-        type: 'error',
-        message: 'Veuillez télécharger au moins une photo',
-      });
+      showError('Aucune photo sélectionnée : veuillez télécharger 1 à 5 photos faciales distinctes.');
       return;
     }
 
@@ -90,8 +91,8 @@ export default function RegisterStudent() {
 
     try {
       const data = new FormData();
-      data.append('name', formData.name);
-      data.append('email', formData.email);
+      data.append('name', formData.name.trim());
+      data.append('email', formData.email.trim());
       data.append('password', formData.password);
       if (selectedClassId) {
         data.append('class_id', selectedClassId);
@@ -105,22 +106,16 @@ export default function RegisterStudent() {
       if (response.success) {
         setNotification({
           type: 'success',
-          message: `Étudiant enregistré avec succès! (${response.photos_analyzed} photos analysées)`,
+          message: `Étudiant enregistré avec succès! (${response.photos_analyzed} photo(s) analysée(s); ${response.duplicates_skipped ?? 0} doublon(s) ignoré(s))`,
         });
         setTimeout(() => {
           router.push('/admin/students');
         }, 2000);
       } else {
-        setNotification({
-          type: 'error',
-          message: response.message || 'Erreur lors de l\'enregistrement',
-        });
+        showError(response.message || "Erreur lors de l'enregistrement de l'étudiant.");
       }
     } catch (error) {
-      setNotification({
-        type: 'error',
-        message: error instanceof Error ? error.message : 'Erreur de connexion au serveur',
-      });
+      showError(error instanceof Error ? error.message : 'Erreur de connexion au serveur');
     } finally {
       setIsLoading(false);
     }

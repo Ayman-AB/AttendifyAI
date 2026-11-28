@@ -336,13 +336,16 @@ class Session:
     @staticmethod
     def get_by_class(class_name):
         return db.fetch_all(
-            "SELECT * FROM sessions WHERE class = %s ORDER BY session_date DESC",
+            "SELECT * FROM sessions WHERE class = %s ORDER BY session_date DESC, session_id DESC",
             (class_name,),
         )
 
     @staticmethod
     def get_by_date(session_date):
-        return db.fetch_all("SELECT * FROM sessions WHERE session_date = %s", (session_date,))
+        return db.fetch_all(
+            "SELECT * FROM sessions WHERE session_date = %s ORDER BY session_id DESC",
+            (session_date,),
+        )
 
 
 class Attendance:
@@ -456,6 +459,7 @@ class Attendance:
             JOIN students s ON a.student_id = s.student_id
             LEFT JOIN justifications j ON j.attendance_id = a.attendance_id
             WHERE a.session_id = %s
+            ORDER BY s.student_name ASC, a.attendance_id ASC
             """,
             (session_id,),
         )
@@ -470,7 +474,7 @@ class Attendance:
             JOIN sessions s ON s.session_id = a.session_id
             LEFT JOIN justifications j ON j.attendance_id = a.attendance_id
             WHERE a.student_id = %s
-            ORDER BY s.session_date DESC
+            ORDER BY s.session_date DESC, s.session_id DESC
             """,
             (student_id,),
         )
@@ -488,7 +492,7 @@ class Attendance:
             JOIN professors p ON p.professor_id = cp.professor_id
             LEFT JOIN justifications j ON j.attendance_id = a.attendance_id
             WHERE a.student_id = %s AND p.user_id = %s
-            ORDER BY s.session_date DESC
+            ORDER BY s.session_date DESC, s.session_id DESC
             """,
             (student_id, user_id),
         )

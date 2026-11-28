@@ -35,3 +35,18 @@ class SessionModelTests(BackendTestCase):
             self.assertEqual(Attendance.create(25, 9, "present"), 42)
 
         execute_query.assert_not_called()
+
+    def test_session_and_attendance_queries_include_newest_first_tiebreakers(self):
+        with patch.object(db, "fetch_all", return_value=[]) as fetch_all:
+            Session.get_by_class("CS-1")
+            Session.get_by_date("2026-03-10")
+            Attendance.get_by_student(10)
+            Attendance.get_by_student_and_professor(10, 4)
+            Attendance.get_by_session(25)
+
+        queries = [call.args[0] for call in fetch_all.call_args_list]
+        self.assertIn("ORDER BY session_date DESC, session_id DESC", queries[0])
+        self.assertIn("ORDER BY session_id DESC", queries[1])
+        self.assertIn("ORDER BY s.session_date DESC, s.session_id DESC", queries[2])
+        self.assertIn("ORDER BY s.session_date DESC, s.session_id DESC", queries[3])
+        self.assertIn("ORDER BY s.student_name ASC, a.attendance_id ASC", queries[4])

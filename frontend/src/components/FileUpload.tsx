@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Upload, X, Image as ImageIcon } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, AlertCircle } from 'lucide-react';
 
 interface FileUploadProps {
   multiple?: boolean;
@@ -10,6 +10,15 @@ interface FileUploadProps {
   accept?: string;
   label?: string;
 }
+
+const getFileSignature = (file: File) => `${file.name}:${file.size}:${file.lastModified}`;
+
+const readFileAsDataUrl = (file: File) =>
+  new Promise<string>((resolve) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve((reader.result as string) || '');
+    reader.readAsDataURL(file);
+  });
 
 export default function FileUpload({
   multiple = false,
@@ -20,24 +29,50 @@ export default function FileUpload({
 }: FileUploadProps) {
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
+  const [selectionError, setSelectionError] = useState<string | null>(null);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (selectedFiles.length === 0) return;
+
+    const existingSignatures = new Set(files.map(getFileSignature));
+    const uniqueNewFiles: File[] = [];
+    const duplicateNames: string[] = [];
+
+    for (const file of selectedFiles) {
+      const signature = getFileSignature(file);
+      if (existingSignatures.has(signature)) {
+        duplicateNames.push(file.name);
+        continue;
+      }
+      existingSignatures.add(signature);
+      uniqueNewFiles.push(file);
+    }
+
+    const availableSlots = multiple ? Math.max(0, maxFiles - files.length) : 1;
     const filesToAdd = multiple
-      ? selectedFiles.slice(0, maxFiles - files.length)
-      : [selectedFiles[0]];
+      ? uniqueNewFiles.slice(0, availableSlots)
+      : uniqueNewFiles.slice(0, 1);
 
-    const newFiles = [...files, ...filesToAdd];
+    const warnings: string[] = [];
+    if (duplicateNames.length > 0) {
+      warnings.push(
+        `Duplicate photo ignored (${duplicateNames.join(', ')}): each photo must be distinct.`
+      );
+    }
+    if (multiple && uniqueNewFiles.length > availableSlots) {
+      warnings.push(`Maximum ${maxFiles} photos allowed; extra files were skipped.`);
+    }
+    setSelectionError(warnings.length > 0 ? warnings.join(' ') : null);
+
+    if (filesToAdd.length === 0) return;
+
+    const newFiles = multiple ? [...files, ...filesToAdd] : filesToAdd;
+    const newDataUrls = await Promise.all(filesToAdd.map(readFileAsDataUrl));
     setFiles(newFiles);
+    setPreviews(multiple ? [...previews, ...newDataUrls] : newDataUrls);
     onChange(newFiles);
-
-    filesToAdd.forEach((file) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreviews((prev) => [...prev, reader.result as string]);
-      };
-      reader.readAsDataURL(file);
-    });
   };
 
   const removeFile = (index: number) => {
@@ -45,6 +80,7 @@ export default function FileUpload({
     const newPreviews = previews.filter((_, i) => i !== index);
     setFiles(newFiles);
     setPreviews(newPreviews);
+    setSelectionError(null);
     onChange(newFiles);
   };
 
@@ -68,6 +104,24 @@ export default function FileUpload({
         </div>
       </label>
 
+      {selectionError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span className="flex-1">{selectionError}</span>
+          <button
+            type="button"
+            onClick={() => setSelectionError(null)}
+            className="rounded p-0.5 hover:bg-amber-200/50 dark:hover:bg-amber-900/50"
+            aria-label="Dismiss upload warning"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       {previews.length > 0 && (
         <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
           {previews.map((preview, index) => (
@@ -80,8 +134,10 @@ export default function FileUpload({
                 />
               </div>
               <button
+                type="button"
                 onClick={() => removeFile(index)}
                 className="absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
+                aria-label={`Remove photo ${index + 1}`}
               >
                 <X className="h-3.5 w-3.5" />
               </button>

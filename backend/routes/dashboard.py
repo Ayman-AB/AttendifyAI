@@ -1,8 +1,11 @@
 import logging
 
 from fastapi import APIRouter, HTTPException, Depends
-from core.deps import require_roles
+from core.deps import get_current_user, require_roles
 from models.database import db
+from models.session import Attendance
+from models.student import Student
+from routes.attendance import build_student_attendance_summary
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 logger = logging.getLogger(__name__)
@@ -61,4 +64,25 @@ async def get_dashboard_stats():
         }
     except Exception as error:
         logger.exception("Could not load dashboard statistics")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
+
+
+@router.get("/student/stats", dependencies=[Depends(require_roles("student"))])
+async def get_student_dashboard_stats(current_user: dict = Depends(get_current_user)):
+    """Return personal attendance dashboard statistics for the authenticated student."""
+    student_id = current_user.get("student_id")
+    if student_id is None:
+        raise HTTPException(status_code=404, detail="Profil étudiant introuvable")
+
+    try:
+        student = Student.get_by_id(student_id)
+        if not student:
+            raise HTTPException(status_code=404, detail="Étudiant non trouvé")
+
+        records = Attendance.get_by_student(student_id)
+        return build_student_attendance_summary(student, records)
+    except HTTPException:
+        raise
+    except Exception as error:
+        logger.exception("Could not load student dashboard statistics")
         raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
