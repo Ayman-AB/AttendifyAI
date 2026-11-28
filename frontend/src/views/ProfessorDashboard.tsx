@@ -88,7 +88,7 @@ export default function ProfessorDashboard() {
       if (classOptionsRes.status === 'fulfilled' && classOptionsRes.value?.success && classOptionsRes.value?.classes) {
         setAssignedClasses(classOptionsRes.value.classes);
         if (classOptionsRes.value.classes.length > 0) {
-          setSelectedClassId(String(classOptionsRes.value.classes[0].class_id));
+          setSelectedClassId(String(classOptionsRes.value.classes[0].id));
         }
       }
 
@@ -862,8 +862,8 @@ export default function ProfessorDashboard() {
                   >
                     <option value="" disabled>Sélectionner une classe</option>
                     {assignedClasses.map((ac) => (
-                      <option key={ac.class_id} value={ac.class_id}>
-                        {ac.class_code} ({ac.student_count} étudiants)
+                      <option key={ac.id} value={ac.id}>
+                        {ac.code} ({ac.student_count} étudiants)
                       </option>
                     ))}
                     {assignedClasses.length === 0 && (
