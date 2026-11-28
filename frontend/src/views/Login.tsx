@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { LogIn, Mail, Lock, Eye, EyeOff, GraduationCap } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import Notification from '../components/Notification';
 
 export default function Login() {
   const router = useRouter();
@@ -70,9 +71,7 @@ export default function Login() {
         <div className="card p-6">
           <form onSubmit={handleSubmit}>
             {error && (
-              <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-600 dark:text-red-400 text-sm">
-                {error}
-              </div>
+              <Notification type="error" message={error} />
             )}
 
             <div className="mb-4">

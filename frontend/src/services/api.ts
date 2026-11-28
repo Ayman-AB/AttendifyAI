@@ -1,3 +1,5 @@
+import { toast } from 'sonner';
+
 export interface Student {
   student_id: number;
   name: string;
@@ -149,11 +151,18 @@ async function request<T = any>(endpoint: string, options: RequestInit = {}): Pr
     }
   }
 
-  const response = await fetch(endpoint, {
-    ...options,
-    headers,
-    credentials: 'include',
-  });
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      ...options,
+      headers,
+      credentials: 'include',
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Erreur de connexion au serveur';
+    toast.error(message, { id: `attendify-error-${message}` });
+    throw error;
+  }
 
   if (!response.ok) {
     const isPublicPage =
@@ -185,6 +194,9 @@ async function request<T = any>(endpoint: string, options: RequestInit = {}): Pr
     }
     const error: any = new Error(errorMsg ?? 'Erreur');
     error.status = response.status;
+    if (!(response.status === 401 && endpoint === '/api/auth/me')) {
+      toast.error(error.message, { id: `attendify-error-${error.message}` });
+    }
     throw error;
   }
 

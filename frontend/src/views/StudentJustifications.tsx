@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Clock3, FileText, XCircle } from 'lucide-react';
 import { api, StudentAbsence } from '../services/api';
+import Notification from '../components/Notification';
 
 type AbsenceFilter = 'all' | 'action' | 'pending' | 'reviewed';
 
@@ -162,14 +163,10 @@ export default function StudentJustifications() {
       </header>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
-          {error}
-        </div>
+        <Notification type="error" message={error} />
       )}
       {success && (
-        <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">
-          {success}
-        </div>
+        <Notification type="success" message={success} />
       )}
 
       <div className="grid items-start gap-5 lg:grid-cols-2">

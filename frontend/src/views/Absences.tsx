@@ -270,13 +270,11 @@ export default function Absences() {
       </motion.div>
 
       {notification && (
-        <motion.div variants={itemVariants} className="mb-4">
-          <Notification
-            type={notification.type}
-            message={notification.message}
-            onClose={() => setNotification(null)}
-          />
-        </motion.div>
+        <Notification
+          type={notification.type}
+          message={notification.message}
+          onClose={() => setNotification(null)}
+        />
       )}
 
       {/* Filters */}
@@ -300,7 +298,7 @@ export default function Absences() {
               onChange={(e) => setClassFilter(e.target.value)}
               className="input-field pl-9 appearance-none cursor-pointer"
             >
-              <option value="">Toutes les classes</option>
+              <option value="">Filtrer par classe</option>
               {uniqueClasses.map((cls) => (
                 <option key={cls} value={cls}>
                   {cls}

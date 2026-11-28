@@ -1,6 +1,7 @@
 'use client';
 import { useState, useRef, useCallback } from 'react';
 import Webcam from 'react-webcam';
+import Notification from './Notification';
 
 interface WebcamCaptureProps {
   onCapture: (file: File, previewUrl: string) => void;
@@ -65,10 +66,12 @@ export default function WebcamCapture({ onCapture, onReset }: WebcamCaptureProps
             </div>
           </>
         ) : cameraError ? (
-          <div className="p-6 text-center text-red-400">
-            <p className="font-semibold text-base mb-1">⚠️ Caméra indisponible</p>
-            <p className="text-xs text-slate-400">{cameraError}</p>
-          </div>
+          <>
+            <Notification type="error" message={`Caméra indisponible: ${cameraError}`} />
+            <div className="p-6 text-center text-red-400">
+              <p className="font-semibold text-base mb-1">Caméra indisponible</p>
+            </div>
+          </>
         ) : (
           <>
             {!isCameraReady && (

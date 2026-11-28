@@ -50,7 +50,6 @@ async def verify_attendance(
     session_date: str = Form(...),
     course_name: str = Form(...),
     class_id: Optional[int] = Form(default=None),
-    all_students: bool = Form(default=False),
     group_photo: UploadFile = File(...),
     current_user: dict = Depends(get_current_user),
 ):
@@ -71,33 +70,20 @@ async def verify_attendance(
                 detail="Le nom du cours doit contenir entre 1 et 100 caractères",
             )
 
-        if all_students:
-            if current_user["role"] != "admin":
-                raise HTTPException(status_code=403, detail="Accès non autorisé")
-            if class_id is not None:
-                raise HTTPException(status_code=400, detail="Choisissez une classe ou tous les étudiants")
-            class_name = "All classes"
-            students = Student.get_all()
-        else:
-            if class_id is None:
-                raise HTTPException(status_code=400, detail="Veuillez choisir une classe")
-            attendance_class = ClassGroup.get_attendance_class(
-                class_id,
-                current_user["user_id"],
-                current_user["role"],
-            )
-            if not attendance_class:
-                raise HTTPException(status_code=404, detail="Classe non trouvée ou non assignée")
-            class_name = attendance_class["class"]["class_code"]
-            students = attendance_class["students"]
+        if class_id is None:
+            raise HTTPException(status_code=400, detail="Veuillez choisir une classe")
+        attendance_class = ClassGroup.get_attendance_class(
+            class_id,
+            current_user["user_id"],
+            current_user["role"],
+        )
+        if not attendance_class:
+            raise HTTPException(status_code=404, detail="Classe non trouvée ou non assignée")
+        class_name = attendance_class["class"]["class_code"]
+        students = attendance_class["students"]
 
         if not students:
-            message = (
-                "Aucun étudiant enregistré dans le système"
-                if all_students
-                else "Aucun étudiant inscrit dans cette classe"
-            )
-            raise HTTPException(status_code=400, detail=message)
+            raise HTTPException(status_code=400, detail="Aucun étudiant inscrit dans cette classe")
 
         # Charger l'image en mémoire
         img, message = await validate_image_file(group_photo)

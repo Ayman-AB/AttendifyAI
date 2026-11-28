@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import {
-  AlertCircle,
   CalendarDays,
   CheckCircle2,
   XCircle,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react';
 import { api, StudentAttendanceRecord } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import Notification from '../components/Notification';
 
 export default function StudentAttendance() {
   const { student, user } = useAuth();
@@ -138,10 +138,7 @@ export default function StudentAttendance() {
 
       {/* Message d'erreur éventuel */}
       {error && (
-        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
-          <span>{error}</span>
-        </div>
+        <Notification type="error" message={error} />
       )}
 
       {/* ═══ CARTES STATISTIQUES (Taux & Compteurs) ═══ */}

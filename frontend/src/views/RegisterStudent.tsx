@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { 
   UserPlus, ArrowLeft, Camera, 
   CheckCircle2, AlertCircle, Loader2, User, Mail, Lock
@@ -190,23 +190,13 @@ export default function RegisterStudent() {
         </p>
       </motion.div>
 
-      {/* Notification */}
-      <AnimatePresence>
-        {notification && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="mb-4"
-          >
-            <Notification
-              type={notification.type}
-              message={notification.message}
-              onClose={() => setNotification(null)}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {notification && (
+        <Notification
+          type={notification.type}
+          message={notification.message}
+          onClose={() => setNotification(null)}
+        />
+      )}
 
       {/* Form */}
       <motion.form
@@ -266,7 +256,7 @@ export default function RegisterStudent() {
             ))}
           </select>
           {classOptionsError && (
-            <p className="mt-1 text-sm text-red-600 dark:text-red-400">{classOptionsError}</p>
+            <Notification type="error" message={classOptionsError} />
           )}
         </motion.div>
 

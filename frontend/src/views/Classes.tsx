@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, ClassRecord, Professor, Student } from '../services/api';
+import Notification from '../components/Notification';
 import {
   Badge,
   Button,
@@ -188,9 +189,7 @@ export default function Classes() {
       </section>
 
       {directoryError && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
-          {directoryError}
-        </div>
+        <Notification type="error" message={directoryError} />
       )}
 
       <Card className="overflow-hidden border-slate-200 shadow-none dark:border-slate-800">
@@ -331,9 +330,7 @@ export default function Classes() {
           </DialogHeader>
           <form onSubmit={handleCreateClass} className="space-y-4">
             {classError && (
-              <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
-                {classError}
-              </div>
+              <Notification type="error" message={classError} />
             )}
             <div>
               <label htmlFor="class-filiere" className="mb-1.5 block text-sm font-medium">
@@ -434,9 +431,7 @@ export default function Classes() {
           </DialogHeader>
 
           {assignmentError && (
-            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
-              {assignmentError}
-            </div>
+            <Notification type="error" message={assignmentError} />
           )}
           {assignmentTarget?.kind === 'students' && (
             <p className="text-xs text-slate-500 dark:text-slate-400">

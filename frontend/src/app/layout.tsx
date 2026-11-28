@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google';
 import '../index.css';
 import { ThemeProvider } from '../context/ThemeContext';
 import { AuthProvider } from '../context/AuthContext';
+import { Toaster } from 'sonner';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -24,6 +25,7 @@ export default function RootLayout({
             {children}
           </AuthProvider>
         </ThemeProvider>
+        <Toaster position="top-right" richColors closeButton duration={5000} />
       </body>
     </html>
   );

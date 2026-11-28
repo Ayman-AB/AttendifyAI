@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Users, GraduationCap, BookOpen, Calendar, ArrowRight, TrendingUp } from 'lucide-react';
 import { api } from '../services/api';
+import Notification from '../components/Notification';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -140,9 +141,7 @@ export default function Dashboard() {
       {/* Stats Cards */}
       <motion.div variants={itemVariants}>
         {statsError && (
-          <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
-            Could not load live dashboard statistics: {statsError}
-          </div>
+          <Notification type="error" message={statsError} />
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
           {cards.map((card, index) => {

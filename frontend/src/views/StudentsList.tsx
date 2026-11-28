@@ -464,13 +464,11 @@ export default function StudentsList() {
         </div>
       </motion.section>
       {notification && (
-        <motion.div variants={itemVariants}>
-          <Notification
-            type={notification.type}
-            message={notification.message}
-            onClose={() => setNotification(null)}
-          />
-        </motion.div>
+        <Notification
+          type={notification.type}
+          message={notification.message}
+          onClose={() => setNotification(null)}
+        />
       )}
 
       <motion.section variants={itemVariants} className="grid gap-3 sm:grid-cols-2">
@@ -527,7 +525,7 @@ export default function StudentsList() {
                 aria-label="Filter by class"
                 className={cn(inputClass, 'w-full appearance-none pr-8')}
               >
-                <option value="">All classes</option>
+                <option value="">Filter by class</option>
                 {uniqueClasses.map((cls) => (
                   <option key={cls} value={cls}>
                     {cls}
@@ -731,7 +729,7 @@ export default function StudentsList() {
                 ))}
               </select>
               {classOptionsError && (
-                <p className="mt-1 text-sm text-red-600 dark:text-red-400">{classOptionsError}</p>
+                <Notification type="error" message={classOptionsError} />
               )}
             </div>
           </div>
@@ -868,7 +866,7 @@ export default function StudentsList() {
                 ))}
               </select>
               {classOptionsError && (
-                <p className="mt-1 text-sm text-red-600 dark:text-red-400">{classOptionsError}</p>
+                <Notification type="error" message={classOptionsError} />
               )}
             </div>
           </div>

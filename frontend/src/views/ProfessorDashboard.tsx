@@ -46,7 +46,7 @@ export default function ProfessorDashboard() {
   const [isLoadingData, setIsLoadingData] = useState(true);
 
   // Filtre classe pour la vue des absents
-  const [selectedAbsentClass, setSelectedAbsentClass] = useState<string>('all');
+  const [selectedAbsentClass, setSelectedAbsentClass] = useState<string>('');
 
   // Détail d'une séance passée (Modale)
   const [selectedSessionDetail, setSelectedSessionDetail] = useState<any | null>(null);
@@ -110,7 +110,7 @@ export default function ProfessorDashboard() {
   const handleFilterAbsentsByClass = async (className: string) => {
     setSelectedAbsentClass(className);
     try {
-      const res = await api.getAbsentsSummary(className === 'all' ? undefined : className);
+      const res = await api.getAbsentsSummary(className || undefined);
       if (res.success && res.absents) {
         setAbsents(res.absents);
       }
@@ -229,11 +229,7 @@ export default function ProfessorDashboard() {
       const formData = new FormData();
       formData.append('session_date', new Date().toISOString().split('T')[0]);
       formData.append('course_name', effectiveCourse);
-      if (selectedClassId === 'all') {
-        formData.append('all_students', 'true');
-      } else {
-        formData.append('class_id', selectedClassId);
-      }
+      formData.append('class_id', selectedClassId);
       formData.append('group_photo', photo[0]);
 
       const response = await api.verifyAttendance(formData);
@@ -283,22 +279,13 @@ export default function ProfessorDashboard() {
       animate="visible"
       className="max-w-5xl mx-auto space-y-6 pb-12"
     >
-      {/* Toast Notification */}
-      <AnimatePresence>
-        {notification && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-          >
-            <Notification
-              type={notification.type}
-              message={notification.message}
-              onClose={() => setNotification(null)}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {notification && (
+        <Notification
+          type={notification.type}
+          message={notification.message}
+          onClose={() => setNotification(null)}
+        />
+      )}
 
       {/* ═══ 1. BANNIÈRE PRINCIPALE & LIEN DIRECT SCAN WEBCAM IA ═══ */}
       <motion.div
@@ -658,7 +645,7 @@ export default function ProfessorDashboard() {
                   onChange={(e) => handleFilterAbsentsByClass(e.target.value)}
                   className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
                 >
-                  <option value="all">Toutes les classes ({absents.length})</option>
+                  <option value="">Filtrer par classe</option>
                   {classes.map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}

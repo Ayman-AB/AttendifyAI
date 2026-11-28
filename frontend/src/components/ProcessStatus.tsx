@@ -11,6 +11,7 @@ import {
   Loader2,
   Sparkles
 } from 'lucide-react';
+import Notification from './Notification';
 
 export type ProcessStep = 
   | 'idle'
@@ -174,13 +175,7 @@ export default function ProcessStatus({
 
       {/* Message d'erreur détaillé */}
       {step === 'error' && errorMessage && (
-        <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl flex items-start gap-2.5 text-xs text-red-700 dark:text-red-300">
-          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold">Erreur de traitement</p>
-            <p className="opacity-90">{errorMessage}</p>
-          </div>
-        </div>
+        <Notification type="error" message={errorMessage} />
       )}
 
       {/* Message de confirmation de sauvegarde en base */}

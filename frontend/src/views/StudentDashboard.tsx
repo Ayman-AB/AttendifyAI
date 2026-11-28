@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, ArrowRight, CalendarDays, CheckCircle2, ClipboardList, TrendingUp, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarDays, CheckCircle2, ClipboardList, TrendingUp, XCircle } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import Notification from '../components/Notification';
 
 interface AttendanceSummary {
   total_sessions: number;
@@ -72,10 +73,7 @@ export default function StudentDashboard() {
       </section>
 
       {error && (
-        <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          Could not load attendance statistics: {error}
-        </div>
+        <Notification type="error" message={error} />
       )}
 
       <section aria-label="Attendance statistics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -7,6 +7,7 @@ import {
   Mail, Building, BookOpen, ToggleLeft, ToggleRight, Pencil
 } from 'lucide-react';
 import { api, ClassRecord, Professor } from '../services/api';
+import Notification from '../components/Notification';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -344,9 +345,7 @@ export default function ProfessorsList() {
                 </button>
               </div>
               {error && (
-                <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-600 dark:text-red-400 text-sm">
-                  {error}
-                </div>
+                <Notification type="error" message={error} />
               )}
 
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -424,7 +423,7 @@ export default function ProfessorsList() {
                     Class
                   </label>
                   {formOptionsError ? (
-                    <p className="text-sm text-red-600 dark:text-red-400">{formOptionsError}</p>
+                    <Notification type="error" message={formOptionsError} />
                   ) : isLoadingFormOptions ? (
                     <p className="text-sm text-slate-500 dark:text-slate-400">Loading classes...</p>
                   ) : classes.length === 0 ? (
@@ -518,9 +517,7 @@ export default function ProfessorsList() {
               </div>
 
               {editError && (
-                <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-600 dark:text-red-400 text-sm">
-                  {editError}
-                </div>
+                <Notification type="error" message={editError} />
               )}
 
               <form onSubmit={handleEditSubmit} className="space-y-4">
@@ -584,7 +581,7 @@ export default function ProfessorsList() {
                     Class
                   </label>
                   {formOptionsError ? (
-                    <p className="text-sm text-red-600 dark:text-red-400">{formOptionsError}</p>
+                    <Notification type="error" message={formOptionsError} />
                   ) : isLoadingFormOptions ? (
                     <p className="text-sm text-slate-500 dark:text-slate-400">Loading classes...</p>
                   ) : classes.length === 0 ? (

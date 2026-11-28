@@ -155,7 +155,7 @@ export default function VerifyAttendance() {
     if (!formData.class_id) {
       setNotification({
         type: 'error',
-        message: 'Veuillez choisir une classe ou le périmètre autorisé',
+        message: 'Veuillez choisir une classe',
       });
       return;
     }
@@ -184,11 +184,7 @@ export default function VerifyAttendance() {
       const data = new FormData();
       data.append('session_date', formData.session_date);
       data.append('course_name', formData.course_name);
-      if (formData.class_id === 'all') {
-        data.append('all_students', 'true');
-      } else {
-        data.append('class_id', formData.class_id);
-      }
+      data.append('class_id', formData.class_id);
       data.append('group_photo', groupPhoto[0]);
 
       const response = await api.verifyAttendance(data);
@@ -266,22 +262,13 @@ export default function VerifyAttendance() {
         </div>
       </motion.div>
 
-      {/* Notification Toast */}
-      <AnimatePresence>
-        {notification && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-          >
-            <Notification
-              type={notification.type}
-              message={notification.message}
-              onClose={() => setNotification(null)}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {notification && (
+        <Notification
+          type={notification.type}
+          message={notification.message}
+          onClose={() => setNotification(null)}
+        />
+      )}
 
       {/* ═══ STATUT DU PROCESSUS IA (STEPPER VISUEL) ═══ */}
       <ProcessStatus
@@ -356,9 +343,6 @@ export default function VerifyAttendance() {
               <option value="">
                 {isLoadingClasses ? 'Chargement des classes...' : 'Choisir une classe'}
               </option>
-              {role === 'admin' && (
-                <option value="all">Tous les étudiants (administrateur)</option>
-              )}
               {classesList.map((classOption) => (
                 <option key={classOption.id} value={classOption.id}>
                   {classOption.name} ({classOption.code}) - {classOption.student_count} étudiants
@@ -366,11 +350,9 @@ export default function VerifyAttendance() {
               ))}
             </select>
             {classesError ? (
-              <p role="alert" className="mt-1 text-sm text-red-600">{classesError}</p>
+              <Notification type="error" message={classesError} />
             ) : !isLoadingClasses && classesList.length === 0 && role !== 'admin' ? (
-              <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">
-                Aucune classe avec des étudiants ne vous est assignée.
-              </p>
+              <Notification type="info" message="Aucune classe avec des étudiants ne vous est assignée." />
             ) : null}
           </div>
 
