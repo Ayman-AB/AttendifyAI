@@ -22,3 +22,5 @@ ALTER TABLE professors
 ALTER TABLE students
     ADD COLUMN user_id INT UNIQUE NULL AFTER student_id,
     ADD CONSTRAINT fk_students_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL;
+
+

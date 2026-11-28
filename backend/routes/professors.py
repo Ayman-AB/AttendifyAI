@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
@@ -11,6 +13,7 @@ router = APIRouter(
     tags=["professors"],
     dependencies=[Depends(require_roles("admin"))]
 )
+logger = logging.getLogger(__name__)
 
 # Pydantic models
 class ProfessorCreate(BaseModel):
@@ -32,7 +35,12 @@ class ProfessorUpdate(BaseModel):
 @router.post("/")
 async def create_professor(data: ProfessorCreate):
     """Create a new professor (admin only)"""
-    if user_model.get_by_email(data.email):
+    try:
+        existing_user = user_model.get_by_email(data.email)
+    except Exception as error:
+        logger.exception("Could not check professor email")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
+    if existing_user:
         raise HTTPException(status_code=400, detail="Cet email est déjà utilisé")
     
     try:
@@ -43,6 +51,7 @@ async def create_professor(data: ProfessorCreate):
             role="professor"
         )
     except Exception:
+        logger.exception("Could not create professor user")
         raise HTTPException(status_code=400, detail="Impossible de créer l'utilisateur")
     
     try:
@@ -52,9 +61,13 @@ async def create_professor(data: ProfessorCreate):
             department=data.department,
             subject=data.subject
         )
-    except Exception as e:
-        db.execute_query("DELETE FROM users WHERE user_id = %s", (user_id,))
-        raise HTTPException(status_code=500, detail=f"Erreur lors de la création du professeur: {str(e)}")
+    except Exception:
+        logger.exception("Could not create professor profile")
+        try:
+            db.execute_query("DELETE FROM users WHERE user_id = %s", (user_id,))
+        except Exception:
+            logger.exception("Could not roll back professor user creation")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur")
     
     return {
         "success": True,
@@ -72,8 +85,9 @@ async def get_all_professors():
             "success": True,
             "professors": professors or []
         }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as error:
+        logger.exception("Could not load professors")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.get("/{professor_id}")
 async def get_professor(professor_id: int):
@@ -89,8 +103,9 @@ async def get_professor(professor_id: int):
         }
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as error:
+        logger.exception("Could not load professor")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.put("/{professor_id}")
 async def update_professor(professor_id: int, data: ProfessorUpdate):
@@ -119,8 +134,9 @@ async def update_professor(professor_id: int, data: ProfessorUpdate):
         }
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as error:
+        logger.exception("Could not update professor")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.delete("/{professor_id}")
 async def delete_professor(professor_id: int):
@@ -138,5 +154,6 @@ async def delete_professor(professor_id: int):
         }
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as error:
+        logger.exception("Could not delete professor")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error

@@ -8,6 +8,7 @@ from config import get_settings
 from models.database import db
 from models.user import ensure_admin
 from models.class_group import ClassGroup
+from models.session import Session
 from models.notification import Notification
 from routes.students import router as students_router
 from routes.attendance import router as attendance_router
@@ -33,6 +34,7 @@ async def lifespan(app: FastAPI):
         print("⚠️ ADMIN_EMAIL ou ADMIN_PASSWORD non défini. Aucun administrateur initial configuré.")
     ClassGroup.ensure_schema()
     Justification.ensure_schema()
+    Session.ensure_schema()
     Notification.ensure_schema()
     yield
     # Shutdown

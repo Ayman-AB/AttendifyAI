@@ -1,3 +1,5 @@
+import logging
+
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -7,6 +9,7 @@ from core.deps import get_current_user, require_roles
 from models.class_group import ClassGroup, FILIERE_OPTIONS
 
 router = APIRouter(prefix="/api/classes", tags=["classes"])
+logger = logging.getLogger(__name__)
 
 
 class ClassCreateRequest(BaseModel):
@@ -48,8 +51,9 @@ async def get_class_options():
 async def get_classes():
     try:
         return {"success": True, "classes": ClassGroup.get_all()}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    except Exception as error:
+        logger.exception("Could not load classes")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 
 @router.get(
@@ -65,8 +69,9 @@ async def get_attendance_class_options(current_user: dict = Depends(get_current_
                 current_user["role"],
             ),
         }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    except Exception as error:
+        logger.exception("Could not load attendance class options")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 
 @router.post("", status_code=201, dependencies=[Depends(require_roles("admin"))])
@@ -81,8 +86,9 @@ async def create_class(data: ClassCreateRequest):
         return {"success": True, "class": class_group}
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    except Exception as error:
+        logger.exception("Could not create class")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 
 @router.put(
@@ -106,5 +112,6 @@ async def update_class_assignments(class_id: int, data: ClassAssignmentsRequest)
         raise HTTPException(status_code=404, detail=str(e)) from e
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    except Exception as error:
+        logger.exception("Could not update class assignments")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error

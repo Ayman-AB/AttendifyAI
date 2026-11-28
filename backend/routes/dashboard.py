@@ -1,8 +1,11 @@
+import logging
+
 from fastapi import APIRouter, HTTPException, Depends
 from core.deps import require_roles
 from models.database import db
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
+logger = logging.getLogger(__name__)
 
 
 @router.get("/stats", dependencies=[Depends(require_roles("admin"))])
@@ -24,10 +27,21 @@ async def get_dashboard_stats():
             ) AS sessions_this_month,
             (
                 SELECT COALESCE(
-                    ROUND(100.0 * SUM(status = 'present') / NULLIF(COUNT(*), 0), 1),
+                    ROUND(
+                        100.0 * SUM(a.status = 'present')
+                        / NULLIF(
+                            SUM(
+                                CASE WHEN a.status = 'absent' AND j.status = 'approved'
+                                     THEN 0 ELSE 1 END
+                            ),
+                            0
+                        ),
+                        1
+                    ),
                     0
                 )
-                FROM attendance
+                FROM attendance a
+                LEFT JOIN justifications j ON j.attendance_id = a.attendance_id
             ) AS attendance_rate
     """
     try:
@@ -45,5 +59,6 @@ async def get_dashboard_stats():
                 "attendance_rate": float(stats["attendance_rate"]),
             },
         }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    except Exception as error:
+        logger.exception("Could not load dashboard statistics")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error

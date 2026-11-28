@@ -1,5 +1,6 @@
 import hashlib
 import json
+from pydantic import ValidationError
 from unittest.mock import patch
 
 from tests.support import (
@@ -19,6 +20,26 @@ class Embedding(list):
 
 
 class StudentRouteTests(BackendTestCase):
+    def test_student_updates_reject_blank_names_and_invalid_emails(self):
+        with self.assertRaises(ValidationError):
+            students.StudentUpdateRequest.model_validate({"name": "  "})
+        with self.assertRaises(ValidationError):
+            students.StudentUpdateRequest.model_validate({"email": "not-an-email"})
+
+    def test_student_registration_rejects_blank_name(self):
+        with patch.object(Student, "get_all") as get_students:
+            self.assert_http_error(
+                400,
+                run_async,
+                students.register_student(
+                    name="  ",
+                    email="student@example.com",
+                    password="initial-password",
+                    photos=[make_upload("face.png", b"photo")],
+                ),
+            )
+        get_students.assert_not_called()
+
     def test_face_data_reader_supports_legacy_list_and_object_formats(self):
         self.assertEqual(students._get_student_face_data({"face_embeddings": "[[1, 2]]"}), ([[1, 2]], []))
         value = {"embeddings": [[1, 2]], "image_hashes": ["hash"]}

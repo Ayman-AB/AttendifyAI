@@ -6,12 +6,15 @@ from models.database import db
 from utils.face_recognition import face_engine
 from utils.file_handler import validate_image_file
 from core.deps import require_roles
+import logging
 import json
 import hashlib
 import numpy as np
+from pydantic import EmailStr, field_validator
 
 router = APIRouter(prefix="/api/students", tags=["students"])
 MAX_STUDENT_PHOTOS = 5
+logger = logging.getLogger(__name__)
 
 
 def _get_student_face_data(student: dict) -> tuple[list, list]:
@@ -58,7 +61,14 @@ class StudentResponse(BaseModel):
 
 class StudentUpdateRequest(BaseModel):
     name: str | None = None
-    email: str | None = None
+    email: EmailStr | None = None
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value):
+        if value is not None and not value.strip():
+            raise ValueError("Le nom ne peut pas être vide")
+        return value.strip() if value is not None else value
 
 class StudentsListResponse(BaseModel):
     success: bool
@@ -78,12 +88,16 @@ class MessageResponse(BaseModel):
 @router.post("/register", response_model=MessageResponse, status_code=201, dependencies=[Depends(require_roles("admin"))])
 async def register_student(
     name: str = Form(...),
-    email: str = Form(...),
+    email: EmailStr = Form(...),
     password: str = Form(...),
     photos: List[UploadFile] = File(...)
 ):
     """Enregistrer un nouvel étudiant avec photos"""
     try:
+        if not name.strip():
+            raise HTTPException(status_code=400, detail="Le nom ne peut pas être vide")
+        name = name.strip()
+        email = str(email)
         if not photos or len(photos) == 0:
             raise HTTPException(status_code=400, detail="Au moins une photo est requise")
         if len(photos) > MAX_STUDENT_PHOTOS:
@@ -159,8 +173,9 @@ async def register_student(
     
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as error:
+        logger.exception("Could not register student")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.get("", response_model=StudentsListResponse, dependencies=[Depends(require_roles("admin", "professor"))])
 @router.get("/", response_model=StudentsListResponse, dependencies=[Depends(require_roles("admin", "professor"))])
@@ -182,8 +197,9 @@ async def get_all_students():
             })
         
         return {"success": True, "students": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as error:
+        logger.exception("Could not load students")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.get("/{student_id}", response_model=StudentDetailResponse, dependencies=[Depends(require_roles("admin", "professor"))])
 async def get_student(student_id: int):
@@ -206,8 +222,9 @@ async def get_student(student_id: int):
         }
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as error:
+        logger.exception("Could not load student")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.delete("/{student_id}", dependencies=[Depends(require_roles("admin"))])
 async def delete_student(student_id: int):
@@ -221,8 +238,9 @@ async def delete_student(student_id: int):
         return {"success": True, "message": "Étudiant supprimé"}
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as error:
+        logger.exception("Could not delete student")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.delete("/{student_id}/photos", dependencies=[Depends(require_roles("admin"))])
 async def clear_student_face_profiles(student_id: int):
@@ -243,8 +261,9 @@ async def clear_student_face_profiles(student_id: int):
         raise
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    except Exception as error:
+        logger.exception("Could not clear student face profiles")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 
 @router.get("/class/{class_name}", response_model=StudentsListResponse, dependencies=[Depends(require_roles("admin", "professor"))])
@@ -265,8 +284,9 @@ async def get_class_students(class_name: str):
             })
         
         return {"success": True, "class": class_name, "students": result}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as error:
+        logger.exception("Could not load class students")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 
 @router.put(
@@ -293,8 +313,9 @@ async def update_student(student_id : int, body : StudentUpdateRequest):
         raise
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    except Exception as error:
+        logger.exception("Could not update student")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 
 @router.put(
@@ -304,11 +325,15 @@ async def update_student(student_id : int, body : StudentUpdateRequest):
 async def update_student_with_photos(
     student_id: int,
     name: str = Form(...),
-    email: str = Form(...),
+    email: EmailStr = Form(...),
     photos: List[UploadFile] = File(...)
 ):
     """Update student details and add embeddings for non-duplicate image files."""
     try:
+        if not name.strip():
+            raise HTTPException(status_code=400, detail="Le nom ne peut pas être vide")
+        name = name.strip()
+        email = str(email)
         student = Student.get_by_id(student_id)
         if not student:
             raise HTTPException(status_code=404, detail="Étudiant non trouvé")
@@ -390,5 +415,6 @@ async def update_student_with_photos(
         raise
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    except Exception as error:
+        logger.exception("Could not update student with photos")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error

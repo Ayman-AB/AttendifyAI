@@ -11,9 +11,11 @@ from core.deps import get_current_user, require_roles
 from datetime import datetime
 import asyncio
 import json
-import traceback
+import logging
+import re
 
 router = APIRouter(prefix="/api/attendance", tags=["attendance"])
+logger = logging.getLogger(__name__)
 
 # Pydantic models
 class AttendanceStatusUpdate(BaseModel):
@@ -30,6 +32,21 @@ async def verify_attendance(
 ):
     """Vérifier la présence avec une photo de groupe (Webcam ou Upload)"""
     try:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", session_date):
+            raise HTTPException(status_code=400, detail="La date doit respecter le format YYYY-MM-DD")
+        try:
+            parsed_session_date = datetime.strptime(session_date, "%Y-%m-%d").date()
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail="La date de la session est invalide") from error
+        if parsed_session_date > datetime.now().date():
+            raise HTTPException(status_code=400, detail="La date de la session ne peut pas être dans le futur")
+        course_name = course_name.strip()
+        if not 1 <= len(course_name) <= 100:
+            raise HTTPException(
+                status_code=400,
+                detail="Le nom du cours doit contenir entre 1 et 100 caractères",
+            )
+
         if all_students:
             if current_user["role"] != "admin":
                 raise HTTPException(status_code=403, detail="Accès non autorisé")
@@ -73,10 +90,12 @@ async def verify_attendance(
         try:
             session_id = Session.create(session_date, course_name, class_name)
             if session_id is None:
-                raise HTTPException(status_code=500, detail="Erreur lors de la création de la session")
-        except Exception as e:
-            traceback.print_exc()
-            raise HTTPException(status_code=500, detail=f"Erreur session: {str(e)}")
+                raise RuntimeError("Session creation returned no identifier")
+        except HTTPException:
+            raise
+        except Exception as error:
+            logger.exception("Could not create attendance session")
+            raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
         
         # Comparer les visages détectés avec les étudiants enregistrés
         detected_students = set()
@@ -94,27 +113,42 @@ async def verify_attendance(
         # Enregistrer les présences dans MySQL et préparer les listes avec les identifiants
         present_students = []
         absent_students = []
+        upgraded_students = []
+        new_absent_students = []
         
         for student in students:
             is_present = student['student_id'] in detected_students
             status = 'present' if is_present else 'absent'
-            attendance_id = Attendance.create(session_id, student['student_id'], status)
+            attendance_id, recorded_status, action = Attendance.record_scan_result(
+                session_id,
+                student['student_id'],
+                status,
+            )
             
             record = {
                 'attendance_id': attendance_id,
                 'student_id': student['student_id'],
                 'name': student['student_name'],
                 'email': student.get('email', ''),
-                'status': status
+                'status': recorded_status
             }
             
-            if is_present:
-                record['confidence'] = confidence_map.get(student['student_id'], 1.0)
+            if recorded_status == 'present':
+                if student['student_id'] in confidence_map:
+                    record['confidence'] = confidence_map[student['student_id']]
                 present_students.append(record)
+                if action == "upgraded":
+                    upgraded_students.append(record)
+                    retract_absence(attendance_id)
             else:
                 absent_students.append(record)
+                if action == "created":
+                    new_absent_students.append(record)
         
-        notify_absences({"course_name": course_name, "session_date": session_date}, absent_students)
+        notify_absences(
+            {"course_name": course_name, "session_date": session_date},
+            new_absent_students,
+        )
 
         return {
             'success': True,
@@ -125,13 +159,14 @@ async def verify_attendance(
             'present': len(present_students),
             'absent': len(absent_students),
             'present_students': present_students,
-            'absent_students': absent_students
+            'absent_students': absent_students,
+            'upgraded_students': upgraded_students,
         }
     except HTTPException:
         raise
-    except Exception as e:
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")
+    except Exception as error:
+        logger.exception("Could not verify attendance")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.put(
     "/{attendance_id}/status",
@@ -143,43 +178,42 @@ async def update_attendance_status(
     current_user: dict = Depends(get_current_user),
 ):
     """Mettre à jour manuellement le statut de présence d'un étudiant (présent / absent)"""
-    if data.status not in ["present", "absent"]:
-        raise HTTPException(status_code=400, detail="Le statut doit être 'present' ou 'absent'")
-
-    attendance = Attendance.get_session_class(attendance_id)
-    if not attendance:
-        raise HTTPException(status_code=404, detail="Présence non trouvée")
-    if current_user["role"] != "admin" and not ClassGroup.professor_teaches_class_code(
-        current_user["user_id"],
-        attendance["class"],
-    ):
-        raise HTTPException(status_code=403, detail="Accès non autorisé")
-    
-    previous = None
     try:
+        if data.status not in ["present", "absent"]:
+            raise HTTPException(status_code=400, detail="Le statut doit être 'present' ou 'absent'")
+
+        attendance = Attendance.get_session_class(attendance_id)
+        if not attendance:
+            raise HTTPException(status_code=404, detail="Présence non trouvée")
+        if current_user["role"] != "admin" and not ClassGroup.professor_teaches_class_code(
+            current_user["user_id"],
+            attendance["class"],
+        ):
+            raise HTTPException(status_code=403, detail="Accès non autorisé")
+
         previous = Attendance.get_with_session(attendance_id)
-    except Exception:
-        pass
 
-    success = Attendance.update_status(attendance_id, data.status)
-    if not success:
-        raise HTTPException(status_code=500, detail="Échec de mise à jour du statut")
-        
-    try:
+        success = Attendance.update_status(attendance_id, data.status, manually_set=True)
+        if not success:
+            raise RuntimeError("Attendance update returned false")
+
         if previous and previous.get("status") != data.status:
             if data.status == "absent":
                 notify_absences(previous, [{"attendance_id": attendance_id, "student_id": previous["student_id"]}])
             else:
                 retract_absence(attendance_id)
-    except Exception as e:
-        print(f"⚠️ Notification update error: {e}")
 
-    return {
-        "success": True, 
-        "message": f"Statut mis à jour : {data.status}",
-        "attendance_id": attendance_id,
-        "status": data.status
-    }
+        return {
+            "success": True,
+            "message": f"Statut mis à jour : {data.status}",
+            "attendance_id": attendance_id,
+            "status": data.status
+        }
+    except HTTPException:
+        raise
+    except Exception as error:
+        logger.exception("Could not update attendance status")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.get(
     "/session/{session_id}",
@@ -203,7 +237,14 @@ async def get_session_attendance(
         attendance_records = Attendance.get_by_session(session_id)
         
         present = [r for r in attendance_records if r['status'] == 'present']
-        absent = [r for r in attendance_records if r['status'] == 'absent']
+        excused = [
+            r for r in attendance_records
+            if r['status'] == 'absent' and r.get('justification_status') == 'approved'
+        ]
+        absent = [
+            r for r in attendance_records
+            if r['status'] == 'absent' and r.get('justification_status') != 'approved'
+        ]
         
         return {
             'success': True,
@@ -216,13 +257,15 @@ async def get_session_attendance(
             'total': len(attendance_records),
             'present_count': len(present),
             'absent_count': len(absent),
+            'excused_count': len(excused),
             'present_students': [{'attendance_id': p.get('attendance_id'), 'student_id': p['student_id'], 'name': p['student_name'], 'email': p['email']} for p in present],
             'absent_students': [{'attendance_id': a.get('attendance_id'), 'student_id': a['student_id'], 'name': a['student_name'], 'email': a['email']} for a in absent]
         }
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as error:
+        logger.exception("Could not load session attendance")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.get("/student/{student_id}")
 async def get_student_attendance(
@@ -255,10 +298,22 @@ async def get_student_attendance(
         
         total_sessions = len(records)
         present_count = len([r for r in records if r.get('status') == 'present'])
-        absent_count = len([r for r in records if r.get('status') == 'absent'])
+        excused_count = len([
+            r for r in records
+            if r.get('status') == 'absent' and r.get('justification_status') == 'approved'
+        ])
+        absent_count = len([
+            r for r in records
+            if r.get('status') == 'absent' and r.get('justification_status') != 'approved'
+        ])
         
         # Calcul du taux d'assiduité global (en %)
-        attendance_rate = round((present_count / total_sessions * 100), 1) if total_sessions > 0 else 100.0
+        rate_denominator = total_sessions - excused_count
+        attendance_rate = (
+            round((present_count / rate_denominator * 100), 1)
+            if rate_denominator > 0
+            else 100.0
+        )
 
         return {
             'success': True,
@@ -272,12 +327,14 @@ async def get_student_attendance(
             'total_sessions': total_sessions,
             'present_count': present_count,
             'absent_count': absent_count,
+            'excused_count': excused_count,
             'attendance_rate': attendance_rate
         }
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as error:
+        logger.exception("Could not load student attendance")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.get(
     "/sessions",
@@ -295,8 +352,9 @@ async def get_all_sessions(current_user: dict = Depends(get_current_user)):
             'success': True,
             'sessions': sessions
         }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as error:
+        logger.exception("Could not load sessions")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.get("/absents", dependencies=[Depends(require_roles("admin", "professor"))])
 async def get_absents_summary(
@@ -336,7 +394,10 @@ async def get_absents_summary(
                     SELECT s_sub.course_name 
                     FROM attendance a_sub 
                     JOIN sessions s_sub ON s_sub.session_id = a_sub.session_id 
-                    WHERE a_sub.student_id = s.student_id AND a_sub.status = 'absent'
+                    LEFT JOIN justifications j_sub ON j_sub.attendance_id = a_sub.attendance_id
+                    WHERE a_sub.student_id = s.student_id
+                      AND a_sub.status = 'absent'
+                      AND (j_sub.status IS NULL OR j_sub.status <> 'approved')
                     ORDER BY s_sub.session_date DESC, s_sub.session_id DESC 
                     LIMIT 1
                 ) AS last_course
@@ -368,5 +429,6 @@ async def get_absents_summary(
             'absents': absents,
             'total_absents': len(absents)
         }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as error:
+        logger.exception("Could not load absences summary")
+        raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error

@@ -5,6 +5,11 @@
 CREATE DATABASE IF NOT EXISTS student_attendance;
 USE student_attendance;
 
+CREATE TABLE IF NOT EXISTS app_migrations (
+    migration_key VARCHAR(100) PRIMARY KEY,
+    applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- 0. Table des Utilisateurs
 CREATE TABLE IF NOT EXISTS users (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -71,9 +76,10 @@ CREATE TABLE IF NOT EXISTS class_professors (
 CREATE TABLE IF NOT EXISTS sessions (
     session_id INT AUTO_INCREMENT PRIMARY KEY,
     session_date DATE NOT NULL,
-    course_name VARCHAR(100),
-    class VARCHAR(50),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    course_name VARCHAR(100) NOT NULL,
+    class VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_session (session_date, course_name, class)
 );
 
 -- 5. Table des Présences
@@ -82,9 +88,11 @@ CREATE TABLE IF NOT EXISTS attendance (
     session_id INT NOT NULL,
     student_id INT NOT NULL,
     status ENUM('present','absent') NOT NULL,
+    manually_set BOOLEAN NOT NULL DEFAULT FALSE,
     checked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE,
-    FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE
+    FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE,
+    UNIQUE KEY uq_attendance (session_id, student_id)
 );
 
 -- 6. Table des justifications d'absence
@@ -143,11 +151,3 @@ INSERT INTO professors (user_id, professor_name, department, subject)
 SELECT user_id, 'Dr. Yassir Rachid', 'Informatique', 'Intelligence Artificielle'
 FROM users WHERE email = 'prof@attendify.com'
 ON DUPLICATE KEY UPDATE professor_name = VALUES(professor_name);
-
--- Session de test
-INSERT INTO sessions (session_date, course_name, class)
-SELECT CURDATE(), 'Python & IA', 'GI-2A'
-WHERE NOT EXISTS (
-    SELECT 1 FROM sessions
-    WHERE course_name = 'Python & IA' AND class = 'GI-2A'
-);
