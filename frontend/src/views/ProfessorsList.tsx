@@ -38,6 +38,7 @@ export default function ProfessorsList() {
     name: '',
     email: '',
     password: '',
+    department: '',
     subject: '',
   });
 
@@ -67,7 +68,8 @@ export default function ProfessorsList() {
         name: formData.name,
         email: formData.email,
         password: formData.password,
-        subject: formData.subject || undefined,
+        department: formData.department.trim() || undefined,
+        subject: formData.subject.trim() || undefined,
       });
 
       if (response.success) {
@@ -145,7 +147,7 @@ export default function ProfessorsList() {
   };
 
   const resetForm = () => {
-    setFormData({ name: '', email: '', password: '', subject: '' });
+    setFormData({ name: '', email: '', password: '', department: '', subject: '' });
     setError('');
   };
 
@@ -355,6 +357,22 @@ export default function ProfessorsList() {
                     required
                     minLength={6}
                   />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                    Department
+                  </label>
+                  <div className="relative">
+                    <Building className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                    <input
+                      type="text"
+                      value={formData.department}
+                      onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                      className="input-field pl-10"
+                      placeholder="e.g., Computer Science"
+                    />
+                  </div>
                 </div>
 
                 <div>

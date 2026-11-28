@@ -440,7 +440,7 @@ export default function Classes() {
           )}
           {assignmentTarget?.kind === 'students' && (
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Each student can belong to one class. Selecting them here moves them from their current class.
+              Select one or more students to assign to this class. Selecting a student already assigned elsewhere moves them to this class.
             </p>
           )}
 
@@ -453,18 +453,20 @@ export default function Classes() {
           ) : (
             <div className="max-h-80 space-y-2 overflow-y-auto">
               {assignmentTarget?.kind === 'students' && (
-                <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 p-3 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60">
-                  <input
-                    type="radio"
-                    name="student-class-assignment"
-                    checked={selectedIds.length === 0}
-                    onChange={() => setSelectedIds([])}
-                    className="h-4 w-4 border-slate-300 text-brand-600 focus:ring-brand-500"
-                  />
-                  <span className="text-sm text-slate-600 dark:text-slate-300">
-                    Not assigned to a class
+                <div className="flex items-center justify-between pb-1">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {selectedIds.length} selected
                   </span>
-                </label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectedIds([])}
+                    disabled={selectedIds.length === 0}
+                  >
+                    Clear all
+                  </Button>
+                </div>
               )}
               {assignmentPeople.map((person) => {
                 const id =
@@ -487,16 +489,13 @@ export default function Classes() {
                     className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 p-3 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60"
                   >
                     <input
-                      type={assignmentTarget?.kind === 'students' ? 'radio' : 'checkbox'}
-                      name={assignmentTarget?.kind === 'students' ? 'student-class-assignment' : undefined}
+                      type="checkbox"
                       checked={checked}
                       onChange={() =>
                         setSelectedIds((current) =>
-                          assignmentTarget?.kind === 'students'
-                            ? checked ? [] : [id]
-                            : checked
-                              ? current.filter((selectedId) => selectedId !== id)
-                              : [...current, id]
+                          checked
+                            ? current.filter((selectedId) => selectedId !== id)
+                            : [...current, id]
                         )
                       }
                       className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"

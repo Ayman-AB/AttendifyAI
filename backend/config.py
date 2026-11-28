@@ -8,6 +8,16 @@ from functools import lru_cache
 load_dotenv()
 
 DEV_JWT_SECRET = "dev-jwt-secret-change-in-production"
+INSECURE_JWT_SECRETS = {
+    DEV_JWT_SECRET,
+    "dev-only-change-me-use-a-long-random-string",
+    "dev-jwt-secret-attendifyai-key-2026-very-secure",
+}
+INSECURE_ADMIN_PASSWORDS = {
+    "admin123",
+    "adminpassword123",
+    "change-me-dev-only",
+}
 
 class Settings(BaseSettings):
     """Application Settings using Pydantic"""
@@ -40,8 +50,10 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_jwt_secret(self):
         if not self.debug:
-            if not self.jwt_secret or self.jwt_secret == DEV_JWT_SECRET:
+            if not self.jwt_secret or self.jwt_secret in INSECURE_JWT_SECRETS:
                 raise ValueError("JWT_SECRET must be set and cannot be the default development secret when debug is false")
+            if self.admin_password and self.admin_password.strip() in INSECURE_ADMIN_PASSWORDS:
+                raise ValueError("ADMIN_PASSWORD cannot be a default development password (admin123, adminpassword123, change-me-dev-only) when debug is false")
         return self
     
     @property

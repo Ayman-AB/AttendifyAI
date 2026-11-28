@@ -38,18 +38,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(userData);
           setRole(res.user.role);
           if (res.user.role === 'student') {
-            setStudent({
-              student_id: (res.user as any).student_id ?? res.user.user_id,
-              student_name: res.user.full_name,
-              email: res.user.email,
-              class: (res.user as any).class ?? '',
-            });
+            if (res.user.student_id != null) {
+              setStudent({
+                student_id: res.user.student_id,
+                student_name: res.user.full_name,
+                email: res.user.email,
+                class: res.user.class ?? '',
+              });
+              setError(null);
+            } else {
+              setStudent(null);
+              setError('Compte étudiant non lié');
+            }
+          } else {
+            setStudent(null);
+            setError(null);
           }
-          setError(null);
         }
       })
-      .catch(async (err: any) => {
-        const status = err?.status;
+      .catch(async (err: unknown) => {
+        const status =
+          typeof err === 'object' && err !== null && 'status' in err
+            ? (err as { status?: number }).status
+            : undefined;
         if (status === 401) {
           if (mounted) {
             setUser(null);
@@ -58,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         } else {
           if (mounted) {
-            setError(err?.message || 'Server error');
+            setError(err instanceof Error ? err.message : 'Server error');
           }
         }
       })
@@ -81,14 +92,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     setUser(userData);
     if (res.user.role === 'student') {
-      setStudent({
-        student_id: (res.user as any).student_id ?? res.user.user_id,
-        student_name: res.user.full_name,
-        email: res.user.email,
-        class: (res.user as any).class ?? '',
-      });
+      if (res.user.student_id != null) {
+        setStudent({
+          student_id: res.user.student_id,
+          student_name: res.user.full_name,
+          email: res.user.email,
+          class: res.user.class ?? '',
+        });
+        setError(null);
+      } else {
+        setStudent(null);
+        setError('Compte étudiant non lié');
+      }
     } else {
       setStudent(null);
+      setError(null);
     }
     setRole(res.user.role);
     return userData;

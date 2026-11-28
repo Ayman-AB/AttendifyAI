@@ -88,7 +88,7 @@ export default function RegisterStudent() {
     } catch (error) {
       setNotification({
         type: 'error',
-        message: 'Erreur de connexion au serveur',
+        message: error instanceof Error ? error.message : 'Erreur de connexion au serveur',
       });
     } finally {
       setIsLoading(false);

@@ -24,7 +24,7 @@ export default function StudentAttendance() {
     totalSessions: 0,
     presentCount: 0,
     absentCount: 0,
-    attendanceRate: 100,
+    attendanceRate: 0,
   });
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -35,7 +35,7 @@ export default function StudentAttendance() {
   const [selectedStatus, setSelectedStatus] = useState<'all' | 'present' | 'absent'>('all');
 
   // L'identifiant de l'étudiant connecté
-  const studentId = student?.student_id || (user as any)?.student_id;
+  const studentId = student?.student_id ?? user?.student_id;
 
   useEffect(() => {
     if (!studentId) {
@@ -47,15 +47,18 @@ export default function StudentAttendance() {
     setIsLoading(true);
 
     api.getStudentAttendance(studentId)
-      .then((data: any) => {
+      .then((data) => {
         if (!isCurrent) return;
         const history = data.attendance_history || [];
         setRecords(history);
 
         const total = data.total_sessions ?? history.length;
-        const present = data.present_count ?? history.filter((r: any) => r.status === 'present').length;
-        const absent = data.absent_count ?? history.filter((r: any) => r.status === 'absent').length;
-        const rate = data.attendance_rate ?? (total > 0 ? Math.round((present / total) * 100) : 100);
+        const present = data.present_count ?? history.filter((r) => r.status === 'present').length;
+        const absent = data.absent_count ?? history.filter((r) => r.status === 'absent').length;
+        const rate =
+          total > 0
+            ? (data.attendance_rate ?? Math.round((present / total) * 100))
+            : 0;
 
         setStats({
           totalSessions: total,
@@ -388,7 +391,7 @@ export default function StudentAttendance() {
                       {/* Classe */}
                       <td className="px-5 py-4 text-xs text-slate-500 dark:text-slate-400">
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-medium">
-                          {record.class_name || 'Toute classe'}
+                          {record.class || record.class_name || 'Toute classe'}
                         </span>
                       </td>
 

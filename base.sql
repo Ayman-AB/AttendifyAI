@@ -129,21 +129,6 @@ CREATE TABLE IF NOT EXISTS notifications (
 -- DONNÉES DE TEST INITIALES
 -- ========================================================
 
--- Compte Professeur de test (prof@attendify.com / prof123)
-INSERT INTO users (email, full_name, password_hash, role)
-VALUES (
-    'prof@attendify.com',
-    'Dr. Yassir Rachid',
-    '$2b$12$GOy4ocyEAAW6M46qERakpetwFTGbBwP9SV4VXCSl9UU.kQIN3cnv.',
-    'professor'
-)
-ON DUPLICATE KEY UPDATE full_name = VALUES(full_name);
-
-INSERT INTO professors (user_id, professor_name, department, subject)
-SELECT user_id, 'Dr. Yassir Rachid', 'Informatique', 'Intelligence Artificielle'
-FROM users WHERE email = 'prof@attendify.com'
-ON DUPLICATE KEY UPDATE professor_name = VALUES(professor_name);
-
 -- Session de test
 INSERT INTO sessions (session_date, course_name, class)
 SELECT CURDATE(), 'Python & IA', 'GI-2A'

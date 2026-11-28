@@ -31,6 +31,12 @@ async def lifespan(app: FastAPI):
         ensure_admin(settings.admin_email, settings.admin_password)
     else:
         print("⚠️ ADMIN_EMAIL ou ADMIN_PASSWORD non défini. Aucun administrateur initial configuré.")
+    if settings.debug:
+        try:
+            from models.user import ensure_demo_professor
+            ensure_demo_professor()
+        except Exception as e:
+            print(f"⚠️ Initialisation du professeur démo ignorée: {e}")
     ClassGroup.ensure_schema()
     Justification.ensure_schema()
     Notification.ensure_schema()
