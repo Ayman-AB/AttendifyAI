@@ -17,6 +17,20 @@ import { api, StudentAttendanceRecord } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Notification from '../components/Notification';
 
+function getSessionDateKey(sessionDate: string) {
+  return sessionDate.slice(0, 10);
+}
+
+function formatSessionDate(sessionDate: string) {
+  const [year, month, day] = getSessionDateKey(sessionDate).split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 export default function StudentAttendance() {
   const { student, user } = useAuth();
   const [records, setRecords] = useState<StudentAttendanceRecord[]>([]);
@@ -95,7 +109,7 @@ export default function StudentAttendance() {
         return false;
       }
       // Filtre date
-      if (selectedDate && !record.session_date.startsWith(selectedDate)) {
+      if (selectedDate && getSessionDateKey(record.session_date) !== selectedDate) {
         return false;
       }
       // Filtre statut
@@ -285,14 +299,20 @@ export default function StudentAttendance() {
 
           {/* Filtre Date */}
           <div>
-            <label className="block text-xs font-semibold text-[#5a6065] dark:text-slate-300 mb-1">
+            <label htmlFor="attendance-date-filter" className="block text-xs font-semibold text-[#5a6065] dark:text-slate-300 mb-1">
               Specific date
             </label>
             <input
+              id="attendance-date-filter"
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="w-full h-10 px-3 rounded border border-[#dbe4f1] bg-[#fafaf8] dark:border-[#28384e] dark:bg-[#080d17] text-sm text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#234c9e]"
+              onClick={(event) => {
+                if (typeof event.currentTarget.showPicker === 'function') {
+                  event.currentTarget.showPicker();
+                }
+              }}
+              className="w-full h-10 px-3 rounded border border-[#dbe4f1] bg-[#fafaf8] dark:border-[#28384e] dark:bg-[#080d17] text-sm text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#234c9e] cursor-pointer"
             />
           </div>
 
@@ -359,13 +379,7 @@ export default function StudentAttendance() {
                   const isPresent = record.status === 'present';
                   const StatusIcon = isPresent ? CheckCircle2 : XCircle;
 
-                  // Formatage de la date en français
-                  const formattedDate = new Date(record.session_date).toLocaleDateString('en-GB', {
-                    weekday: 'short',
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric'
-                  });
+                  const formattedDate = formatSessionDate(record.session_date);
 
                   return (
                     <tr
