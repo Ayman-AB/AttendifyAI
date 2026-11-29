@@ -1,16 +1,26 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Source_Sans_3, Source_Serif_4 } from 'next/font/google';
 import '../index.css';
 import { ThemeProvider } from '../context/ThemeContext';
 import { AuthProvider } from '../context/AuthContext';
 import { Toaster } from 'sonner';
 import { ValidationToastListener } from '../components/Notification';
 
-const inter = Inter({ subsets: ['latin'] });
+const sourceSans = Source_Sans_3({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans',
+});
+
+const sourceSerif = Source_Serif_4({
+  subsets: ['latin'],
+  weight: ['400', '600', '700'],
+  variable: '--font-serif',
+});
 
 export const metadata: Metadata = {
-  title: 'AttendifyAI - Student Attendance System',
-  description: 'AI-powered face recognition attendance system',
+  title: 'AttendifyAI — Academic Attendance Portal',
+  description: 'Institutional facial recognition attendance and registrar ledger',
 };
 
 export default function RootLayout({
@@ -19,8 +29,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+    <html
+      lang="en"
+      className={`${sourceSans.variable} ${sourceSerif.variable}`}
+      suppressHydrationWarning
+    >
+      <body className={sourceSans.className}>
         <ThemeProvider>
           <AuthProvider>
             {children}

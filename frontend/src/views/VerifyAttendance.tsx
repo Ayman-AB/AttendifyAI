@@ -229,25 +229,28 @@ export default function VerifyAttendance() {
       className={`${captureMode === 'kiosk' ? 'max-w-5xl' : 'max-w-3xl'} mx-auto space-y-6 transition-all`}
     >
       {/* Header */}
-      <motion.div variants={itemVariants}>
+      <motion.div variants={itemVariants} className="border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
         <button
           onClick={handleBack}
-          className="flex items-center text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-white mb-4 transition-colors group text-sm cursor-pointer"
+          className="flex items-center text-[#5a6065] dark:text-slate-400 hover:text-[#1a1c1b] dark:hover:text-white mb-4 transition-colors group text-xs font-semibold uppercase tracking-[0.06em] cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4 mr-1.5 group-hover:-translate-x-0.5 transition-transform" />
+          <ArrowLeft className="w-3.5 h-3.5 mr-1.5 group-hover:-translate-x-0.5 transition-transform" />
           Retour
         </button>
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400">
-              <Scan className="w-6 h-6" />
+            <div className="p-2.5 rounded bg-[#f2f5f8] dark:bg-[#1f3a5f]/30 text-[#1f3a5f] dark:text-blue-300">
+              <Scan className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7e848a] dark:text-slate-400">
+                Biometric Verification
+              </p>
+              <h1 className="font-serif text-2xl font-bold text-[#1a1c1b] dark:text-white">
                 Vérifier la Présence par IA
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-[#5a6065] dark:text-slate-400">
                 Module Webcam live ou upload de photo avec persistance automatique en base de données
               </p>
             </div>
@@ -256,9 +259,9 @@ export default function VerifyAttendance() {
           <button
             type="button"
             onClick={() => setShowGuideModal(true)}
-            className="self-start sm:self-center inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-brand-700 dark:text-brand-300 bg-brand-50 hover:bg-brand-100 dark:bg-brand-950/60 dark:hover:bg-brand-900/40 border border-brand-200 dark:border-brand-800 transition-all shadow-xs cursor-pointer group shrink-0"
+            className="self-start sm:self-center inline-flex items-center gap-2 px-3.5 py-2 rounded text-xs font-semibold text-[#1f3a5f] dark:text-blue-300 bg-[#f2f5f8] hover:bg-[#e5ecf4] dark:bg-[#1f3a5f]/30 dark:hover:bg-[#1f3a5f]/50 border border-[#1f3a5f]/20 dark:border-[#2c3138] transition-colors cursor-pointer group shrink-0"
           >
-            <HelpCircle className="w-4 h-4 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform" />
+            <HelpCircle className="w-4 h-4 text-[#1f3a5f] dark:text-blue-400 group-hover:scale-105 transition-transform" />
             <span>Comment ça marche ?</span>
           </button>
         </div>
@@ -286,84 +289,92 @@ export default function VerifyAttendance() {
 
       {/* Formulaire */}
       <motion.div variants={itemVariants} className="card p-6">
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Grille Date & Nom du cours */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                <div className="flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4" />
-                  Date de la séance <span className="text-red-500">*</span>
-                </div>
-              </label>
-              <input
-                type="date"
-                value={formData.session_date}
-                onChange={(e) =>
-                  setFormData({ ...formData, session_date: e.target.value })
-                }
-                className="input-field"
-                disabled={kioskSessionActive}
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                <div className="flex items-center gap-1.5">
-                  <BookOpen className="w-4 h-4" />
-                  Matière / Cours <span className="text-red-500">*</span>
-                </div>
-              </label>
-              <input
-                type="text"
-                value={formData.course_name}
-                onChange={(e) =>
-                  setFormData({ ...formData, course_name: e.target.value })
-                }
-                className="input-field"
-                placeholder="Ex : Python, IA & Vision..."
-                disabled={kioskSessionActive}
-                required
-              />
-            </div>
-          </div>
-
-          {/* Classe */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              <div className="flex items-center gap-1.5">
-                <GraduationCap className="w-4 h-4" />
-                Classe ciblée <span className="text-red-500">*</span>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="space-y-4 border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#7e848a] dark:text-slate-400">
+              Section 1 · Session Specification
+            </p>
+            {/* Grille Date & Nom du cours */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5" />
+                    Date de la séance <span className="text-[#9b2c2c]">*</span>
+                  </div>
+                </label>
+                <input
+                  type="date"
+                  value={formData.session_date}
+                  onChange={(e) =>
+                    setFormData({ ...formData, session_date: e.target.value })
+                  }
+                  className="input-field"
+                  disabled={kioskSessionActive}
+                  required
+                />
               </div>
-            </label>
-            <select
-              value={formData.class_id}
-              onChange={(e) => setFormData({ ...formData, class_id: e.target.value })}
-              className="input-field"
-              required
-              disabled={kioskSessionActive || isLoadingClasses || !!classesError}
-            >
-              <option value="">
-                {isLoadingClasses ? 'Chargement des classes...' : 'Choisir une classe'}
-              </option>
-              {classesList.map((classOption) => (
-                <option key={classOption.id} value={classOption.id}>
-                  {classOption.name} ({classOption.code}) - {classOption.student_count} étudiants
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5" />
+                    Matière / Cours <span className="text-[#9b2c2c]">*</span>
+                  </div>
+                </label>
+                <input
+                  type="text"
+                  value={formData.course_name}
+                  onChange={(e) =>
+                    setFormData({ ...formData, course_name: e.target.value })
+                  }
+                  className="input-field"
+                  placeholder="Ex : Python, IA & Vision..."
+                  disabled={kioskSessionActive}
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Classe */}
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
+                <div className="flex items-center gap-1.5">
+                  <GraduationCap className="w-3.5 h-3.5" />
+                  Classe ciblée <span className="text-[#9b2c2c]">*</span>
+                </div>
+              </label>
+              <select
+                value={formData.class_id}
+                onChange={(e) => setFormData({ ...formData, class_id: e.target.value })}
+                className="input-field"
+                required
+                disabled={kioskSessionActive || isLoadingClasses || !!classesError}
+              >
+                <option value="">
+                  {isLoadingClasses ? 'Chargement des classes...' : 'Choisir une classe'}
                 </option>
-              ))}
-            </select>
-            {classesError ? (
-              <Notification type="error" message={classesError} />
-            ) : !isLoadingClasses && classesList.length === 0 && role !== 'admin' ? (
-              <Notification type="info" message="Aucune classe avec des étudiants ne vous est assignée." />
-            ) : null}
+                {classesList.map((classOption) => (
+                  <option key={classOption.id} value={classOption.id}>
+                    {classOption.name} ({classOption.code}) - {classOption.student_count} étudiants
+                  </option>
+                ))}
+              </select>
+              {classesError ? (
+                <Notification type="error" message={classesError} />
+              ) : !isLoadingClasses && classesList.length === 0 && role !== 'admin' ? (
+                <Notification type="info" message="Aucune classe avec des étudiants ne vous est assignée." />
+              ) : null}
+            </div>
           </div>
 
           {/* ═══ SÉLECTEUR DE MODE & CAPTURE ═══ */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              Mode de capture / Reconnaissance <span className="text-red-500">*</span>
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#7e848a] dark:text-slate-400">
+              Section 2 · Optical Capture
+            </p>
+            <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-2">
+              Mode de capture / Reconnaissance <span className="text-[#9b2c2c]">*</span>
             </label>
 
             {!kioskSessionActive && (
@@ -426,17 +437,17 @@ export default function VerifyAttendance() {
               <button
                 type="submit"
                 disabled={isLoading || isLoadingClasses || !!classesError || groupPhoto.length === 0}
-                className="w-full btn-primary flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg transition-all"
+                className="w-full btn-primary flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {isLoading ? (
                   <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>Traitement IA & Enregistrement en cours...</span>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Traitement IA &amp; Enregistrement en cours...</span>
                   </>
                 ) : (
                   <>
-                    <Scan className="w-5 h-5" />
-                    <span>Lancer la Reconnaissance & Enregistrer</span>
+                    <Scan className="w-4 h-4" />
+                    <span>Lancer la Reconnaissance &amp; Enregistrer</span>
                   </>
                 )}
               </button>
@@ -471,28 +482,28 @@ export default function VerifyAttendance() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowGuideModal(false)}
-              className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity"
+              className="fixed inset-0 bg-[#1a1a1a]/30 backdrop-blur-[2px] transition-opacity"
             />
 
             {/* Modal Box */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 16 }}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 16 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-lg overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 z-10 space-y-5"
+              className="relative w-full max-w-lg overflow-hidden rounded-md bg-white dark:bg-[#1b1f24] border border-[#e2e2de] dark:border-[#2c3138] shadow-xl p-6 z-10 space-y-5"
             >
               {/* Header */}
-              <div className="flex items-start justify-between">
+              <div className="flex items-start justify-between border-b border-[#e2e2de] pb-4 dark:border-[#2c3138]">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+                  <div className="flex h-10 w-10 items-center justify-center rounded bg-[#f2f5f8] text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300 border border-[#1f3a5f]/20">
                     <Sparkles className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                      Comment lancer l'appel IA ?
+                    <h3 className="font-serif text-lg font-bold text-[#1a1c1b] dark:text-white">
+                      Comment lancer l&apos;appel IA ?
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-[#5a6065] dark:text-slate-400">
                       Suivez ces 4 étapes simples pour vérifier la présence
                     </p>
                   </div>
@@ -501,74 +512,74 @@ export default function VerifyAttendance() {
                 <button
                   type="button"
                   onClick={() => setShowGuideModal(false)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="rounded p-1.5 text-[#7e848a] hover:text-[#1a1c1b] dark:hover:text-slate-200 hover:bg-[#efefec] dark:hover:bg-[#232830] transition-colors"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 
               {/* Steps List */}
               <div className="space-y-3">
                 {/* Étape 1 */}
-                <div className="flex items-start gap-3.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white text-xs font-bold shadow-xs">
+                <div className="flex items-start gap-3.5 p-3 rounded bg-[#fafaf8] dark:bg-[#14171a] border border-[#e2e2de] dark:border-[#2c3138]">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#1f3a5f] text-white text-xs font-bold tabular-nums">
                     1
                   </div>
                   <div className="space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
-                      <Calendar className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-[#1a1c1b] dark:text-slate-200">
+                      <Calendar className="w-3.5 h-3.5 text-[#1f3a5f] dark:text-blue-400" />
                       <span>Renseigner la séance</span>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-[#5a6065] dark:text-slate-400">
                       Indiquez la date du jour, le nom du cours (ex: Vision IA), et sélectionnez la classe ciblée.
                     </p>
                   </div>
                 </div>
 
                 {/* Étape 2 */}
-                <div className="flex items-start gap-3.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white text-xs font-bold shadow-xs">
+                <div className="flex items-start gap-3.5 p-3 rounded bg-[#fafaf8] dark:bg-[#14171a] border border-[#e2e2de] dark:border-[#2c3138]">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#1f3a5f] text-white text-xs font-bold tabular-nums">
                     2
                   </div>
                   <div className="space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
-                      <Camera className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-[#1a1c1b] dark:text-slate-200">
+                      <Camera className="w-3.5 h-3.5 text-[#1f3a5f] dark:text-blue-400" />
                       <span>Prendre ou importer la photo</span>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-[#5a6065] dark:text-slate-400">
                       Utilisez la <strong>Pointeuse (individuel)</strong> pour que chaque étudiant scanne son visage un par un devant la caméra, ou basculez vers <strong>Photo de groupe</strong> / <strong>Importer une photo</strong>.
                     </p>
                   </div>
                 </div>
 
                 {/* Étape 3 */}
-                <div className="flex items-start gap-3.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white text-xs font-bold shadow-xs">
+                <div className="flex items-start gap-3.5 p-3 rounded bg-[#fafaf8] dark:bg-[#14171a] border border-[#e2e2de] dark:border-[#2c3138]">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#1f3a5f] text-white text-xs font-bold tabular-nums">
                     3
                   </div>
                   <div className="space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
-                      <Scan className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-[#1a1c1b] dark:text-slate-200">
+                      <Scan className="w-3.5 h-3.5 text-[#1f3a5f] dark:text-blue-400" />
                       <span>Lancer la reconnaissance IA</span>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Cliquez sur le bouton bleu. Le moteur <strong>InsightFace</strong> analyse les visages et les compare aux étudiants enregistrés.
+                    <p className="text-xs text-[#5a6065] dark:text-slate-400">
+                      Cliquez sur le bouton principal. Le moteur <strong>InsightFace</strong> analyse les visages et les compare aux étudiants enregistrés.
                     </p>
                   </div>
                 </div>
 
                 {/* Étape 4 */}
-                <div className="flex items-start gap-3.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white text-xs font-bold shadow-xs">
+                <div className="flex items-start gap-3.5 p-3 rounded bg-[#fafaf8] dark:bg-[#14171a] border border-[#e2e2de] dark:border-[#2c3138]">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#1f3a5f] text-white text-xs font-bold tabular-nums">
                     4
                   </div>
                   <div className="space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
-                      <UserCheck className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-                      <span>Vérifier & Ajuster les présences</span>
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-[#1a1c1b] dark:text-slate-200">
+                      <UserCheck className="w-3.5 h-3.5 text-[#1f3a5f] dark:text-blue-400" />
+                      <span>Vérifier &amp; Ajuster les présences</span>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Consultez la liste des présents/absents. Cliquez sur n'importe quel étudiant pour basculer manuellement son statut si nécessaire.
+                    <p className="text-xs text-[#5a6065] dark:text-slate-400">
+                      Consultez la liste des présents/absents. Cliquez sur n&apos;importe quel étudiant pour basculer manuellement son statut si nécessaire.
                     </p>
                   </div>
                 </div>
@@ -578,10 +589,10 @@ export default function VerifyAttendance() {
               <button
                 type="button"
                 onClick={() => setShowGuideModal(false)}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-md shadow-brand-500/20 transition-all cursor-pointer"
+                className="w-full btn-primary flex items-center justify-center gap-2 py-2.5 px-4 text-sm cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>C'est compris, commencer !</span>
+                <span>C&apos;est compris, commencer !</span>
               </button>
             </motion.div>
           </div>

@@ -202,12 +202,15 @@ export default function ProfessorsList() {
       className="space-y-6"
     >
       {/* Header */}
-      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7e848a] dark:text-slate-400">
+            Faculty Directory
+          </p>
+          <h1 className="mt-1 font-serif text-3xl font-bold tracking-tight text-[#1a1c1b] dark:text-white">
             Professors
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm text-[#5a6065] dark:text-slate-400 mt-1">
             Manage professor accounts
           </p>
         </div>
@@ -217,20 +220,20 @@ export default function ProfessorsList() {
           }}
           className="btn-primary flex items-center gap-2"
         >
-          <Plus className="w-5 h-5" />
+          <Plus className="w-4 h-4" />
           Add Professor
         </button>
       </motion.div>
 
       {/* Search */}
-      <motion.div variants={itemVariants} className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+      <motion.div variants={itemVariants} className="relative max-w-md">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7e848a]" />
         <input
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Search professors..."
-          className="input-field pl-10"
+          className="input-field pl-9"
         />
       </motion.div>
 
@@ -238,44 +241,44 @@ export default function ProfessorsList() {
       <motion.div variants={itemVariants} className="card overflow-hidden">
         {isLoading ? (
           <div className="p-8 text-center">
-            <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin mx-auto" />
+            <div className="w-8 h-8 border-2 border-[#1f3a5f] border-t-transparent rounded-full animate-spin mx-auto" />
           </div>
         ) : filteredProfessors.length === 0 ? (
-          <div className="p-8 text-center">
-            <Users className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-            <p className="text-slate-500 dark:text-slate-400">No professors found</p>
+          <div className="p-10 text-center">
+            <Users className="w-10 h-10 text-[#7e848a] mx-auto mb-3" />
+            <p className="font-serif text-base font-semibold text-[#1a1c1b] dark:text-white">No professors found</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700">
+              <thead className="bg-[#fafaf8] dark:bg-[#181b1f] border-b border-[#e2e2de] dark:border-[#2c3138]">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">Name</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">Email</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase hidden md:table-cell">Department</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase hidden md:table-cell">Subject</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">Status</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">Actions</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.06em] text-[#5a6065] dark:text-slate-400 uppercase">Name</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.06em] text-[#5a6065] dark:text-slate-400 uppercase">Email</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.06em] text-[#5a6065] dark:text-slate-400 uppercase hidden md:table-cell">Department</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.06em] text-[#5a6065] dark:text-slate-400 uppercase hidden md:table-cell">Subject</th>
+                  <th className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.06em] text-[#5a6065] dark:text-slate-400 uppercase">Status</th>
+                  <th className="px-4 py-3 text-right text-[11px] font-semibold tracking-[0.06em] text-[#5a6065] dark:text-slate-400 uppercase">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+              <tbody className="divide-y divide-[#e2e2de] dark:divide-[#2c3138]">
                 {filteredProfessors.map((professor) => (
-                  <tr key={professor.professor_id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                  <tr key={professor.professor_id} className="hover:bg-[#fafaf8] dark:hover:bg-[#232830]/50">
                     <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900 dark:text-white">{professor.professor_name}</p>
+                      <p className="font-medium text-[#1a1c1b] dark:text-white">{professor.professor_name}</p>
                     </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{professor.email}</td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300 hidden md:table-cell">
+                    <td className="px-4 py-3 text-sm text-[#5a6065] dark:text-slate-300">{professor.email}</td>
+                    <td className="px-4 py-3 text-sm text-[#5a6065] dark:text-slate-300 hidden md:table-cell">
                       {professor.department || '-'}
                     </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300 hidden md:table-cell">{professor.subject || '-'}</td>
+                    <td className="px-4 py-3 text-sm text-[#5a6065] dark:text-slate-300 hidden md:table-cell">{professor.subject || '-'}</td>
                     <td className="px-4 py-3">
                       <button
                         onClick={() => handleToggleActive(professor)}
-                        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded border text-xs font-medium ${
                           professor.is_active
-                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400'
-                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                            ? 'border-[#2f6b4f]/30 bg-[#f2f7f4] text-[#2f6b4f] dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                            : 'border-[#e2e2de] bg-[#fafaf8] text-[#5a6065] dark:border-[#2c3138] dark:bg-[#14171a] dark:text-slate-400'
                         }`}
                       >
                         {professor.is_active ? (
@@ -296,14 +299,14 @@ export default function ProfessorsList() {
                         onClick={() => openEditModal(professor)}
                         disabled={isLoadingFormOptions}
                         aria-label={`Edit ${professor.professor_name}`}
-                        className="p-1.5 text-slate-400 hover:text-brand-600 transition-colors"
+                        className="p-1.5 rounded text-[#5a6065] hover:text-[#1f3a5f] hover:bg-[#efefec] dark:text-slate-400 dark:hover:text-blue-300 dark:hover:bg-[#232830] transition-colors"
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleDelete(professor.professor_id)}
                         aria-label={`Delete ${professor.professor_name}`}
-                        className="p-1.5 text-slate-400 hover:text-red-500 transition-colors"
+                        className="p-1.5 rounded text-[#5a6065] hover:text-[#9b2c2c] hover:bg-[#faf2f2] dark:text-slate-400 dark:hover:text-rose-400 dark:hover:bg-rose-950/30 transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -323,23 +326,23 @@ export default function ProfessorsList() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+            className="fixed inset-0 bg-[#1a1a1a]/30 backdrop-blur-[2px] flex items-center justify-center p-4 z-50"
             onClick={() => { setShowAddModal(false); resetForm(); }}
           >
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="card p-6 w-full max-w-xl max-h-[85vh] overflow-y-auto"
+              exit={{ scale: 0.96, opacity: 0 }}
+              className="card p-6 w-full max-w-xl max-h-[85vh] overflow-y-auto shadow-lg"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              <div className="flex items-center justify-between border-b border-[#e2e2de] pb-4 mb-5 dark:border-[#2c3138]">
+                <h2 className="font-serif text-xl font-semibold text-[#1a1c1b] dark:text-white">
                   Add Professor
                 </h2>
                 <button
                   onClick={() => { setShowAddModal(false); resetForm(); }}
-                  className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                  className="p-1 rounded text-[#7e848a] hover:text-[#1a1c1b] dark:hover:text-white"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -350,7 +353,7 @@ export default function ProfessorsList() {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
                     Full Name *
                   </label>
                   <input
@@ -364,16 +367,16 @@ export default function ProfessorsList() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
                     Email *
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7e848a]" />
                     <input
                       type="email"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="input-field pl-10"
+                      className="input-field pl-9"
                       placeholder="professor@email.com"
                       required
                     />
@@ -381,7 +384,7 @@ export default function ProfessorsList() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
                     Password *
                   </label>
                   <input
@@ -396,15 +399,15 @@ export default function ProfessorsList() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
                     Department *
                   </label>
                   <div className="relative">
-                    <Building className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                    <Building className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7e848a]" />
                     <select
                       value={formData.department}
                       onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                      className="input-field pl-10"
+                      className="input-field pl-9"
                       required
                       disabled={isLoadingFormOptions || !!formOptionsError}
                     >
@@ -419,15 +422,15 @@ export default function ProfessorsList() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
                     Class
                   </label>
                   {formOptionsError ? (
                     <Notification type="error" message={formOptionsError} />
                   ) : isLoadingFormOptions ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Loading classes...</p>
+                    <p className="text-sm text-[#5a6065] dark:text-slate-400">Loading classes...</p>
                   ) : classes.length === 0 ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">No classes available.</p>
+                    <p className="text-sm text-[#5a6065] dark:text-slate-400">No classes available.</p>
                   ) : (
                     <select
                       value={String(formData.class_ids[0] ?? '')}
@@ -449,16 +452,16 @@ export default function ProfessorsList() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
                     Subject
                   </label>
                   <div className="relative">
-                    <BookOpen className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                    <BookOpen className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7e848a]" />
                     <input
                       type="text"
                       value={formData.subject}
                       onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                      className="input-field pl-10"
+                      className="input-field pl-9"
                       placeholder="e.g., Mathematics"
                     />
                   </div>
@@ -473,7 +476,7 @@ export default function ProfessorsList() {
                     Cancel
                   </button>
                   <button type="submit" disabled={isLoadingFormOptions || !!formOptionsError} className="btn-primary flex-1 flex items-center justify-center gap-2 disabled:opacity-50">
-                    <Check className="w-5 h-5" />
+                    <Check className="w-4 h-4" />
                     Add Professor
                   </button>
                 </div>
@@ -489,20 +492,20 @@ export default function ProfessorsList() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+            className="fixed inset-0 bg-[#1a1a1a]/30 backdrop-blur-[2px] flex items-center justify-center p-4 z-50"
             onClick={() => {
               if (!isSavingEdit) setEditingProfessor(null);
             }}
           >
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="card p-6 w-full max-w-xl max-h-[85vh] overflow-y-auto"
+              exit={{ scale: 0.96, opacity: 0 }}
+              className="card p-6 w-full max-w-xl max-h-[85vh] overflow-y-auto shadow-lg"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              <div className="flex items-center justify-between border-b border-[#e2e2de] pb-4 mb-5 dark:border-[#2c3138]">
+                <h2 className="font-serif text-xl font-semibold text-[#1a1c1b] dark:text-white">
                   Edit Professor
                 </h2>
                 <button
@@ -510,7 +513,7 @@ export default function ProfessorsList() {
                   onClick={() => setEditingProfessor(null)}
                   disabled={isSavingEdit}
                   aria-label="Close edit professor form"
-                  className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                  className="p-1 rounded text-[#7e848a] hover:text-[#1a1c1b] dark:hover:text-white"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -522,7 +525,7 @@ export default function ProfessorsList() {
 
               <form onSubmit={handleEditSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
                     Full Name *
                   </label>
                   <input
@@ -535,31 +538,31 @@ export default function ProfessorsList() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
                     Email *
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7e848a]" />
                     <input
                       type="email"
                       value={editFormData.email}
                       onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
-                      className="input-field pl-10"
+                      className="input-field pl-9"
                       required
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
                     Department
                   </label>
                   <div className="relative">
-                    <Building className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                    <Building className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7e848a]" />
                     <select
                       value={editFormData.department}
                       onChange={(e) => setEditFormData({ ...editFormData, department: e.target.value })}
-                      className="input-field pl-10"
+                      className="input-field pl-9"
                       required
                       disabled={isLoadingFormOptions || !!formOptionsError}
                     >
@@ -577,15 +580,15 @@ export default function ProfessorsList() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
                     Class
                   </label>
                   {formOptionsError ? (
                     <Notification type="error" message={formOptionsError} />
                   ) : isLoadingFormOptions ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Loading classes...</p>
+                    <p className="text-sm text-[#5a6065] dark:text-slate-400">Loading classes...</p>
                   ) : classes.length === 0 ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">No classes available.</p>
+                    <p className="text-sm text-[#5a6065] dark:text-slate-400">No classes available.</p>
                   ) : (
                     <select
                       value={String(editFormData.class_ids[0] ?? '')}
@@ -607,16 +610,16 @@ export default function ProfessorsList() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
                     Subject
                   </label>
                   <div className="relative">
-                    <BookOpen className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                    <BookOpen className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7e848a]" />
                     <input
                       type="text"
                       value={editFormData.subject}
                       onChange={(e) => setEditFormData({ ...editFormData, subject: e.target.value })}
-                      className="input-field pl-10"
+                      className="input-field pl-9"
                     />
                   </div>
                 </div>
@@ -642,7 +645,7 @@ export default function ProfessorsList() {
                       </>
                     ) : (
                       <>
-                        <Check className="w-5 h-5" />
+                        <Check className="w-4 h-4" />
                         Save Changes
                       </>
                     )}

@@ -117,21 +117,24 @@ export default function StudentAttendance() {
 
   // Déterminer la couleur du taux d'assiduité
   const getRateColor = (rate: number) => {
-    if (rate >= 85) return 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800';
-    if (rate >= 70) return 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800';
-    return 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800';
+    if (rate >= 85) return 'text-[#2f6b4f] dark:text-emerald-400 bg-[#f2f7f4] dark:bg-emerald-950/40 border-[#2f6b4f]/30 dark:border-emerald-800';
+    if (rate >= 70) return 'text-[#8a6d1d] dark:text-amber-400 bg-[#faf6ed] dark:bg-amber-950/40 border-[#8a6d1d]/30 dark:border-amber-800';
+    return 'text-[#9b2c2c] dark:text-rose-400 bg-[#faf2f2] dark:bg-rose-950/40 border-[#9b2c2c]/30 dark:border-rose-800';
   };
 
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-5 dark:border-slate-800">
+      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Historique d'assiduité
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7e848a] dark:text-slate-400">
+            Attendance Record
+          </p>
+          <h1 className="mt-1 font-serif text-3xl font-bold tracking-tight text-[#1a1c1b] dark:text-white">
+            Historique d&apos;assiduité
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Suivi détaillé de vos présences et calcul automatique du taux d'assiduité.
+          <p className="mt-1 text-sm text-[#5a6065] dark:text-slate-400">
+            Suivi détaillé de vos présences et calcul automatique du taux d&apos;assiduité.
           </p>
         </div>
       </header>
@@ -144,28 +147,28 @@ export default function StudentAttendance() {
       {/* ═══ CARTES STATISTIQUES (Taux & Compteurs) ═══ */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Taux d'assiduité global */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
+        <div className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Taux d'assiduité
+            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
+              Taux d&apos;assiduité
             </span>
-            <div className={`p-2 rounded-xl border ${getRateColor(stats.attendanceRate)}`}>
+            <div className={`p-2 rounded border ${getRateColor(stats.attendanceRate)}`}>
               <TrendingUp className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            <span className="font-serif text-3xl font-bold tracking-tight text-[#1a1c1b] dark:text-white tabular-nums">
               {stats.attendanceRate}%
             </span>
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-medium text-[#5a6065] dark:text-slate-400">
               {stats.attendanceRate >= 80 ? 'Bonne assiduité' : 'À surveiller'}
             </span>
           </div>
           {/* Barre de progression */}
-          <div className="mt-3 h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div className="mt-3 h-1.5 w-full rounded-full bg-[#efefec] dark:bg-[#232830] overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
-                stats.attendanceRate >= 80 ? 'bg-emerald-500' : stats.attendanceRate >= 70 ? 'bg-amber-500' : 'bg-red-500'
+                stats.attendanceRate >= 80 ? 'bg-[#2f6b4f]' : stats.attendanceRate >= 70 ? 'bg-[#8a6d1d]' : 'bg-[#9b2c2c]'
               }`}
               style={{ width: `${Math.min(100, Math.max(0, stats.attendanceRate))}%` }}
             />
@@ -173,86 +176,86 @@ export default function StudentAttendance() {
         </div>
 
         {/* Compteur d'absences */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
+        <div className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
               Total Absences
             </span>
-            <div className="p-2 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50">
+            <div className="p-2 rounded bg-[#faf2f2] dark:bg-rose-950/40 text-[#9b2c2c] dark:text-rose-400 border border-[#9b2c2c]/30 dark:border-rose-900/50">
               <XCircle className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold tracking-tight text-red-600 dark:text-red-400">
+            <span className="font-serif text-3xl font-bold tracking-tight text-[#9b2c2c] dark:text-rose-400 tabular-nums">
               {stats.absentCount}
             </span>
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-medium text-[#5a6065] dark:text-slate-400">
               {stats.absentCount === 1 ? 'séance manquée' : 'séances manquées'}
             </span>
           </div>
-          <p className="mt-2 text-xs text-slate-400">
+          <p className="mt-2 text-xs text-[#7e848a]">
             {stats.absentCount === 0 ? 'Aucune absence constatée' : 'Pensez à justifier vos absences'}
           </p>
         </div>
 
         {/* Présences validées */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
+        <div className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
               Présences
             </span>
-            <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50">
+            <div className="p-2 rounded bg-[#f2f7f4] dark:bg-emerald-950/40 text-[#2f6b4f] dark:text-emerald-400 border border-[#2f6b4f]/30 dark:border-emerald-900/50">
               <CheckCircle2 className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">
+            <span className="font-serif text-3xl font-bold tracking-tight text-[#2f6b4f] dark:text-emerald-400 tabular-nums">
               {stats.presentCount}
             </span>
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-medium text-[#5a6065] dark:text-slate-400">
               séances validées
             </span>
           </div>
-          <p className="mt-2 text-xs text-slate-400">
-            Reconnaissance faciale & validation
+          <p className="mt-2 text-xs text-[#7e848a]">
+            Reconnaissance faciale &amp; validation
           </p>
         </div>
 
         {/* Total séances */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
+        <div className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
               Total Séances
             </span>
-            <div className="p-2 rounded-xl bg-brand-50 dark:bg-brand-950/40 text-brand-600 dark:text-brand-400 border border-brand-200 dark:border-brand-900/50">
+            <div className="p-2 rounded bg-[#f2f5f8] dark:bg-[#1f3a5f]/30 text-[#1f3a5f] dark:text-blue-300 border border-[#1f3a5f]/20 dark:border-[#2c3138]">
               <CalendarDays className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            <span className="font-serif text-3xl font-bold tracking-tight text-[#1a1c1b] dark:text-white tabular-nums">
               {stats.totalSessions}
             </span>
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-medium text-[#5a6065] dark:text-slate-400">
               séances au total
             </span>
           </div>
-          <p className="mt-2 text-xs text-slate-400">
-            Historique depuis le début d'année
+          <p className="mt-2 text-xs text-[#7e848a]">
+            Historique depuis le début d&apos;année
           </p>
         </div>
       </section>
 
       {/* ═══ BARRE DE FILTRES (Matière / Date / Statut) ═══ */}
-      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3">
+      <section className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5a6065] dark:text-slate-400">
             <Filter className="w-3.5 h-3.5" />
-            <span>Filtrer l'historique</span>
+            <span>Filtrer l&apos;historique</span>
           </div>
           {hasActiveFilters && (
             <button
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 text-xs text-brand-600 hover:text-brand-700 dark:text-brand-400 font-medium cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs text-[#1f3a5f] hover:text-[#152740] dark:text-blue-400 font-semibold cursor-pointer transition-colors"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Réinitialiser</span>
@@ -263,13 +266,13 @@ export default function StudentAttendance() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {/* Filtre Matière */}
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-[#5a6065] dark:text-slate-300 mb-1">
               Matière / Cours
             </label>
             <select
               value={selectedCourse}
               onChange={(e) => setSelectedCourse(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50/50 dark:border-slate-700 dark:bg-slate-800/60 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              className="w-full h-10 px-3 rounded border border-[#e2e2de] bg-[#fafaf8] dark:border-[#2c3138] dark:bg-[#14171a] text-sm text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#1f3a5f]"
             >
               <option value="all">Toutes les matières</option>
               {uniqueCourses.map((course) => (
@@ -282,26 +285,26 @@ export default function StudentAttendance() {
 
           {/* Filtre Date */}
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-[#5a6065] dark:text-slate-300 mb-1">
               Date spécifique
             </label>
             <input
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50/50 dark:border-slate-700 dark:bg-slate-800/60 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              className="w-full h-10 px-3 rounded border border-[#e2e2de] bg-[#fafaf8] dark:border-[#2c3138] dark:bg-[#14171a] text-sm text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#1f3a5f]"
             />
           </div>
 
           {/* Filtre Statut */}
           <div>
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-[#5a6065] dark:text-slate-300 mb-1">
               Statut de présence
             </label>
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value as any)}
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50/50 dark:border-slate-700 dark:bg-slate-800/60 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              className="w-full h-10 px-3 rounded border border-[#e2e2de] bg-[#fafaf8] dark:border-[#2c3138] dark:bg-[#14171a] text-sm text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#1f3a5f]"
             >
               <option value="all">Tous les statuts ({records.length})</option>
               <option value="present">Présents uniquement ({stats.presentCount})</option>
@@ -312,21 +315,21 @@ export default function StudentAttendance() {
       </section>
 
       {/* ═══ TABLEAU DE L'HISTORIQUE ═══ */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-xs">
+      <section className="overflow-hidden rounded-md border border-[#e2e2de] bg-white dark:border-[#2c3138] dark:bg-[#1b1f24]">
         {isLoading ? (
           <div className="flex min-h-60 flex-col items-center justify-center gap-3 p-8">
-            <div className="h-8 w-8 animate-spin rounded-full border-3 border-brand-600 border-t-transparent" />
-            <p className="text-xs text-slate-500 dark:text-slate-400">Chargement de l'historique...</p>
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1f3a5f] border-t-transparent" />
+            <p className="text-xs text-[#5a6065] dark:text-slate-400">Chargement de l&apos;historique...</p>
           </div>
         ) : filteredRecords.length === 0 ? (
           <div className="flex min-h-60 flex-col items-center justify-center p-8 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 mb-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded bg-[#efefec] dark:bg-[#232830] text-[#7e848a] mb-3">
               <CalendarDays className="h-6 w-6" />
             </div>
-            <h3 className="text-base font-semibold text-slate-800 dark:text-slate-200">
+            <h3 className="font-serif text-base font-semibold text-[#1a1c1b] dark:text-slate-200">
               {hasActiveFilters ? 'Aucune séance ne correspond aux critères' : 'Aucun historique enregistré'}
             </h3>
-            <p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 max-w-sm text-xs text-[#5a6065] dark:text-slate-400">
               {hasActiveFilters
                 ? 'Essayez de modifier vos filtres de matière ou de date pour afficher plus de résultats.'
                 : 'Les séances apparaîtront ici dès que l\'appel aura été validé par un professeur.'}
@@ -334,7 +337,7 @@ export default function StudentAttendance() {
             {hasActiveFilters && (
               <button
                 onClick={handleResetFilters}
-                className="mt-4 px-4 py-2 rounded-xl text-xs font-semibold text-brand-600 hover:text-brand-700 bg-brand-50 dark:bg-brand-950/40 hover:bg-brand-100 transition-colors cursor-pointer"
+                className="mt-4 px-4 py-2 rounded text-xs font-semibold text-[#1f3a5f] hover:text-[#152740] bg-[#f2f5f8] border border-[#1f3a5f]/20 dark:bg-[#1f3a5f]/30 dark:text-blue-300 transition-colors cursor-pointer"
               >
                 Effacer les filtres
               </button>
@@ -343,7 +346,7 @@ export default function StudentAttendance() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50/75 dark:border-slate-800 dark:bg-slate-950/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <thead className="border-b border-[#e2e2de] bg-[#fafaf8] dark:border-[#2c3138] dark:bg-[#181b1f] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
                 <tr>
                   <th scope="col" className="px-5 py-3.5">Date</th>
                   <th scope="col" className="px-5 py-3.5">Matière / Cours</th>
@@ -351,7 +354,7 @@ export default function StudentAttendance() {
                   <th scope="col" className="px-5 py-3.5">Statut</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+              <tbody className="divide-y divide-[#e2e2de] dark:divide-[#2c3138]">
                 {filteredRecords.map((record) => {
                   const isPresent = record.status === 'present';
                   const StatusIcon = isPresent ? CheckCircle2 : XCircle;
@@ -367,27 +370,27 @@ export default function StudentAttendance() {
                   return (
                     <tr
                       key={record.attendance_id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                      className="hover:bg-[#fafaf8] dark:hover:bg-[#232830]/40 transition-colors"
                     >
                       {/* Date */}
-                      <td className="whitespace-nowrap px-5 py-4 font-medium text-slate-800 dark:text-slate-200">
+                      <td className="whitespace-nowrap px-5 py-4 font-medium text-[#1a1c1b] dark:text-slate-200 tabular-nums">
                         <div className="flex items-center gap-2">
-                          <Calendar className="w-4 h-4 text-slate-400" />
+                          <Calendar className="w-4 h-4 text-[#7e848a]" />
                           <span>{formattedDate}</span>
                         </div>
                       </td>
 
                       {/* Cours */}
-                      <td className="px-5 py-4 text-slate-700 dark:text-slate-300">
+                      <td className="px-5 py-4 text-[#1a1c1b] dark:text-slate-300">
                         <div className="flex items-center gap-2 font-medium">
-                          <BookOpen className="w-4 h-4 text-brand-500" />
+                          <BookOpen className="w-4 h-4 text-[#1f3a5f] dark:text-blue-400" />
                           <span>{record.course_name || 'Cours standard'}</span>
                         </div>
                       </td>
 
                       {/* Classe */}
-                      <td className="px-5 py-4 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-medium">
+                      <td className="px-5 py-4 text-xs text-[#5a6065] dark:text-slate-400">
+                        <span className="px-2 py-0.5 rounded border border-[#e2e2de] bg-[#fafaf8] dark:border-[#2c3138] dark:bg-[#14171a] font-medium">
                           {record.class || record.class_name || 'Toute classe'}
                         </span>
                       </td>
@@ -395,10 +398,10 @@ export default function StudentAttendance() {
                       {/* Statut */}
                       <td className="px-5 py-4">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border ${
+                          className={`inline-flex items-center gap-1.5 rounded px-2.5 py-0.5 text-xs font-semibold border ${
                             isPresent
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                              : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800'
+                              ? 'bg-[#f2f7f4] text-[#2f6b4f] border-[#2f6b4f]/30 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                              : 'bg-[#faf2f2] text-[#9b2c2c] border-[#9b2c2c]/30 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
                           }`}
                         >
                           <StatusIcon className="h-3.5 w-3.5" />

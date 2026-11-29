@@ -85,19 +85,19 @@ export default function ProcessStatus({
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="p-5 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 shadow-sm space-y-4"
+      className="p-5 rounded-md bg-white dark:bg-[#1b1f24] border border-[#e2e2de] dark:border-[#2c3138] space-y-4"
     >
       {/* Header Statut */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400">
+          <div className="p-2 rounded bg-[#f2f5f8] dark:bg-[#1f3a5f]/30 text-[#1f3a5f] dark:text-blue-300">
             <Sparkles className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Pipeline de Traitement IA & Base de Données
+            <h3 className="font-serif text-sm font-semibold text-[#1a1c1b] dark:text-white">
+              Pipeline de Traitement IA &amp; Base de Données
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#5a6065] dark:text-slate-400">
               Statut en temps réel du processus de reconnaissance
             </p>
           </div>
@@ -105,7 +105,7 @@ export default function ProcessStatus({
 
         {/* Badge Résultat Global */}
         {step === 'completed' && (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold bg-[#f2f7f4] text-[#2f6b4f] dark:bg-emerald-900/30 dark:text-emerald-300 border border-[#2f6b4f]/30 dark:border-emerald-800 tabular-nums">
             <CheckCircle2 className="w-3.5 h-3.5" />
             Enregistré en Base de Données
             {sessionId ? ` (#${sessionId})` : ''}
@@ -113,14 +113,14 @@ export default function ProcessStatus({
         )}
 
         {step === 'error' && (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300 border border-red-200 dark:border-red-800">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold bg-[#faf2f2] text-[#9b2c2c] dark:bg-rose-900/30 dark:text-rose-300 border border-[#9b2c2c]/30 dark:border-rose-800">
             <AlertCircle className="w-3.5 h-3.5" />
             Échec du Processus
           </span>
         )}
 
         {(step === 'uploading' || step === 'analyzing' || step === 'saving') && (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold bg-[#faf6ed] text-[#8a6d1d] dark:bg-amber-900/30 dark:text-amber-300 border border-[#8a6d1d]/30 dark:border-amber-800">
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
             Traitement en cours...
           </span>
@@ -136,34 +136,34 @@ export default function ProcessStatus({
           return (
             <div
               key={item.id}
-              className={`p-3.5 rounded-xl border transition-all ${
+              className={`p-3.5 rounded border transition-all ${
                 status === 'done'
-                  ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200'
+                  ? 'bg-[#f2f7f4] dark:bg-emerald-950/20 border-[#2f6b4f]/30 dark:border-emerald-800/60 text-[#2f6b4f] dark:text-emerald-200'
                   : status === 'active'
-                  ? 'bg-brand-50/80 dark:bg-brand-950/30 border-brand-300 dark:border-brand-700 text-brand-900 dark:text-brand-200 ring-2 ring-brand-400/20'
+                  ? 'bg-[#f2f5f8] dark:bg-[#1f3a5f]/30 border-[#1f3a5f]/40 dark:border-blue-700 text-[#1f3a5f] dark:text-blue-200'
                   : status === 'error'
-                  ? 'bg-red-50/60 dark:bg-red-950/20 border-red-200 dark:border-red-800/60 text-red-900 dark:text-red-200'
-                  : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 opacity-60'
+                  ? 'bg-[#faf2f2] dark:bg-rose-950/20 border-[#9b2c2c]/30 dark:border-rose-800/60 text-[#9b2c2c] dark:text-rose-200'
+                  : 'bg-[#fafaf8] dark:bg-[#14171a] border-[#e2e2de] dark:border-[#2c3138] text-[#7e848a] dark:text-slate-400 opacity-70'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
                 <div
-                  className={`p-1.5 rounded-lg ${
+                  className={`p-1.5 rounded ${
                     status === 'done'
-                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'
+                      ? 'bg-white/80 text-[#2f6b4f] dark:bg-emerald-900/50 dark:text-emerald-300'
                       : status === 'active'
-                      ? 'bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300'
+                      ? 'bg-white/80 text-[#1f3a5f] dark:bg-[#1f3a5f]/50 dark:text-blue-300'
                       : status === 'error'
-                      ? 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300'
-                      : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
+                      ? 'bg-white/80 text-[#9b2c2c] dark:bg-rose-900/50 dark:text-rose-300'
+                      : 'bg-[#efefec] dark:bg-[#232830] text-[#7e848a] dark:text-slate-400'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
                 </div>
 
-                {status === 'done' && <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
-                {status === 'active' && <Loader2 className="w-4 h-4 text-brand-600 dark:text-brand-400 animate-spin" />}
-                {status === 'error' && <AlertCircle className="w-4 h-4 text-red-500" />}
+                {status === 'done' && <CheckCircle2 className="w-4 h-4 text-[#2f6b4f] dark:text-emerald-400" />}
+                {status === 'active' && <Loader2 className="w-4 h-4 text-[#1f3a5f] dark:text-blue-400 animate-spin" />}
+                {status === 'error' && <AlertCircle className="w-4 h-4 text-[#9b2c2c]" />}
               </div>
 
               <p className="text-xs font-semibold">{item.label}</p>
@@ -180,20 +180,20 @@ export default function ProcessStatus({
 
       {/* Message de confirmation de sauvegarde en base */}
       {step === 'completed' && (
-        <div className="p-3 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300">
+        <div className="p-3 bg-[#f2f7f4] dark:bg-emerald-900/20 border border-[#2f6b4f]/30 dark:border-emerald-800 rounded flex flex-wrap items-center justify-between gap-2 text-xs text-[#2f6b4f] dark:text-emerald-300">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#2f6b4f] dark:text-emerald-400 flex-shrink-0" />
             <span>
-              La session a été persistée dans la base MySQL. 
+              La session a été persistée dans la base MySQL.
               {stats && (
-                <strong className="ml-1 font-semibold">
+                <strong className="ml-1 font-semibold tabular-nums">
                   ({stats.present} présents / {stats.total} inscrits)
                 </strong>
               )}
             </span>
           </div>
           {sessionId && (
-            <span className="font-mono bg-emerald-100 dark:bg-emerald-800/50 px-2 py-0.5 rounded text-[11px]">
+            <span className="font-mono bg-white/80 dark:bg-emerald-800/50 px-2 py-0.5 rounded border border-[#2f6b4f]/20 text-[11px] tabular-nums">
               Session ID : {sessionId}
             </span>
           )}

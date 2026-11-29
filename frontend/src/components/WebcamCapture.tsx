@@ -52,8 +52,8 @@ export default function WebcamCapture({ onCapture, onReset }: WebcamCaptureProps
 
   return (
     <div className="w-full max-w-lg mx-auto flex flex-col items-center">
-      <div className="relative w-full aspect-video bg-slate-900 rounded-2xl overflow-hidden shadow-inner border border-slate-800 flex items-center justify-center">
-        
+      <div className="relative w-full aspect-video bg-[#1a1c1b] rounded-md overflow-hidden border border-[#e2e2de] dark:border-[#2c3138] flex items-center justify-center">
+
         {previewImage ? (
           <>
             <img
@@ -61,21 +61,21 @@ export default function WebcamCapture({ onCapture, onReset }: WebcamCaptureProps
               alt="Capture de présence"
               className="w-full h-full object-cover"
             />
-            <div className="absolute top-3 left-3 bg-emerald-600/90 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full shadow">
+            <div className="absolute top-3 left-3 bg-[#2f6b4f] text-white text-xs font-semibold px-2.5 py-1 rounded">
               ✓ Photo capturée
             </div>
           </>
         ) : cameraError ? (
           <>
             <Notification type="error" message={`Caméra indisponible: ${cameraError}`} />
-            <div className="p-6 text-center text-red-400">
+            <div className="p-6 text-center text-rose-400">
               <p className="font-semibold text-base mb-1">Caméra indisponible</p>
             </div>
           </>
         ) : (
           <>
             {!isCameraReady && (
-              <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm animate-pulse">
+              <div className="absolute inset-0 flex items-center justify-center text-slate-300 text-sm animate-pulse">
                 Activation de la caméra...
               </div>
             )}
@@ -99,9 +99,9 @@ export default function WebcamCapture({ onCapture, onReset }: WebcamCaptureProps
             />
 
             {isCameraReady && (
-              <div className="absolute top-3 left-3 flex items-center gap-2 bg-black/60 backdrop-blur-md text-white text-xs font-bold px-3 py-1.5 rounded-full border border-white/10">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping absolute" />
-                <span className="w-2.5 h-2.5 rounded-full bg-red-600 relative" />
+              <div className="absolute top-3 left-3 flex items-center gap-2 bg-[#1a1c1b]/80 text-white text-xs font-semibold px-2.5 py-1 rounded border border-white/15">
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-ping absolute" />
+                <span className="w-2 h-2 rounded-full bg-red-600 relative" />
                 <span>LIVE</span>
               </div>
             )}
@@ -114,7 +114,7 @@ export default function WebcamCapture({ onCapture, onReset }: WebcamCaptureProps
           <button
             type="button"
             onClick={handleRetake}
-            className="w-full py-3 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm transition flex items-center justify-center gap-2"
+            className="w-full btn-secondary py-2.5 px-5 flex items-center justify-center gap-2"
           >
             🔄 Reprendre la photo
           </button>
@@ -123,7 +123,7 @@ export default function WebcamCapture({ onCapture, onReset }: WebcamCaptureProps
             type="button"
             onClick={handleCapture}
             disabled={!isCameraReady || !!cameraError}
-            className="w-full py-3 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2"
+            className="w-full btn-primary py-2.5 px-5 flex items-center justify-center gap-2 disabled:opacity-50"
           >
             📸 Capturer
           </button>

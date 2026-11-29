@@ -348,36 +348,36 @@ export default function KioskCheckInScanner({
 
   const frameBorderClass =
     banner?.tone === 'success'
-      ? 'border-emerald-400 shadow-[0_0_24px_rgba(16,185,129,0.45)]'
+      ? 'border-[#2f6b4f] shadow-[0_0_24px_rgba(47,107,79,0.45)]'
       : banner?.tone === 'warning'
-        ? 'border-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.35)]'
-        : 'border-brand-400/80';
+        ? 'border-[#8a6d1d] shadow-[0_0_20px_rgba(138,109,29,0.35)]'
+        : 'border-[#1f3a5f]/80 dark:border-blue-400/80';
 
   const bannerClasses =
     banner?.tone === 'success'
-      ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100'
+      ? 'border-[#2f6b4f]/30 bg-[#f2f7f4] text-[#2f6b4f] dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100'
       : banner?.tone === 'info'
-        ? 'border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-100'
+        ? 'border-[#1f3a5f]/30 bg-[#f2f5f8] text-[#1f3a5f] dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-100'
         : banner?.tone === 'warning'
-          ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100'
-          : 'border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-100';
+          ? 'border-[#8a6d1d]/30 bg-[#faf6ed] text-[#8a6d1d] dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100'
+          : 'border-[#e2e2de] bg-[#fafaf8] text-[#1a1c1b] dark:border-[#2c3138] dark:bg-[#14171a] dark:text-slate-100';
 
   return (
     <div className="space-y-4">
       <div className="grid gap-5 lg:grid-cols-5">
         {/* Live Camera Terminal */}
         <div className="lg:col-span-3 space-y-3">
-          <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-inner">
+          <div className="relative aspect-video w-full overflow-hidden rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-[#1a1c1b]">
             {cameraError ? (
-              <div className="flex h-full flex-col items-center justify-center p-6 text-center text-red-400">
+              <div className="flex h-full flex-col items-center justify-center p-6 text-center text-rose-400">
                 <AlertTriangle className="mb-2 h-8 w-8" />
                 <p className="font-semibold">Caméra indisponible</p>
-                <p className="mt-1 text-xs text-slate-400">{cameraError}</p>
+                <p className="mt-1 text-xs text-slate-300">{cameraError}</p>
               </div>
             ) : (
               <>
                 {!isCameraReady && (
-                  <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-400 animate-pulse">
+                  <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-300 animate-pulse">
                     Activation de la caméra...
                   </div>
                 )}
@@ -404,15 +404,15 @@ export default function KioskCheckInScanner({
                 {isCameraReady && (
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                     <div
-                      className={`h-48 w-40 sm:h-56 sm:w-44 rounded-3xl border-2 transition-all duration-300 ${frameBorderClass}`}
+                      className={`h-48 w-40 sm:h-56 sm:w-44 rounded-lg border-2 transition-all duration-300 ${frameBorderClass}`}
                     />
                   </div>
                 )}
 
                 {/* Status badge top-left */}
-                <div className="absolute top-3 left-3 flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
+                <div className="absolute top-3 left-3 flex items-center gap-2 rounded border border-white/15 bg-[#1a1c1b]/80 px-2.5 py-1 text-xs font-semibold text-white">
                   <span
-                    className={`h-2.5 w-2.5 rounded-full ${
+                    className={`h-2 w-2 rounded-full ${
                       autoScanEnabled ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
                     }`}
                   />
@@ -430,7 +430,7 @@ export default function KioskCheckInScanner({
                   type="button"
                   onClick={() => setSoundEnabled((v) => !v)}
                   title={soundEnabled ? 'Couper le bip sonore' : 'Activer le bip sonore'}
-                  className="absolute top-3 right-3 rounded-full border border-white/15 bg-black/65 p-2 text-white backdrop-blur-md hover:bg-black/80 transition"
+                  className="absolute top-3 right-3 rounded border border-white/15 bg-[#1a1c1b]/80 p-2 text-white hover:bg-[#1a1c1b] transition"
                 >
                   {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
                 </button>
@@ -439,15 +439,15 @@ export default function KioskCheckInScanner({
           </div>
 
           {banner && (
-            <div role="status" className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${bannerClasses}`}>
+            <div role="status" className={`flex items-start gap-3 rounded border px-4 py-3 text-sm ${bannerClasses}`}>
               {banner.tone === 'success' ? (
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#2f6b4f] dark:text-emerald-400" />
               ) : banner.tone === 'info' ? (
-                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" />
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#1f3a5f] dark:text-sky-400" />
               ) : banner.tone === 'warning' ? (
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#8a6d1d] dark:text-amber-400" />
               ) : (
-                <ScanFace className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" />
+                <ScanFace className="mt-0.5 h-5 w-5 shrink-0 text-[#5a6065]" />
               )}
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{banner.title}</p>
@@ -457,8 +457,8 @@ export default function KioskCheckInScanner({
           )}
 
           {allCheckedIn && (
-            <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
-              Tous les étudiants de la classe sont pointés ! Cliquez sur « Terminer & Enregistrer l’appel » pour finaliser.
+            <div className="rounded border border-[#2f6b4f]/30 bg-[#f2f7f4] px-4 py-2.5 text-xs font-semibold text-[#2f6b4f] dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+              Tous les étudiants de la classe sont pointés ! Cliquez sur « Terminer &amp; Enregistrer l’appel » pour finaliser.
             </div>
           )}
 
@@ -496,7 +496,7 @@ export default function KioskCheckInScanner({
               type="button"
               onClick={handleFinishSession}
               disabled={isFinishing}
-              className="w-full btn-primary flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700"
+              className="w-full btn-primary flex items-center justify-center gap-2 bg-[#2f6b4f] hover:bg-[#24543e]"
             >
               {isFinishing ? (
                 <>
@@ -506,7 +506,7 @@ export default function KioskCheckInScanner({
               ) : (
                 <>
                   <Square className="h-4 w-4" />
-                  <span>Terminer & Enregistrer l’appel ({checkedInStudents.length}/{totalStudents} présents)</span>
+                  <span>Terminer &amp; Enregistrer l’appel ({checkedInStudents.length}/{totalStudents} présents)</span>
                 </>
               )}
             </button>
@@ -514,32 +514,32 @@ export default function KioskCheckInScanner({
         </div>
 
         {/* Live Attendance Tally & Roster */}
-        <div className="lg:col-span-2 flex flex-col rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-          <div className="space-y-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+        <div className="lg:col-span-2 flex flex-col rounded-md border border-[#e2e2de] bg-white p-4 dark:border-[#2c3138] dark:bg-[#1b1f24]">
+          <div className="space-y-2 border-b border-[#e2e2de] pb-3 dark:border-[#2c3138]">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
                 Progression en direct
               </span>
-              <span className="text-sm font-bold tabular-nums text-brand-700 dark:text-brand-300">
+              <span className="text-sm font-bold tabular-nums text-[#1f3a5f] dark:text-blue-300">
                 {checkedInStudents.length} / {totalStudents} ({progressPct}%)
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[#efefec] dark:bg-[#232830]">
               <div
-                className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                className="h-full rounded-full bg-[#2f6b4f] transition-all duration-300"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
           </div>
 
-          <div className="mt-3 flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+          <div className="mt-3 flex gap-1 rounded border border-[#e2e2de] bg-[#fafaf8] p-1 dark:border-[#2c3138] dark:bg-[#14171a]">
             <button
               type="button"
               onClick={() => setRosterTab('checked_in')}
-              className={`flex-1 flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition ${
+              className={`flex-1 flex items-center justify-center gap-1.5 rounded py-1.5 text-xs font-semibold transition tabular-nums ${
                 rosterTab === 'checked_in'
-                  ? 'bg-white text-emerald-700 shadow-xs dark:bg-slate-700 dark:text-emerald-300'
-                  : 'text-slate-600 dark:text-slate-400'
+                  ? 'bg-white text-[#2f6b4f] border border-[#e2e2de] dark:bg-[#232830] dark:border-[#2c3138] dark:text-emerald-300'
+                  : 'text-[#5a6065] dark:text-slate-400'
               }`}
             >
               <UserCheck className="h-3.5 w-3.5" />
@@ -548,10 +548,10 @@ export default function KioskCheckInScanner({
             <button
               type="button"
               onClick={() => setRosterTab('pending')}
-              className={`flex-1 flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition ${
+              className={`flex-1 flex items-center justify-center gap-1.5 rounded py-1.5 text-xs font-semibold transition tabular-nums ${
                 rosterTab === 'pending'
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
-                  : 'text-slate-600 dark:text-slate-400'
+                  ? 'bg-white text-[#1a1c1b] border border-[#e2e2de] dark:bg-[#232830] dark:border-[#2c3138] dark:text-white'
+                  : 'text-[#5a6065] dark:text-slate-400'
               }`}
             >
               <Users className="h-3.5 w-3.5" />
@@ -562,7 +562,7 @@ export default function KioskCheckInScanner({
           <div className="mt-3 max-h-72 flex-1 space-y-2 overflow-y-auto pr-1">
             {rosterTab === 'checked_in' ? (
               checkedInStudents.length === 0 ? (
-                <p className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                <p className="py-8 text-center text-xs text-[#7e848a] dark:text-slate-400">
                   Aucun étudiant pointé pour l’instant.
                 </p>
               ) : (
@@ -571,23 +571,23 @@ export default function KioskCheckInScanner({
                   return (
                     <div
                       key={student.student_id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-emerald-100 bg-emerald-50/50 px-3 py-2 text-xs dark:border-emerald-900/50 dark:bg-emerald-950/20"
+                      className="flex items-center justify-between gap-2 rounded border border-[#2f6b4f]/25 bg-[#f2f7f4] px-3 py-2 text-xs dark:border-emerald-900/50 dark:bg-emerald-950/20"
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-semibold text-slate-900 dark:text-white">
+                        <p className="truncate font-semibold text-[#1a1c1b] dark:text-white">
                           {student.name}
                         </p>
-                        <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="truncate text-[11px] text-[#5a6065] dark:text-slate-400">
                           {student.email}
                         </p>
                       </div>
                       <div className="shrink-0 text-right">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
+                        <span className="inline-flex items-center gap-1 rounded border border-[#2f6b4f]/25 bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-[#2f6b4f] dark:bg-emerald-900/60 dark:text-emerald-300">
                           <CheckCircle2 className="h-3 w-3" />
                           Présent
                         </span>
                         {meta?.time && (
-                          <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-slate-500">
+                          <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-[#5a6065] tabular-nums">
                             <Clock className="h-2.5 w-2.5" />
                             {meta.time}
                             {meta.confidence !== undefined
@@ -601,24 +601,24 @@ export default function KioskCheckInScanner({
                 })
               )
             ) : pendingStudents.length === 0 ? (
-              <p className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+              <p className="py-8 text-center text-xs text-[#7e848a] dark:text-slate-400">
                 Tous les étudiants ont badgé !
               </p>
             ) : (
               pendingStudents.map((student) => (
                 <div
                   key={student.student_id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs dark:border-slate-800"
+                  className="flex items-center justify-between gap-2 rounded border border-[#e2e2de] bg-[#fafaf8] px-3 py-2 text-xs dark:border-[#2c3138] dark:bg-[#14171a]"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-slate-800 dark:text-slate-200">
+                    <p className="truncate font-medium text-[#1a1c1b] dark:text-slate-200">
                       {student.name}
                     </p>
-                    <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="truncate text-[11px] text-[#5a6065] dark:text-slate-400">
                       {student.email}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                  <span className="shrink-0 rounded border border-[#e2e2de] bg-white px-2 py-0.5 text-[11px] font-medium text-[#5a6065] dark:border-[#2c3138] dark:bg-[#1b1f24] dark:text-slate-400">
                     En attente
                   </span>
                 </div>

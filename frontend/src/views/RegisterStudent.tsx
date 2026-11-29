@@ -156,31 +156,34 @@ export default function RegisterStudent() {
       className="max-w-2xl mx-auto"
     >
       {/* Header */}
-      <motion.div variants={itemVariants} className="mb-6">
+      <motion.div variants={itemVariants} className="mb-6 border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
         <button
           onClick={() => router.back()}
-          className="flex items-center text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-white mb-4 transition-colors group text-sm"
+          className="flex items-center text-[#5a6065] dark:text-slate-400 hover:text-[#1a1c1b] dark:hover:text-white mb-4 transition-colors group text-xs font-semibold uppercase tracking-[0.06em]"
         >
-          <ArrowLeft className="w-4 h-4 mr-1.5 group-hover:-translate-x-0.5 transition-transform" />
+          <ArrowLeft className="w-3.5 h-3.5 mr-1.5 group-hover:-translate-x-0.5 transition-transform" />
           Retour
         </button>
 
         <div className="flex items-center gap-3 mb-2">
-          <div className="p-2.5 rounded-lg bg-brand-50 dark:bg-brand-900/20">
-            <UserPlus className="w-5 h-5 text-brand-600 dark:text-brand-400" />
+          <div className="p-2.5 rounded bg-[#f2f5f8] text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+            <UserPlus className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7e848a] dark:text-slate-400">
+              Student Enrollment
+            </p>
+            <h1 className="font-serif text-2xl font-bold tracking-tight text-[#1a1c1b] dark:text-white">
               Enregistrer un etudiant
             </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-[#5a6065] dark:text-slate-400">
               Ajoutez un nouvel etudiant avec reconnaissance faciale
             </p>
           </div>
         </div>
 
         {/* Info text */}
-        <p className="text-xs text-slate-500 dark:text-slate-400 ml-12">
+        <p className="text-xs text-[#7e848a] dark:text-slate-400 ml-12">
           1 a 5 photos recommandees pour une meilleure precision
         </p>
       </motion.div>
@@ -199,42 +202,51 @@ export default function RegisterStudent() {
         onSubmit={handleSubmit}
         className="card p-6 space-y-6"
       >
-        {/* Form Fields */}
-        <div className="space-y-4">
-          {inputFields.map((field, index) => {
-            const Icon = field.icon;
-            return (
-              <motion.div
-                key={field.id}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.05 }}
-              >
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                  {field.label} {field.required && <span className="text-red-500">*</span>}
-                </label>
-                <div className="relative">
-                  <Icon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input
-                    type={field.type}
-                    value={formData[field.id as keyof typeof formData]}
-                    onChange={(e) => setFormData({ ...formData, [field.id]: e.target.value })}
-                    className="input-field pl-10"
-                    placeholder={field.placeholder}
-                    required={field.required}
-                  />
-                </div>
-              </motion.div>
-            );
-          })}
+        <div className="border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+          <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#7e848a] dark:text-slate-400">
+            Section 1 · Identity Details
+          </p>
+          {/* Form Fields */}
+          <div className="space-y-4">
+            {inputFields.map((field, index) => {
+              const Icon = field.icon;
+              return (
+                <motion.div
+                  key={field.id}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.05 }}
+                >
+                  <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
+                    {field.label} {field.required && <span className="text-[#9b2c2c]">*</span>}
+                  </label>
+                  <div className="relative">
+                    <Icon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7e848a]" />
+                    <input
+                      type={field.type}
+                      value={formData[field.id as keyof typeof formData]}
+                      onChange={(e) => setFormData({ ...formData, [field.id]: e.target.value })}
+                      className="input-field pl-9"
+                      placeholder={field.placeholder}
+                      required={field.required}
+                    />
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
         </div>
 
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15 }}
+          className="border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]"
         >
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#7e848a] dark:text-slate-400">
+            Section 2 · Cohort Assignment
+          </p>
+          <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
             Class (optional)
           </label>
           <select
@@ -261,10 +273,13 @@ export default function RegisterStudent() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
         >
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#7e848a] dark:text-slate-400">
+            Section 3 · Biometric Photos
+          </p>
+          <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
             <div className="flex items-center gap-1.5">
               <Camera className="w-4 h-4" />
-              Photos de l'etudiant <span className="text-red-500">*</span>
+              Photos de l'etudiant <span className="text-[#9b2c2c]">*</span>
             </div>
           </label>
           <FileUpload
@@ -273,7 +288,7 @@ export default function RegisterStudent() {
             onChange={setPhotos}
             label="Cliquez ou glissez pour telecharger 1 a 5 photos"
           />
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1.5">
+          <p className="text-xs text-[#7e848a] dark:text-slate-400 mt-2 flex items-center gap-1.5">
             <AlertCircle className="w-3.5 h-3.5" />
             Utilisez des photos claires avec differents angles
           </p>
@@ -284,7 +299,7 @@ export default function RegisterStudent() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="flex gap-3 pt-2"
+          className="flex gap-3 border-t border-[#e2e2de] pt-4 dark:border-[#2c3138]"
         >
           <button
             type="submit"
@@ -303,7 +318,7 @@ export default function RegisterStudent() {
               </>
             )}
           </button>
-          
+
           <button
             type="button"
             onClick={() => router.push('/admin')}

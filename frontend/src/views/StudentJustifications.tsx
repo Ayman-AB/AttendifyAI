@@ -34,27 +34,27 @@ function getStatus(absence: StudentAbsence) {
     return {
       label: 'Needs justification',
       Icon: FileText,
-      className: 'text-slate-600 dark:text-slate-300',
+      className: 'text-[#5a6065] dark:text-slate-300',
     };
   }
   if (absence.justification_status === 'approved') {
     return {
       label: 'Approved',
       Icon: CheckCircle2,
-      className: 'text-emerald-700 dark:text-emerald-300',
+      className: 'text-[#2f6b4f] dark:text-emerald-300',
     };
   }
   if (absence.justification_status === 'rejected') {
     return {
       label: 'Rejected',
       Icon: XCircle,
-      className: 'text-red-700 dark:text-red-300',
+      className: 'text-[#9b2c2c] dark:text-rose-300',
     };
   }
   return {
     label: 'Pending',
     Icon: Clock3,
-    className: 'text-amber-700 dark:text-amber-300',
+    className: 'text-[#8a6d1d] dark:text-amber-300',
   };
 }
 
@@ -155,9 +155,14 @@ export default function StudentJustifications() {
 
   return (
     <div className="space-y-5">
-      <header>
-        <h1 className="text-2xl font-semibold">Absence justifications</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <header className="border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7e848a] dark:text-slate-400">
+          Absence Appeal
+        </p>
+        <h1 className="mt-1 font-serif text-3xl font-bold tracking-tight text-[#1a1c1b] dark:text-white">
+          Absence justifications
+        </h1>
+        <p className="mt-1 text-sm text-[#5a6065] dark:text-slate-400">
           Select an absence to submit a justification or see its review status.
         </p>
       </header>
@@ -170,9 +175,9 @@ export default function StudentJustifications() {
       )}
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-          <div className="border-b border-slate-200 px-4 pt-4 dark:border-slate-800">
-            <h2 className="font-semibold">Your absences</h2>
+        <section className="overflow-hidden rounded-md border border-[#e2e2de] bg-white dark:border-[#2c3138] dark:bg-[#1b1f24]">
+          <div className="border-b border-[#e2e2de] bg-[#fafaf8] px-4 pt-4 dark:border-[#2c3138] dark:bg-[#181b1f]">
+            <h2 className="font-serif text-base font-semibold text-[#1a1c1b] dark:text-white">Your absences</h2>
             <div className="mt-3 flex gap-4 overflow-x-auto" role="tablist" aria-label="Filter absences">
               {filters.map((item) => {
                 const count = absences.filter((absence) => matchesFilter(absence, item.value)).length;
@@ -184,13 +189,13 @@ export default function StudentJustifications() {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setFilter(item.value)}
-                    className={`shrink-0 border-b-2 px-1 pb-3 text-sm ${
+                    className={`shrink-0 border-b-2 px-1 pb-3 text-sm transition-colors ${
                       isActive
-                        ? 'border-brand-600 font-medium text-brand-700 dark:text-brand-300'
-                        : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                        ? 'border-[#032448] font-semibold text-[#032448] dark:border-blue-400 dark:text-blue-300'
+                        : 'border-transparent text-[#5a6065] hover:text-[#1a1c1b] dark:text-slate-400 dark:hover:text-slate-200'
                     }`}
                   >
-                    {item.label} <span className="ml-1 text-xs text-slate-400">{count}</span>
+                    {item.label} <span className="ml-1 text-xs text-[#7e848a] tabular-nums">{count}</span>
                   </button>
                 );
               })}
@@ -199,16 +204,16 @@ export default function StudentJustifications() {
 
           {isLoading ? (
             <div className="flex min-h-48 items-center justify-center">
-              <div className="h-7 w-7 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1f3a5f] border-t-transparent" />
             </div>
           ) : visibleAbsences.length === 0 ? (
-            <div className="p-6 text-sm text-slate-500 dark:text-slate-400">
+            <div className="p-6 text-sm text-[#5a6065] dark:text-slate-400">
               {absences.length === 0
                 ? 'You have no recorded absences.'
                 : 'There are no absences in this category.'}
             </div>
           ) : (
-            <div className="max-h-[34rem] divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
+            <div className="max-h-[34rem] divide-y divide-[#e2e2de] overflow-y-auto dark:divide-[#2c3138]">
               {visibleAbsences.map((absence) => {
                 const status = getStatus(absence);
                 const StatusIcon = status.Icon;
@@ -219,24 +224,24 @@ export default function StudentJustifications() {
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setSelectedAttendanceId(absence.attendance_id)}
-                    className={`w-full px-4 py-4 text-left ${
+                    className={`w-full border-l-2 px-4 py-4 text-left transition-colors ${
                       isSelected
-                        ? 'bg-slate-50 dark:bg-slate-800/70'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                        ? 'border-l-[#032448] bg-[#f2f5f8]/70 dark:border-l-blue-400 dark:bg-[#1f3a5f]/20'
+                        : 'border-l-transparent hover:bg-[#fafaf8] dark:hover:bg-[#232830]/40'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="font-medium">
+                        <p className="font-medium text-[#1a1c1b] dark:text-white">
                           {absence.course_name || 'Course not specified'}
                         </p>
-                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                        <p className="mt-1 text-xs text-[#5a6065] dark:text-slate-400 tabular-nums">
                           {formatDate(absence.session_date)}
                           {absence.class_name ? ` · ${absence.class_name}` : ''}
                         </p>
                       </div>
-                      <span className={`inline-flex shrink-0 items-center gap-1.5 text-sm ${status.className}`}>
-                        <StatusIcon className="h-4 w-4" />
+                      <span className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold ${status.className}`}>
+                        <StatusIcon className="h-3.5 w-3.5" />
                         {status.label}
                       </span>
                     </div>
@@ -247,42 +252,42 @@ export default function StudentJustifications() {
           )}
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <section className="rounded-md border border-[#e2e2de] bg-white dark:border-[#2c3138] dark:bg-[#1b1f24]">
           {isLoading ? (
             <div className="flex min-h-48 items-center justify-center">
-              <div className="h-7 w-7 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1f3a5f] border-t-transparent" />
             </div>
           ) : !selectedAbsence ? (
-            <div className="p-6 text-sm text-slate-500 dark:text-slate-400">
+            <div className="p-6 text-sm text-[#5a6065] dark:text-slate-400">
               Select an absence from the list to see details.
             </div>
           ) : (
             <>
-              <div className="border-b border-slate-200 p-4 dark:border-slate-800">
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+              <div className="border-b border-[#e2e2de] bg-[#fafaf8] p-4 dark:border-[#2c3138] dark:bg-[#181b1f]">
+                <p className="text-xs text-[#5a6065] dark:text-slate-400 tabular-nums">
                   {formatDate(selectedAbsence.session_date)}
                   {selectedAbsence.class_name ? ` · ${selectedAbsence.class_name}` : ''}
                 </p>
                 <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-lg font-semibold">
+                  <h2 className="font-serif text-lg font-semibold text-[#1a1c1b] dark:text-white">
                     {selectedAbsence.course_name || 'Course not specified'}
                   </h2>
-                  <span className="text-sm capitalize text-slate-600 dark:text-slate-300">
+                  <span className="text-xs font-medium capitalize text-[#5a6065] dark:text-slate-300">
                     Attendance: {selectedAbsence.attendance_status}
                   </span>
                 </div>
               </div>
 
-              <div className="space-y-4 p-4">
+              <div className="space-y-4 p-5">
                 {selectedAbsence.justification_id ? (
                   <>
-                    <div className="flex items-center gap-2 text-sm font-medium">
+                    <div className="flex items-center gap-2 text-sm font-semibold">
                       {selectedAbsence.justification_status === 'pending' ? (
-                        <Clock3 className="h-4 w-4 text-amber-600" />
+                        <Clock3 className="h-4 w-4 text-[#8a6d1d]" />
                       ) : selectedAbsence.justification_status === 'approved' ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        <CheckCircle2 className="h-4 w-4 text-[#2f6b4f]" />
                       ) : (
-                        <XCircle className="h-4 w-4 text-red-600" />
+                        <XCircle className="h-4 w-4 text-[#9b2c2c]" />
                       )}
                       <span className="capitalize">
                         {selectedAbsence.justification_status === 'pending'
@@ -292,14 +297,14 @@ export default function StudentJustifications() {
                     </div>
 
                     <div>
-                      <p className="text-sm font-medium">Reason</p>
-                      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                      <p className="text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-400">Reason</p>
+                      <p className="mt-1 text-sm text-[#1a1c1b] dark:text-slate-200">
                         {reasonLabels[selectedAbsence.reason ?? ''] || selectedAbsence.reason}
                       </p>
                     </div>
                     <div>
-                      <p className="text-sm font-medium">Your explanation</p>
-                      <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300">
+                      <p className="text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-400">Your explanation</p>
+                      <p className="mt-1 whitespace-pre-wrap rounded border border-[#e2e2de] bg-[#fafaf8] p-3 text-sm text-[#1a1c1b] dark:border-[#2c3138] dark:bg-[#14171a] dark:text-slate-200">
                         {selectedAbsence.explanation}
                       </p>
                     </div>
@@ -308,34 +313,34 @@ export default function StudentJustifications() {
                         href={`/api/justifications/${selectedAbsence.justification_id}/evidence`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex text-sm text-brand-700 underline dark:text-brand-300"
+                        className="inline-flex text-xs font-semibold text-[#1f3a5f] underline dark:text-blue-300"
                       >
                         View supporting document
                       </a>
                     )}
                     {selectedAbsence.admin_response && (
-                      <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
-                        <p className="text-sm font-medium">Admin response</p>
-                        <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300">
+                      <div className="border-t border-[#e2e2de] pt-4 dark:border-[#2c3138]">
+                        <p className="text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-400">Admin response</p>
+                        <p className="mt-1 whitespace-pre-wrap text-sm text-[#1a1c1b] dark:text-slate-200">
                           {selectedAbsence.admin_response}
                         </p>
                       </div>
                     )}
                     {selectedAbsence.justification_status === 'approved' && (
-                      <p className="border-t border-slate-200 pt-4 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                      <p className="border-t border-[#e2e2de] pt-4 text-xs text-[#7e848a] dark:border-[#2c3138] dark:text-slate-400">
                         Approval does not change the recorded attendance status.
                       </p>
                     )}
                   </>
                 ) : (
                   <form ref={formRef} onSubmit={submit} className="space-y-4">
-                    <h3 className="font-medium">Submit a justification</h3>
-                    <label className="block text-sm font-medium">
+                    <h3 className="font-serif text-base font-semibold text-[#1a1c1b] dark:text-white">Submit a justification</h3>
+                    <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300">
                       Reason
                       <select
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
-                        className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-normal dark:border-slate-700 dark:bg-slate-950"
+                        className="mt-1.5 w-full rounded border border-[#e2e2de] bg-white px-3 py-2 text-sm font-normal text-[#1a1c1b] focus:border-[#1f3a5f] focus:outline-none dark:border-[#2c3138] dark:bg-[#14171a] dark:text-white"
                         required
                       >
                         <option value="">Choose a reason</option>
@@ -344,7 +349,7 @@ export default function StudentJustifications() {
                         ))}
                       </select>
                     </label>
-                    <label className="block text-sm font-medium">
+                    <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300">
                       Explanation
                       <textarea
                         value={explanation}
@@ -352,11 +357,11 @@ export default function StudentJustifications() {
                         maxLength={2000}
                         rows={4}
                         required
-                        className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-normal dark:border-slate-700 dark:bg-slate-950"
+                        className="mt-1.5 w-full rounded border border-[#e2e2de] bg-white px-3 py-2 text-sm font-normal text-[#1a1c1b] focus:border-[#1f3a5f] focus:outline-none dark:border-[#2c3138] dark:bg-[#14171a] dark:text-white"
                         placeholder="Explain why you were absent."
                       />
                     </label>
-                    <label className="block text-sm font-medium">
+                    <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300">
                       Supporting document (optional, PDF/JPG/PNG, max 5 MB)
                       <input
                         type="file"
@@ -372,13 +377,13 @@ export default function StudentJustifications() {
                           setError('');
                           setEvidence(file);
                         }}
-                        className="mt-1.5 block w-full text-sm"
+                        className="mt-1.5 block w-full text-xs font-normal"
                       />
                     </label>
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+                      className="rounded bg-[#1f3a5f] px-4 py-2 text-xs font-semibold text-white hover:bg-[#152740] disabled:opacity-60 transition-colors"
                     >
                       {isSubmitting ? 'Submitting...' : 'Submit justification'}
                     </button>

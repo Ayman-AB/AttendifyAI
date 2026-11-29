@@ -129,12 +129,15 @@ export default function Dashboard() {
       className="space-y-8"
     >
       {/* Header */}
-      <motion.div variants={itemVariants}>
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
+      <motion.div variants={itemVariants} className="border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7e848a] dark:text-slate-400">
+          Academic Registry
+        </p>
+        <h1 className="mt-1 font-serif text-3xl font-bold tracking-tight text-[#1a1c1b] dark:text-white">
           Dashboard
         </h1>
-        <p className="text-slate-500 dark:text-slate-400 mt-1">
-          Vue d'ensemble du systeme de gestion de presence
+        <p className="mt-1 text-sm text-[#5a6065] dark:text-slate-400">
+          Vue d&apos;ensemble du systeme de gestion de presence
         </p>
       </motion.div>
 
@@ -150,27 +153,29 @@ export default function Dashboard() {
               <Link
                 href={card.link}
                 key={index}
-                className="card card-hover p-5"
+                className="block rounded-md border border-[#e2e2de] bg-white p-5 transition-colors hover:border-[#1f3a5f]/50 dark:border-[#2c3138] dark:bg-[#1b1f24] dark:hover:border-blue-400/40"
               >
-                <div className="flex items-center justify-between">
-                  <div className="p-2 rounded-lg bg-brand-50 dark:bg-brand-900/20">
-                    <Icon className="h-5 w-5 text-brand-600 dark:text-brand-400" />
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
+                    {card.title}
+                  </p>
+                  <div className="rounded bg-[#f2f5f8] p-1.5 text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+                    <Icon className="h-4 w-4" />
                   </div>
                 </div>
                 <div className="mt-4">
-                  <p className="text-2xl font-semibold text-slate-900 dark:text-white">
+                  <p className="font-serif text-3xl font-semibold text-[#1a1c1b] dark:text-white tabular-nums">
                     {isLoading ? (
-                      <span className="inline-block w-12 h-7 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+                      <span className="inline-block h-8 w-14 rounded bg-[#efefec] dark:bg-[#232830] animate-pulse" />
                     ) : (
                       <>
                         {card.value}{'suffix' in card ? card.suffix : ''}
                       </>
                     )}
                   </p>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                    {card.title}
+                  <p className="mt-2 text-xs text-[#7e848a] dark:text-slate-400">
+                    {card.description}
                   </p>
-                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{card.description}</p>
                 </div>
               </Link>
             );
@@ -180,10 +185,10 @@ export default function Dashboard() {
 
       {/* Quick Actions */}
       <motion.div variants={itemVariants}>
-        <h2 className="text-lg font-medium text-slate-900 dark:text-white mb-4">
+        <h2 className="mb-4 font-serif text-xl font-semibold text-[#1a1c1b] dark:text-white">
           Actions rapides
         </h2>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {actions.map((action, index) => {
             const Icon = action.icon;
@@ -191,23 +196,23 @@ export default function Dashboard() {
               <motion.div key={index} variants={itemVariants}>
                 <Link
                   href={action.link}
-                  className="block card card-hover p-5 group"
+                  className="group block rounded-md border border-[#e2e2de] bg-white p-5 transition-colors hover:border-[#1f3a5f]/50 dark:border-[#2c3138] dark:bg-[#1b1f24] dark:hover:border-blue-400/40"
                 >
-                  <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 w-fit">
-                    <Icon className="h-5 w-5 text-slate-600 dark:text-slate-300" />
+                  <div className="w-fit rounded bg-[#f2f5f8] p-2.5 text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+                    <Icon className="h-5 w-5" />
                   </div>
-                  
-                  <h3 className="text-base font-medium text-slate-900 dark:text-white mt-4">
+
+                  <h3 className="mt-4 font-serif text-base font-semibold text-[#1a1c1b] dark:text-white">
                     {action.title}
                   </h3>
-                  
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+
+                  <p className="mt-1 text-sm text-[#5a6065] dark:text-slate-400">
                     {action.description}
                   </p>
-                  
-                  <div className="flex items-center text-brand-600 dark:text-brand-400 text-sm font-medium mt-4 group-hover:text-brand-700 dark:group-hover:text-brand-300">
+
+                  <div className="mt-4 flex items-center text-xs font-semibold uppercase tracking-[0.06em] text-[#1f3a5f] group-hover:text-[#152740] dark:text-blue-300 dark:group-hover:text-blue-200">
                     <span>Open</span>
-                    <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+                    <ArrowRight className="ml-1.5 h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                   </div>
                 </Link>
               </motion.div>
@@ -216,19 +221,22 @@ export default function Dashboard() {
         </div>
       </motion.div>
 
-      <motion.div variants={itemVariants} className="card p-4">
+      <motion.div
+        variants={itemVariants}
+        className="rounded-md border border-[#e2e2de] bg-white p-4 dark:border-[#2c3138] dark:bg-[#1b1f24]"
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className={`status-dot ${apiIsOnline ? 'status-online' : ''}`} />
             <div>
-              <p className="text-sm font-medium text-slate-900 dark:text-white">
+              <p className="text-sm font-medium text-[#1a1c1b] dark:text-white">
                 {apiIsOnline === null
                   ? 'Checking API status'
                   : apiIsOnline
                     ? 'API is online'
                     : 'API is unavailable'}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#5a6065] dark:text-slate-400">
                 {apiIsOnline === null
                   ? 'Checking backend connection'
                   : apiIsOnline
@@ -237,10 +245,10 @@ export default function Dashboard() {
               </p>
             </div>
           </div>
-          <div className="hidden md:flex items-center gap-6 text-xs text-slate-500 dark:text-slate-400">
+          <div className="hidden md:flex items-center gap-6 text-xs text-[#5a6065] dark:text-slate-400">
             <span>
               API:{' '}
-              <span className={apiIsOnline ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
+              <span className={apiIsOnline ? 'font-semibold text-[#2f6b4f] dark:text-emerald-400' : 'font-semibold text-[#9b2c2c] dark:text-rose-400'}>
                 {apiIsOnline === null ? 'Checking' : apiIsOnline ? 'Online' : 'Offline'}
               </span>
             </span>

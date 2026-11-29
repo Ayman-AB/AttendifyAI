@@ -87,7 +87,7 @@ export default function FileUpload({
   return (
     <div className="space-y-3">
       <label className="block">
-        <div className="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-lg p-5 text-center hover:border-brand-500 dark:hover:border-brand-400 transition-colors cursor-pointer bg-slate-50 dark:bg-slate-800/50">
+        <div className="border border-dashed border-[#c8c8c2] dark:border-[#2c3138] rounded-md p-5 text-center hover:border-[#1f3a5f] dark:hover:border-blue-400 transition-colors cursor-pointer bg-[#fafaf8] dark:bg-[#14171a]">
           <input
             type="file"
             multiple={multiple}
@@ -96,9 +96,9 @@ export default function FileUpload({
             className="hidden"
             disabled={multiple ? files.length >= maxFiles : files.length >= 1}
           />
-          <Upload className="h-8 w-8 text-slate-400 mx-auto mb-2" />
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{label}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <Upload className="h-7 w-7 text-[#7e848a] mx-auto mb-2" />
+          <p className="text-sm font-medium text-[#1a1c1b] dark:text-slate-200">{label}</p>
+          <p className="text-xs text-[#7e848a] dark:text-slate-400 mt-1">
             {multiple ? `Maximum ${maxFiles} fichiers` : 'Un seul fichier'}
           </p>
         </div>
@@ -107,9 +107,9 @@ export default function FileUpload({
       {selectionError && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200"
+          className="flex items-start gap-2 rounded border border-[#8a6d1d]/30 bg-[#faf6ed] px-3 py-2 text-xs font-medium text-[#8a6d1d] dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#8a6d1d] dark:text-amber-400" />
           <span className="flex-1">{selectionError}</span>
           <button
             type="button"
@@ -126,7 +126,7 @@ export default function FileUpload({
         <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
           {previews.map((preview, index) => (
             <div key={index} className="relative group">
-              <div className="aspect-square rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div className="aspect-square rounded overflow-hidden bg-[#fafaf8] dark:bg-[#14171a] border border-[#e2e2de] dark:border-[#2c3138]">
                 <img
                   src={preview}
                   alt={`Preview ${index + 1}`}
@@ -136,12 +136,12 @@ export default function FileUpload({
               <button
                 type="button"
                 onClick={() => removeFile(index)}
-                className="absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
+                className="absolute -top-1.5 -right-1.5 bg-[#9b2c2c] text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
                 aria-label={`Remove photo ${index + 1}`}
               >
                 <X className="h-3.5 w-3.5" />
               </button>
-              <div className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-xs px-1.5 py-0.5 rounded flex items-center">
+              <div className="absolute bottom-1.5 left-1.5 bg-[#1a1c1b]/80 text-white text-xs px-1.5 py-0.5 rounded flex items-center tabular-nums">
                 <ImageIcon className="h-3 w-3 mr-1" />
                 {index + 1}
               </div>

@@ -253,17 +253,20 @@ export default function Absences() {
       animate="visible"
     >
       {/* Header */}
-      <motion.div variants={itemVariants} className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="p-2.5 rounded-lg bg-brand-50 dark:bg-brand-900/20">
-            <CalendarCheck className="w-5 h-5 text-brand-600 dark:text-brand-400" />
+      <motion.div variants={itemVariants} className="mb-6 border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+        <div className="flex items-center gap-3">
+          <div className="rounded bg-[#f2f5f8] p-2.5 text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+            <CalendarCheck className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7e848a] dark:text-slate-400">
+              Attendance Archive
+            </p>
+            <h1 className="font-serif text-3xl font-bold tracking-tight text-[#1a1c1b] dark:text-white">
               Absences
             </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Consultez l'historique des absences par session
+            <p className="mt-0.5 text-sm text-[#5a6065] dark:text-slate-400">
+              Consultez l&apos;historique des absences par session
             </p>
           </div>
         </div>
@@ -278,10 +281,10 @@ export default function Absences() {
       )}
 
       {/* Filters */}
-      <motion.div variants={itemVariants} className="card p-4 mb-4">
+      <motion.div variants={itemVariants} className="card p-4 mb-5">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[#7e848a]" />
             <input
               type="text"
               placeholder="Rechercher par cours ou étudiant..."
@@ -292,7 +295,7 @@ export default function Absences() {
           </div>
 
           <div className="relative">
-            <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[#7e848a]" />
             <select
               value={classFilter}
               onChange={(e) => setClassFilter(e.target.value)}
@@ -313,33 +316,33 @@ export default function Absences() {
       <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {isLoading ? (
           <div className="col-span-full card p-12 text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-2 border-brand-600 border-t-transparent mx-auto"></div>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-3">Chargement...</p>
+            <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#1f3a5f] border-t-transparent mx-auto"></div>
+            <p className="text-sm text-[#5a6065] dark:text-slate-400 mt-3">Chargement...</p>
           </div>
         ) : filteredSessions.length === 0 ? (
           <div className="col-span-full card p-12 text-center">
-            <Calendar className="h-10 w-10 text-slate-400 mx-auto mb-3" />
-            <p className="text-sm text-slate-500 dark:text-slate-400">Aucune session trouvée</p>
+            <Calendar className="h-10 w-10 text-[#7e848a] mx-auto mb-3" />
+            <p className="text-sm text-[#5a6065] dark:text-slate-400">Aucune session trouvée</p>
           </div>
         ) : (
           filteredSessions.map((session) => (
             <button
               key={session.session_id}
               onClick={() => loadSessionDetail(session.session_id)}
-              className="card p-4 text-left hover:shadow-md transition-shadow group"
+              className="rounded-md border border-[#e2e2de] bg-white p-5 text-left transition-colors hover:border-[#1f3a5f]/50 dark:border-[#2c3138] dark:bg-[#1b1f24] dark:hover:border-blue-400/40 group"
             >
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex-1">
-                  <h3 className="font-semibold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition">
+              <div className="flex items-start justify-between mb-3 gap-2">
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-serif text-base font-semibold text-[#1a1c1b] group-hover:text-[#1f3a5f] dark:text-white dark:group-hover:text-blue-300 transition truncate">
                     {session.course_name}
                   </h3>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs font-medium text-[#5a6065] dark:text-slate-400 mt-0.5">
                     {session.class}
                   </p>
                 </div>
-                <Calendar className="w-4 h-4 text-slate-400" />
+                <Calendar className="w-4 h-4 text-[#7e848a] shrink-0" />
               </div>
-              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-2 border-t border-[#e2e2de] pt-3 text-xs text-[#7e848a] dark:border-[#2c3138] dark:text-slate-400 tabular-nums">
                 <span>{new Date(session.session_date).toLocaleDateString('fr-FR')}</span>
               </div>
             </button>
@@ -350,16 +353,16 @@ export default function Absences() {
       <Dialog open={showModal} onOpenChange={setShowModal}>
         {sessionDetail && (
           <DialogContent className="max-h-[85vh] gap-0 overflow-hidden p-0 sm:max-w-2xl">
-            <DialogHeader className="border-b px-6 py-5 pr-14">
+            <DialogHeader className="border-b border-[#e2e2de] bg-[#fafaf8] px-6 py-5 pr-14 dark:border-[#2c3138] dark:bg-[#181b1f]">
               <div className="flex items-start gap-3">
-                <div className="rounded-lg bg-primary/10 p-2 text-primary">
+                <div className="rounded bg-[#f2f5f8] p-2 text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
                   <CalendarCheck className="size-5" />
                 </div>
                 <div className="min-w-0">
-                  <DialogTitle className="text-lg">
+                  <DialogTitle className="font-serif text-xl">
                     {sessionDetail.session.course_name}
                   </DialogTitle>
-                  <DialogDescription className="mt-1">
+                  <DialogDescription className="mt-1 tabular-nums">
                     {sessionDetail.session.class} · {new Date(sessionDetail.session.session_date).toLocaleDateString('fr-FR')} {selectedSession && `· Session #${selectedSession}`}
                   </DialogDescription>
                 </div>
@@ -368,34 +371,34 @@ export default function Absences() {
 
             <div className="min-h-0 space-y-6 overflow-y-auto px-6 py-5">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Card size="sm" className="flex-row items-center justify-between gap-3 px-4 py-3 shadow-none">
+                <Card size="sm" className="flex-row items-center justify-between gap-3 border-[#e2e2de] bg-[#fafaf8] px-4 py-3 shadow-none dark:border-[#2c3138] dark:bg-[#14171a]">
                   <div>
-                    <p className="text-xs font-medium text-muted-foreground">Total</p>
-                    <p className="mt-1 text-2xl font-semibold leading-none">{sessionDetail.total}</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">Total</p>
+                    <p className="mt-1 font-serif text-2xl font-semibold leading-none tabular-nums">{sessionDetail.total}</p>
                   </div>
-                  <div className="rounded-full bg-muted p-2 text-muted-foreground">
+                  <div className="rounded bg-[#efefec] p-2 text-[#5a6065] dark:bg-[#232830] dark:text-slate-300">
                     <Users className="size-4" />
                   </div>
                 </Card>
-                <Card size="sm" className="flex-row items-center justify-between gap-3 border-emerald-200 bg-emerald-50/60 px-4 py-3 shadow-none dark:border-emerald-900 dark:bg-emerald-950/30">
+                <Card size="sm" className="flex-row items-center justify-between gap-3 border-[#2f6b4f]/30 bg-[#f2f7f4] px-4 py-3 shadow-none dark:border-emerald-900 dark:bg-emerald-950/30">
                   <div>
-                    <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Présents</p>
-                    <p className="mt-1 text-2xl font-semibold leading-none text-emerald-700 dark:text-emerald-300">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#2f6b4f] dark:text-emerald-300">Présents</p>
+                    <p className="mt-1 font-serif text-2xl font-semibold leading-none text-[#2f6b4f] dark:text-emerald-300 tabular-nums">
                       {sessionDetail.present_count}
                     </p>
                   </div>
-                  <div className="rounded-full bg-emerald-100 p-2 text-emerald-600 dark:bg-emerald-900/50 dark:text-emerald-400">
+                  <div className="rounded bg-white/80 p-2 text-[#2f6b4f] dark:bg-emerald-900/50 dark:text-emerald-400">
                     <UserCheck className="size-4" />
                   </div>
                 </Card>
-                <Card size="sm" className="flex-row items-center justify-between gap-3 border-red-200 bg-red-50/60 px-4 py-3 shadow-none dark:border-red-900 dark:bg-red-950/30">
+                <Card size="sm" className="flex-row items-center justify-between gap-3 border-[#9b2c2c]/30 bg-[#faf2f2] px-4 py-3 shadow-none dark:border-rose-900 dark:bg-rose-950/30">
                   <div>
-                    <p className="text-xs font-medium text-red-700 dark:text-red-300">Absents</p>
-                    <p className="mt-1 text-2xl font-semibold leading-none text-red-700 dark:text-red-300">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9b2c2c] dark:text-rose-300">Absents</p>
+                    <p className="mt-1 font-serif text-2xl font-semibold leading-none text-[#9b2c2c] dark:text-rose-300 tabular-nums">
                       {sessionDetail.absent_count}
                     </p>
                   </div>
-                  <div className="rounded-full bg-red-100 p-2 text-red-600 dark:bg-red-900/50 dark:text-red-400">
+                  <div className="rounded bg-white/80 p-2 text-[#9b2c2c] dark:bg-rose-900/50 dark:text-rose-400">
                     <UserX className="size-4" />
                   </div>
                 </Card>
@@ -404,26 +407,26 @@ export default function Absences() {
               <section className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="font-medium">Étudiants absents</h3>
-                    <p className="text-sm text-muted-foreground">
+                    <h3 className="font-serif text-base font-semibold">Étudiants absents</h3>
+                    <p className="text-xs text-[#5a6065] dark:text-slate-400">
                       Liste des absences enregistrées pour cette séance.
                     </p>
                   </div>
-                  <Badge variant="destructive">{filteredAbsentStudents.length}</Badge>
+                  <Badge variant="destructive" className="tabular-nums">{filteredAbsentStudents.length}</Badge>
                 </div>
 
                 {filteredAbsentStudents.length === 0 ? (
-                  <div className="rounded-lg border border-dashed p-8 text-center">
-                    <UserCheck className="mx-auto mb-2 size-8 text-emerald-500" />
+                  <div className="rounded border border-dashed border-[#c8c8c2] p-8 text-center dark:border-[#2c3138]">
+                    <UserCheck className="mx-auto mb-2 size-8 text-[#2f6b4f]" />
                     <p className="font-medium">Aucune absence</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className="mt-1 text-sm text-[#5a6065] dark:text-slate-400">
                       Tous les étudiants sont présents.
                     </p>
                   </div>
                 ) : (
-                  <div className="overflow-hidden rounded-lg border">
+                  <div className="overflow-hidden rounded-md border border-[#e2e2de] dark:border-[#2c3138]">
                     <Table>
-                      <TableHeader className="bg-muted/50">
+                      <TableHeader className="bg-[#fafaf8] dark:bg-[#181b1f]">
                         <TableRow>
                           <TableHead>Étudiant</TableHead>
                           <TableHead>E-mail</TableHead>
@@ -434,7 +437,7 @@ export default function Absences() {
                         {filteredAbsentStudents.map((student) => (
                           <TableRow key={student.student_id}>
                             <TableCell className="font-medium">{student.student_name}</TableCell>
-                            <TableCell className="text-muted-foreground">{student.email}</TableCell>
+                            <TableCell className="text-[#5a6065] dark:text-slate-400">{student.email}</TableCell>
                             <TableCell className="text-right">
                               <Badge variant="destructive">Absent</Badge>
                             </TableCell>
@@ -447,7 +450,7 @@ export default function Absences() {
               </section>
             </div>
 
-            <DialogFooter className="mx-0 mb-0 rounded-none border-t px-6 py-4">
+            <DialogFooter className="mx-0 mb-0 rounded-none border-t border-[#e2e2de] bg-[#fafaf8] px-6 py-4 dark:border-[#2c3138] dark:bg-[#181b1f]">
               <Button variant="outline" onClick={() => setShowModal(false)}>
                 Fermer
               </Button>
