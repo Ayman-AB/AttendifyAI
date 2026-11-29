@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from typing import Set, Optional
 from functools import lru_cache
 
@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     # AI Configuration
     face_detection_model: str = "buffalo_l"
     face_similarity_threshold: float = 0.52
+
+    @field_validator("mysql_pool_size")
+    @classmethod
+    def clamp_mysql_pool_size(cls, value: int) -> int:
+        return max(1, min(32, value))
 
     @model_validator(mode="after")
     def validate_jwt_secret(self):

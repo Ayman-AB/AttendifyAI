@@ -224,3 +224,10 @@ class Phase3ReliabilityTests(BackendTestCase):
         ):
             self.assert_http_error(401, auth.login, credentials, Response())
             mock_verify.assert_called_once_with(credentials.password, DUMMY_BCRYPT_HASH)
+
+    def test_mysql_pool_size_is_clamped_to_driver_limits(self):
+        from config import Settings
+
+        self.assertEqual(Settings(_env_file=None, MYSQL_POOL_SIZE=40).mysql_pool_size, 32)
+        self.assertEqual(Settings(_env_file=None, MYSQL_POOL_SIZE=0).mysql_pool_size, 1)
+        self.assertEqual(Settings(_env_file=None, MYSQL_POOL_SIZE=16).mysql_pool_size, 16)
