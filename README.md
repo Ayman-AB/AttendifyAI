@@ -1,8 +1,9 @@
-<p align="center">
-  <img src="frontend/public/attendifyai-logo.png" width="350" alt="AttendifyAI · Academic Portal">
-</p>
-
-<h1 align="center">AttendifyAI</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/masthead-dark.svg">
+    <img src="docs/assets/masthead-light.svg" width="100%" alt="AttendifyAI · Academic Portal">
+  </picture>
+</h1>
 
 <p align="center">Class attendance from a group photo or a live webcam, with a reviewable record for every student.</p>
 
@@ -38,7 +39,10 @@ docker compose up -d --build
 docker compose ps
 ```
 
-**[Open the local portal](http://localhost:3000/login)** and sign in with the administrator account configured for your installation. The first build downloads the InsightFace model into the backend image. If the portal opens before recognition is ready, check [API health](http://localhost:5000/api/health) and run `docker compose logs --tail=100 backend`.
+**[Open the local portal](http://localhost:3000/login)** and sign in with the administrator account configured for your installation.
+
+> [!NOTE]
+> The first build downloads the InsightFace model into the backend image. If the portal opens before recognition is ready, check [API health](http://localhost:5000/api/health) and run `docker compose logs --tail=100 backend`.
 
 ## Walk through a session
 
@@ -48,7 +52,8 @@ docker compose ps
 | **Professor** | Select **Start guided attendance**. Choose the class and course, then take a group photo or use individual check-in. | The attendance sheet shows the results for the class. The professor can review and correct a status. |
 | **Student** | Open attendance history. Select a missed session and submit a justification. | The request appears in the administrator’s review queue. The student can follow its status and read the response. |
 
-**Try the missed-session case.** Start a second individual check-in session for the same demo class and finish it without scanning the student. Review the absence, approve the student's justification and open their dashboard again. The second session is now excused; the first session retains its own result.
+> [!TIP]
+> **Try the missed-session case.** Start a second individual check-in session for the same demo class and finish it without scanning the student. Review the absence, approve the student's justification and open their dashboard again. The second session is now excused; the first session retains its own result.
 
 ## Architecture
 
