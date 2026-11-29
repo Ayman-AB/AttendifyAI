@@ -208,6 +208,19 @@ class Session:
                 "ALTER TABLE attendance ADD UNIQUE KEY uq_attendance "
                 "(session_id, student_id)"
             )
+        if not db.fetch_one(
+            """
+            SELECT 1
+            FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA = DATABASE()
+              AND TABLE_NAME = 'sessions'
+              AND INDEX_NAME = 'idx_sessions_class'
+            LIMIT 1
+            """
+        ):
+            db.execute_query(
+                "CREATE INDEX idx_sessions_class ON sessions(class)"
+            )
 
     @staticmethod
     def create(session_date, course_name, class_name):

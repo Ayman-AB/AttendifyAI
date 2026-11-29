@@ -86,6 +86,20 @@ class ClassGroup:
         for statement in statements:
             db.execute_query(statement)
 
+        if not db.fetch_one(
+            """
+            SELECT 1
+            FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA = DATABASE()
+              AND TABLE_NAME = 'students'
+              AND INDEX_NAME = 'idx_students_class'
+            LIMIT 1
+            """
+        ):
+            db.execute_query(
+                "CREATE INDEX idx_students_class ON students(class)"
+            )
+
     @staticmethod
     def _format_class(row):
         year = row["year"]

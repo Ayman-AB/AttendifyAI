@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS students (
     email VARCHAR(100),
     face_embeddings LONGTEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL,
+    INDEX idx_students_class (class)
 );
 
 -- 2. Table des Professeurs
@@ -79,7 +80,8 @@ CREATE TABLE IF NOT EXISTS sessions (
     course_name VARCHAR(100) NOT NULL,
     class VARCHAR(50) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_session (session_date, course_name, class)
+    UNIQUE KEY uq_session (session_date, course_name, class),
+    INDEX idx_sessions_class (class)
 );
 
 -- 5. Table des Présences
