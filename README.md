@@ -1,60 +1,94 @@
-<p align="center"><img src="frontend/public/attendifyai-logo.png" width="440" alt="AttendifyAI Academic Portal"></p>
+<p align="center">
+  <img src="frontend/public/attendifyai-logo.png" width="350" alt="AttendifyAI · Academic Portal">
+</p>
 
-# AttendifyAI
+<h1 align="center">AttendifyAI</h1>
 
-AttendifyAI is a university attendance portal built around a class roster. A professor can take attendance from a group photo or check students in individually with a webcam. Students can then review their own records and submit an explanation for a missed class.
+<p align="center">Class attendance from a group photo or a live webcam, with a reviewable record for every student.</p>
 
-## What each user can do
+<p align="center">
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-171717?logo=nextdotjs">
+  <img alt="FastAPI on Python 3.11" src="https://img.shields.io/badge/FastAPI-Python_3.11-007D70?logo=fastapi&amp;logoColor=white">
+  <img alt="MySQL 8" src="https://img.shields.io/badge/MySQL-8-236185?logo=mysql&amp;logoColor=white">
+  <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-1859A9?logo=docker&amp;logoColor=white">
+</p>
 
-| Role | Workflow |
-| --- | --- |
-| Administrator | Create classes, enroll students, assign professors, review attendance sheets and approve or reject absence justifications. |
-| Professor | Open **My classes**, select a class, take attendance, review the results and correct a student's status when needed. |
-| Student | Check attendance by course and date, submit an absence justification with an optional attachment and read the decision. |
+<p align="center">
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="#walk-through-a-session">Walk through a session</a> &nbsp;·&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
+  <a href="#development">Development</a>
+</p>
 
-## Run locally with Docker
+![AttendifyAI landing page showing the facial verification pipeline and the capture, matching and attendance-record stages](docs/assets/portal-preview.png)
 
-Install Git and Docker with the Compose plugin. On Windows or macOS, start Docker Desktop before running these commands.
+## Quick start
+
+You need **Git** and **Docker Compose**. On Windows or macOS, start Docker Desktop first.
 
 ```sh
 git clone https://github.com/Ayman-AB/AttendifyAI.git
 cd AttendifyAI
 ```
 
-On the first setup, create a root `.env` from [.env.example](.env.example). In PowerShell, run `Copy-Item .env.example .env`. On Linux or macOS, run `cp .env.example .env`. Set your admin email and password, database passwords and a random `JWT_SECRET`. Keep the default database name, `student_attendance`, to match [base.sql](base.sql).
+Copy [.env.example](.env.example) to `.env` in the repository root. Use `Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` in a Unix shell. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `JWT_SECRET` and the two MySQL passwords before starting. Keep `MYSQL_DATABASE=student_attendance` to match the initialization script.
 
 ```sh
 docker compose up -d --build
 docker compose ps
 ```
 
-Open the [local portal](http://localhost:3000/login) and sign in with the admin account configured for your installation. The first build downloads the face recognition model and can take several minutes. To check readiness, open the [API health endpoint](http://localhost:5000/api/health) or run `docker compose logs --tail=100 backend`.
+**[Open the local portal](http://localhost:3000/login)** and sign in with the administrator account configured for your installation. The first build downloads the InsightFace model into the backend image. If the portal opens before recognition is ready, check [API health](http://localhost:5000/api/health) and run `docker compose logs --tail=100 backend`.
 
-## Try a complete attendance session
+## Walk through a session
 
-1. **Prepare a demo class.** As an administrator, create a class, assign a professor and enroll a test student with a reference photo suitable for the demo.
-2. **Take attendance.** As the assigned professor, choose **Start guided attendance**, enter the course and select the class. Use a group photo or start individual check-in. In individual mode, finish the session to record absences for students who did not check in.
-3. **Read the result.** Open the attendance sheet or **My classes**. Sign in as the student to see the same session from their perspective.
-4. **Try an absence appeal.** For a session the test student missed, submit a justification from their account. Review it as an administrator, then return to the student portal to see the decision.
+| In the portal | What to try | What you should see |
+| :--- | :--- | :--- |
+| **Administrator** | Create a class, assign its professor and enroll a demo student with a reference photo. | The class and its roster appear under **My classes** for that professor. |
+| **Professor** | Select **Start guided attendance**. Choose the class and course, then take a group photo or use individual check-in. | The attendance sheet shows the results for the class. The professor can review and correct a status. |
+| **Student** | Open attendance history. Select a missed session and submit a justification. | The request appears in the administrator’s review queue. The student can follow its status and read the response. |
 
-## How it fits together
+**Try the missed-session case.** Start a second individual check-in session for the same demo class and finish it without scanning the student. Review the absence, approve the student's justification and open their dashboard again. The second session is now excused; the first session retains its own result.
 
-| Service | Implementation | Local access |
-| --- | --- | --- |
-| Web portal | Next.js App Router, React, TypeScript and Tailwind CSS | Port 3000 |
-| API and recognition | FastAPI, InsightFace, ONNX Runtime and OpenCV on CPU | Port 5000 |
-| Database | MySQL 8 for users, assignments, sessions and attendance records | Port 3306 on loopback |
+## Architecture
 
-The browser calls the API through the frontend. The backend verifies the user's role, processes attendance and persists results in MySQL. Authentication uses bcrypt and a JWT in an HTTP-only cookie.
+```mermaid
+flowchart LR
+    A["Browser · camera or photo"] --> B["Next.js portal"]
+    B -->|"/api requests"| C["FastAPI · role checks"]
+    C --> D["InsightFace · ONNX Runtime"]
+    D -->|"Face matches"| C
+    C --> E[("MySQL 8")]
+    C --> F["Supporting documents"]
+```
 
-Docker keeps the database and uploaded attachments in named volumes. Run `docker compose down` to stop the stack while retaining those volumes. To start it again, run `docker compose up -d`.
+Face matching runs on the backend CPU. The class roster determines who is expected, and the session ties each attendance decision to a course and date. Authentication uses bcrypt for passwords and a JWT in an HTTP-only cookie.
 
-## Sharing a live demo
+| Code | Responsibility |
+| :--- | :--- |
+| [Frontend routes](frontend/src/app) and [views](frontend/src/views) | Next.js App Router pages and the administrator, professor and student interfaces |
+| [Frontend API client](frontend/src/services/api.ts) | Requests, user-facing messages and English catalog labels |
+| [Backend routes](backend/routes) | Authentication, class assignments, check-in, session history and justifications |
+| [Database schema](base.sql) and [Compose configuration](docker-compose.yml) | MySQL initialization, service networking, health checks and persistent volumes |
 
-A public demo needs a running frontend, API and database. A Linux virtual machine with Docker Compose is a straightforward fit for these three services. Use a dedicated demo database and accounts with fictional records. Keep administrator credentials private.
+## Development
 
-For deployment, use the [production frontend Dockerfile](frontend/Dockerfile.prod), remove development source bind mounts and configure the frontend's API routing for the deployed backend. Set `FLASK_DEBUG=false`, supply fresh secrets and set `FRONTEND_ORIGIN` to your public HTTPS origin. Put the app behind an HTTPS reverse proxy and keep MySQL and the backend on the private Docker network. Browsers require a secure context for webcam access outside localhost. [Browser camera requirements](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia#privacy_and_security)
+| Task | Command |
+| :--- | :--- |
+| Check frontend types | `cd frontend` then `npx tsc --noEmit` |
+| Build the frontend | `cd frontend` then `npm run build` |
+| Run backend tests | In a Python environment with the backend and test dependencies installed, run `cd backend` then `python -m pytest tests -q`. |
+| Stop or resume the local stack | `docker compose down` to stop; `docker compose up -d` to resume with the existing named volumes. |
+
+<details>
+<summary><strong>Hosting a demo</strong></summary>
+
+Deploy all three services on a Docker-capable Linux host. Use the [production frontend Dockerfile](frontend/Dockerfile.prod), configure the frontend API destination for that environment and omit development bind mounts. Set fresh secrets, `FLASK_DEBUG=false` and the public `FRONTEND_ORIGIN`. Publish the portal through an HTTPS reverse proxy and keep the API and MySQL on the private network.
+
+Use fictional records and dedicated demo accounts. Remote webcam access requires HTTPS and the visitor's camera permission. [Browser camera requirements](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia#privacy_and_security)
+
+</details>
 
 ## License
 
-Project code: MIT. The pretrained face recognition model has its own upstream usage terms. [InsightFace licensing](https://github.com/deepinsight/insightface#license)
+Project code is licensed under MIT. The pretrained recognition model has separate [InsightFace usage terms](https://github.com/deepinsight/insightface#license).
