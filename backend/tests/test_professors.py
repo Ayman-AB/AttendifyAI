@@ -1,6 +1,6 @@
 from unittest.mock import patch
 
-from tests.support import BackendTestCase, professors, route_has_role_guard, run_async
+from tests.support import BackendTestCase, professors, route_has_role_guard
 from models import user as user_model
 from models.database import db
 from models.professor import Professor
@@ -21,7 +21,7 @@ class ProfessorRoutesTests(BackendTestCase):
             patch.object(user_model, "create", return_value=8) as create_user,
             patch.object(Professor, "create", return_value=12) as create_professor,
         ):
-            result = run_async(professors.create_professor(data))
+            result = professors.create_professor(data)
 
         self.assertEqual(result["professor_id"], 12)
         create_user.assert_called_once_with(
@@ -45,7 +45,7 @@ class ProfessorRoutesTests(BackendTestCase):
             patch.object(Professor, "create", return_value=12),
             patch.object(ClassGroup, "set_professor_classes") as set_classes,
         ):
-            run_async(professors.create_professor(data))
+            professors.create_professor(data)
 
         set_classes.assert_called_once_with(12, [2, 5])
 
@@ -56,7 +56,7 @@ class ProfessorRoutesTests(BackendTestCase):
             password="secure-password",
         )
         with patch.object(user_model, "get_by_email", return_value={"user_id": 1}):
-            self.assert_http_error(400, run_async, professors.create_professor(data))
+            self.assert_http_error(400, professors.create_professor, data)
 
     def test_create_professor_rolls_back_user_if_profile_creation_fails(self):
         data = professors.ProfessorCreate(
@@ -70,17 +70,17 @@ class ProfessorRoutesTests(BackendTestCase):
             patch.object(Professor, "create", side_effect=RuntimeError("insert failed")),
             patch.object(db, "execute_query") as delete_user,
         ):
-            self.assert_http_error(500, run_async, professors.create_professor(data))
+            self.assert_http_error(500, professors.create_professor, data)
         delete_user.assert_called_once_with("DELETE FROM users WHERE user_id = %s", (8,))
 
     def test_get_all_professors_returns_empty_list_when_model_returns_none(self):
         with patch.object(Professor, "get_all", return_value=None):
-            result = run_async(professors.get_all_professors())
+            result = professors.get_all_professors()
         self.assertEqual(result["professors"], [])
 
     def test_get_professor_returns_not_found(self):
         with patch.object(Professor, "get_by_id", return_value=None):
-            self.assert_http_error(404, run_async, professors.get_professor(44))
+            self.assert_http_error(404, professors.get_professor, 44)
 
     def test_update_professor_checks_duplicate_email(self):
         existing = {"professor_id": 4, "email": "old@example.com"}
@@ -89,7 +89,7 @@ class ProfessorRoutesTests(BackendTestCase):
             patch.object(Professor, "get_by_id", return_value=existing),
             patch.object(user_model, "get_by_email", return_value={"user_id": 9}),
         ):
-            self.assert_http_error(400, run_async, professors.update_professor(4, data))
+            self.assert_http_error(400, professors.update_professor, 4, data)
 
     def test_update_and_delete_professor(self):
         existing = {"professor_id": 4, "email": "prof@example.com"}
@@ -97,9 +97,7 @@ class ProfessorRoutesTests(BackendTestCase):
             patch.object(Professor, "get_by_id", return_value=existing),
             patch.object(Professor, "update") as update,
         ):
-            updated = run_async(
-                professors.update_professor(4, professors.ProfessorUpdate(name="New name"))
-            )
+            updated = professors.update_professor(4, professors.ProfessorUpdate(name="New name"))
         self.assertTrue(updated["success"])
         update.assert_called_once()
 
@@ -107,7 +105,7 @@ class ProfessorRoutesTests(BackendTestCase):
             patch.object(Professor, "get_by_id", return_value=existing),
             patch.object(Professor, "delete") as delete,
         ):
-            deleted = run_async(professors.delete_professor(4))
+            deleted = professors.delete_professor(4)
         self.assertTrue(deleted["success"])
         delete.assert_called_once_with(4)
 
@@ -118,7 +116,7 @@ class ProfessorRoutesTests(BackendTestCase):
             patch.object(Professor, "update"),
             patch.object(ClassGroup, "set_professor_classes") as set_classes,
         ):
-            run_async(professors.update_professor(4, data))
+            professors.update_professor(4, data)
 
         set_classes.assert_called_once_with(4, [3, 6])
 

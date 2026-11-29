@@ -1,3 +1,4 @@
+import asyncio
 import os
 import re
 from typing import Literal
@@ -27,7 +28,7 @@ class ReviewRequest(BaseModel):
 
 
 @router.get("/mine", dependencies=[Depends(require_roles("student"))])
-async def get_my_justifications(current_user: dict = Depends(get_current_user)):
+def get_my_justifications(current_user: dict = Depends(get_current_user)):
     student_id = current_user.get("student_id")
     if student_id is None:
         raise HTTPException(status_code=403, detail="Compte étudiant non lié à un étudiant")
@@ -56,7 +57,7 @@ async def submit_justification(
     if not explanation or len(explanation) > 2000:
         raise HTTPException(status_code=400, detail="L'explication doit contenir entre 1 et 2000 caractères")
 
-    attendance = Justification.get_for_attendance(attendance_id, student_id)
+    attendance = await asyncio.to_thread(Justification.get_for_attendance, attendance_id, student_id)
     if not attendance or attendance["status"] != "absent":
         raise HTTPException(status_code=404, detail="Absence non trouvée pour cet étudiant")
 
@@ -76,7 +77,8 @@ async def submit_justification(
         evidence_content_type = expected_content_type
 
     try:
-        justification_id = Justification.create(
+        justification_id = await asyncio.to_thread(
+            Justification.create,
             attendance_id,
             student_id,
             reason,
@@ -89,18 +91,18 @@ async def submit_justification(
         raise HTTPException(status_code=409, detail=str(error)) from error
 
     student_name = current_user.get("full_name") or "Un étudiant"
-    notify_justification_submitted(justification_id, student_name)
+    await asyncio.to_thread(notify_justification_submitted, justification_id, student_name)
 
     return {"success": True, "justification_id": justification_id}
 
 
 @router.get("/admin", dependencies=[Depends(require_roles("admin"))])
-async def get_admin_justifications():
+def get_admin_justifications():
     return {"success": True, "justifications": Justification.get_admin_list()}
 
 
 @router.patch("/{justification_id}/review", dependencies=[Depends(require_roles("admin"))])
-async def review_justification(
+def review_justification(
     justification_id: int,
     data: ReviewRequest,
     current_user: dict = Depends(get_current_user),
@@ -131,7 +133,7 @@ async def review_justification(
 
 
 @router.get("/{justification_id}/evidence")
-async def get_justification_evidence(
+def get_justification_evidence(
     justification_id: int,
     current_user: dict = Depends(get_current_user),
 ):

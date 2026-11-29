@@ -7,7 +7,6 @@ from tests.support import (
     Response,
     auth,
     professors,
-    run_async,
     students,
 )
 from models.class_group import ClassGroup
@@ -32,15 +31,15 @@ class Phase3ReliabilityTests(BackendTestCase):
         s1 = {"student_id": 1, "student_name": "Alice", "class": "GI-2A", "email": "a@test.com", "created_at": "2026-01-01", "face_embeddings": "[]"}
         s2 = {"student_id": 2, "student_name": "Bob", "class": "GI-2B", "email": "b@test.com", "created_at": "2026-01-01", "face_embeddings": "[]"}
         with patch.object(Student, "get_all", return_value=[s1, s2]):
-            res = run_async(students.get_all_students(CURRENT_USER))
+            res = students.get_all_students(CURRENT_USER)
             self.assertEqual(len(res["students"]), 2)
 
         with patch.object(Student, "get_by_id", return_value=s2):
-            res_single = run_async(students.get_student(2, CURRENT_USER))
+            res_single = students.get_student(2, CURRENT_USER)
             self.assertEqual(res_single["student"]["student_id"], 2)
 
         with patch.object(Student, "get_by_class", return_value=[s1]):
-            res_class = run_async(students.get_class_students("GI-2A", CURRENT_USER))
+            res_class = students.get_class_students("GI-2A", CURRENT_USER)
             self.assertEqual(len(res_class["students"]), 1)
 
     def test_professor_only_sees_students_in_own_classes(self):
@@ -52,13 +51,13 @@ class Phase3ReliabilityTests(BackendTestCase):
             patch.object(Student, "get_all", return_value=[s1, s2]),
             patch.object(ClassGroup, "get_professor_student_ids", return_value={1}),
         ):
-            res = run_async(students.get_all_students(prof_user))
+            res = students.get_all_students(prof_user)
             self.assertEqual(len(res["students"]), 1)
             self.assertEqual(res["students"][0]["student_id"], 1)
 
         # Class route: professor does not teach GI-2B -> filtered (empty list)
         with patch.object(ClassGroup, "professor_teaches_class_code", return_value=False):
-            res_class = run_async(students.get_class_students("GI-2B", prof_user))
+            res_class = students.get_class_students("GI-2B", prof_user)
             self.assertEqual(res_class["students"], [])
 
         # Class route: professor teaches GI-2A -> returns class students
@@ -66,7 +65,7 @@ class Phase3ReliabilityTests(BackendTestCase):
             patch.object(ClassGroup, "professor_teaches_class_code", return_value=True),
             patch.object(Student, "get_by_class", return_value=[s1]),
         ):
-            res_class_ok = run_async(students.get_class_students("GI-2A", prof_user))
+            res_class_ok = students.get_class_students("GI-2A", prof_user)
             self.assertEqual(len(res_class_ok["students"]), 1)
             self.assertEqual(res_class_ok["students"][0]["student_id"], 1)
 
@@ -78,13 +77,13 @@ class Phase3ReliabilityTests(BackendTestCase):
             patch.object(Student, "get_by_id", return_value=s2),
             patch.object(ClassGroup, "professor_teaches_student", return_value=False),
         ):
-            self.assert_http_error(403, run_async, students.get_student(2, prof_user))
+            self.assert_http_error(403, students.get_student, 2, prof_user)
 
         with (
             patch.object(Student, "get_by_id", return_value=s2),
             patch.object(ClassGroup, "professor_teaches_student", return_value=True),
         ):
-            res = run_async(students.get_student(2, prof_user))
+            res = students.get_student(2, prof_user)
             self.assertEqual(res["student"]["student_id"], 2)
 
     # ---------------------------------------------------------
@@ -143,10 +142,10 @@ class Phase3ReliabilityTests(BackendTestCase):
         ):
             # 5 failed attempts -> 401
             for _ in range(5):
-                self.assert_http_error(401, run_async, auth.login(credentials, response))
+                self.assert_http_error(401, auth.login, credentials, response)
 
             # 6th attempt -> 429
-            exc = self.assert_http_error(429, run_async, auth.login(credentials, response))
+            exc = self.assert_http_error(429, auth.login, credentials, response)
             self.assertIn("Trop de tentatives", exc.detail)
 
     def test_rate_limit_resets_on_successful_login(self):
@@ -168,10 +167,10 @@ class Phase3ReliabilityTests(BackendTestCase):
         ):
             # 4 failures
             for _ in range(4):
-                self.assert_http_error(401, run_async, auth.login(credentials, response))
+                self.assert_http_error(401, auth.login, credentials, response)
 
             # 5th attempt succeeds
-            res = run_async(auth.login(credentials, response))
+            res = auth.login(credentials, response)
             self.assertTrue(res["success"])
 
         # After success, counter is reset: can fail again without immediate 429
@@ -179,7 +178,7 @@ class Phase3ReliabilityTests(BackendTestCase):
             patch.object(user_model, "get_by_email", return_value=None),
             patch.object(auth, "verify_password", return_value=False),
         ):
-            self.assert_http_error(401, run_async, auth.login(credentials, response))
+            self.assert_http_error(401, auth.login, credentials, response)
 
     # ---------------------------------------------------------
     # 4. Dummy hash path for timing attack mitigation
@@ -190,7 +189,7 @@ class Phase3ReliabilityTests(BackendTestCase):
             patch.object(user_model, "get_by_email", return_value=None),
             patch.object(auth, "verify_password") as mock_verify,
         ):
-            self.assert_http_error(401, run_async, auth.login(credentials, Response()))
+            self.assert_http_error(401, auth.login, credentials, Response())
             mock_verify.assert_called_once_with(credentials.password, DUMMY_BCRYPT_HASH)
 
     def test_inactive_user_runs_verify_against_dummy_hash(self):
@@ -207,5 +206,5 @@ class Phase3ReliabilityTests(BackendTestCase):
             patch.object(user_model, "get_by_email", return_value=inactive_user),
             patch.object(auth, "verify_password") as mock_verify,
         ):
-            self.assert_http_error(401, run_async, auth.login(credentials, Response()))
+            self.assert_http_error(401, auth.login, credentials, Response())
             mock_verify.assert_called_once_with(credentials.password, DUMMY_BCRYPT_HASH)

@@ -160,6 +160,55 @@ def _batch_match(embeddings, students):
     return detected, conf
 
 
+def _persist_verify_attendance(
+    session_id: int,
+    course_name: str,
+    session_date: str,
+    students: list,
+    detected_students: set,
+    confidence_map: dict,
+) -> tuple[list, list, list]:
+    present_students = []
+    absent_students = []
+    upgraded_students = []
+    new_absent_students = []
+
+    for student in students:
+        is_present = student['student_id'] in detected_students
+        status = 'present' if is_present else 'absent'
+        attendance_id, recorded_status, action = Attendance.record_scan_result(
+            session_id,
+            student['student_id'],
+            status,
+        )
+
+        record = {
+            'attendance_id': attendance_id,
+            'student_id': student['student_id'],
+            'name': student['student_name'],
+            'email': student.get('email', ''),
+            'status': recorded_status
+        }
+
+        if recorded_status == 'present':
+            if student['student_id'] in confidence_map:
+                record['confidence'] = confidence_map[student['student_id']]
+            present_students.append(record)
+            if action == "upgraded":
+                upgraded_students.append(record)
+                retract_absence(attendance_id)
+        else:
+            absent_students.append(record)
+            if action == "created":
+                new_absent_students.append(record)
+
+    notify_absences(
+        {"course_name": course_name, "session_date": session_date},
+        new_absent_students,
+    )
+    return present_students, absent_students, upgraded_students
+
+
 @router.post("/verify", status_code=201, dependencies=[Depends(require_roles("admin", "professor"))])
 async def verify_attendance(
     session_date: str = Form(...),
@@ -172,7 +221,12 @@ async def verify_attendance(
     """Vérifier la présence avec une photo de groupe (Webcam ou Upload)"""
     try:
         session_date, course_name = _validate_session_params(session_date, course_name)
-        class_name, students = _resolve_attendance_scope(class_id, all_students, current_user)
+        class_name, students = await asyncio.to_thread(
+            _resolve_attendance_scope,
+            class_id,
+            all_students,
+            current_user,
+        )
 
         # Charger l'image en mémoire
         img, message = await validate_image_file(group_photo)
@@ -187,7 +241,7 @@ async def verify_attendance(
         
         # Créer la session
         try:
-            session_id = Session.create(session_date, course_name, class_name)
+            session_id = await asyncio.to_thread(Session.create, session_date, course_name, class_name)
             if session_id is None:
                 raise RuntimeError("Session creation returned no identifier")
         except HTTPException:
@@ -202,43 +256,14 @@ async def verify_attendance(
         )
         
         # Enregistrer les présences dans MySQL et préparer les listes avec les identifiants
-        present_students = []
-        absent_students = []
-        upgraded_students = []
-        new_absent_students = []
-        
-        for student in students:
-            is_present = student['student_id'] in detected_students
-            status = 'present' if is_present else 'absent'
-            attendance_id, recorded_status, action = Attendance.record_scan_result(
-                session_id,
-                student['student_id'],
-                status,
-            )
-            
-            record = {
-                'attendance_id': attendance_id,
-                'student_id': student['student_id'],
-                'name': student['student_name'],
-                'email': student.get('email', ''),
-                'status': recorded_status
-            }
-            
-            if recorded_status == 'present':
-                if student['student_id'] in confidence_map:
-                    record['confidence'] = confidence_map[student['student_id']]
-                present_students.append(record)
-                if action == "upgraded":
-                    upgraded_students.append(record)
-                    retract_absence(attendance_id)
-            else:
-                absent_students.append(record)
-                if action == "created":
-                    new_absent_students.append(record)
-        
-        notify_absences(
-            {"course_name": course_name, "session_date": session_date},
-            new_absent_students,
+        present_students, absent_students, upgraded_students = await asyncio.to_thread(
+            _persist_verify_attendance,
+            session_id,
+            course_name,
+            session_date,
+            students,
+            detected_students,
+            confidence_map,
         )
 
         return {
@@ -261,7 +286,7 @@ async def verify_attendance(
 
 
 @router.post("/checkin/start", status_code=201, dependencies=[Depends(require_roles("admin", "professor"))])
-async def start_checkin_session(
+def start_checkin_session(
     data: CheckInStartRequest,
     current_user: dict = Depends(get_current_user),
 ):
@@ -302,7 +327,7 @@ async def scan_checkin_frame(
 ):
     """Scanner un étudiant individuel devant la caméra sans marquer les autres absents."""
     try:
-        _, students = _resolve_session_students(session_id, current_user)
+        _, students = await asyncio.to_thread(_resolve_session_students, session_id, current_user)
 
         img, message = await validate_image_file(frame)
         if img is None:
@@ -314,7 +339,7 @@ async def scan_checkin_frame(
         if embedding is None:
             if status == "Modèle IA non initialisé":
                 raise HTTPException(status_code=503, detail="Modèle IA non initialisé")
-            checked_in, pending = _build_checkin_roster(session_id, students)
+            checked_in, pending = await asyncio.to_thread(_build_checkin_roster, session_id, students)
             return {
                 "success": True,
                 "face_detected": False,
@@ -331,7 +356,7 @@ async def scan_checkin_frame(
             _batch_match, [embedding], students
         )
         if not detected_students:
-            checked_in, pending = _build_checkin_roster(session_id, students)
+            checked_in, pending = await asyncio.to_thread(_build_checkin_roster, session_id, students)
             return {
                 "success": True,
                 "face_detected": True,
@@ -350,7 +375,7 @@ async def scan_checkin_frame(
             None,
         )
         if not matched_student:
-            checked_in, pending = _build_checkin_roster(session_id, students)
+            checked_in, pending = await asyncio.to_thread(_build_checkin_roster, session_id, students)
             return {
                 "success": True,
                 "face_detected": True,
@@ -363,13 +388,14 @@ async def scan_checkin_frame(
                 "pending_students": pending,
             }
 
-        attendance_id, recorded_status, action = Attendance.record_scan_result(
+        attendance_id, recorded_status, action = await asyncio.to_thread(
+            Attendance.record_scan_result,
             session_id,
             matched_student_id,
             "present",
         )
         if action == "upgraded":
-            retract_absence(attendance_id)
+            await asyncio.to_thread(retract_absence, attendance_id)
 
         confidence = confidence_map.get(matched_student_id, 1.0)
         already_checked_in = action == "unchanged" and recorded_status == "present"
@@ -380,7 +406,7 @@ async def scan_checkin_frame(
         else:
             scan_message = f"Présence validée pour {matched_student['student_name']}"
 
-        checked_in, pending = _build_checkin_roster(session_id, students)
+        checked_in, pending = await asyncio.to_thread(_build_checkin_roster, session_id, students)
         return {
             "success": True,
             "face_detected": True,
@@ -410,7 +436,7 @@ async def scan_checkin_frame(
 
 
 @router.post("/checkin/finish", dependencies=[Depends(require_roles("admin", "professor"))])
-async def finish_checkin_session(
+def finish_checkin_session(
     data: CheckInFinishRequest,
     current_user: dict = Depends(get_current_user),
 ):
@@ -471,7 +497,7 @@ async def finish_checkin_session(
     "/{attendance_id}/status",
     dependencies=[Depends(require_roles("admin", "professor"))],
 )
-async def update_attendance_status(
+def update_attendance_status(
     attendance_id: int,
     data: AttendanceStatusUpdate,
     current_user: dict = Depends(get_current_user),
@@ -518,7 +544,7 @@ async def update_attendance_status(
     "/session/{session_id}",
     dependencies=[Depends(require_roles("admin", "professor"))],
 )
-async def get_session_attendance(
+def get_session_attendance(
     session_id: int,
     current_user: dict = Depends(get_current_user),
 ):
@@ -638,7 +664,7 @@ def build_student_attendance_summary(student: dict, records: list) -> dict:
 
 
 @router.get("/student/{student_id}")
-async def get_student_attendance(
+def get_student_attendance(
     student_id: int,
     current_user: dict = Depends(get_current_user),
 ):
@@ -677,7 +703,7 @@ async def get_student_attendance(
     "/sessions",
     dependencies=[Depends(require_roles("admin", "professor"))],
 )
-async def get_all_sessions(current_user: dict = Depends(get_current_user)):
+def get_all_sessions(current_user: dict = Depends(get_current_user)):
     """Récupérer l'historique complet des sessions avec statistiques"""
     try:
         sessions = (
@@ -694,7 +720,7 @@ async def get_all_sessions(current_user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.get("/absents", dependencies=[Depends(require_roles("admin", "professor"))])
-async def get_absents_summary(
+def get_absents_summary(
     class_name: Optional[str] = None,
     current_user: dict = Depends(get_current_user),
 ):

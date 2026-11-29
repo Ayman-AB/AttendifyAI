@@ -24,7 +24,7 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(..., min_length=8)
 
 @router.post("/login")
-async def login(credentials: LoginRequest, response: Response, request: Request = None):
+def login(credentials: LoginRequest, response: Response, request: Request = None):
     client_ip = "127.0.0.1"
     if request and request.client:
         client_ip = request.client.host
@@ -75,7 +75,7 @@ async def login(credentials: LoginRequest, response: Response, request: Request 
     }
 
 @router.post("/logout")
-async def logout(response: Response):
+def logout(response: Response):
     response.delete_cookie(
         key="access_token",
         path="/"
@@ -83,14 +83,14 @@ async def logout(response: Response):
     return {"success": True, "message": "Déconnexion réussie"}
 
 @router.get("/me")
-async def get_me(current_user: dict = Depends(get_current_user)):
+def get_me(current_user: dict = Depends(get_current_user)):
     return {
         "success": True,
         "user": current_user
     }
 
 @router.post("/change-password")
-async def change_password(
+def change_password(
     data: ChangePasswordRequest,
     current_user: dict = Depends(get_current_user)
 ):

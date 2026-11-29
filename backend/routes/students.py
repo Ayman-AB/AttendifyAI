@@ -144,7 +144,7 @@ async def register_student(
                 detail=f"You can upload at most {MAX_STUDENT_PHOTOS} photos"
             )
 
-        registered_students = Student.get_all()
+        registered_students = await asyncio.to_thread(Student.get_all)
         normalized_email = email.lower()
         if any((s.get("email") or "").strip().lower() == normalized_email for s in registered_students):
             raise HTTPException(
@@ -204,7 +204,8 @@ async def register_student(
             'image_hashes': image_hashes,
         }
         try:
-            student_id = Student.create(
+            student_id = await asyncio.to_thread(
+                Student.create,
                 name,
                 email,
                 json.dumps(embeddings_data),
@@ -244,7 +245,7 @@ def _resolve_user(current_user: Any = None) -> dict:
 
 @router.get("", response_model=StudentsListResponse, dependencies=[Depends(require_roles("admin", "professor"))])
 @router.get("/", response_model=StudentsListResponse, dependencies=[Depends(require_roles("admin", "professor"))])
-async def get_all_students(current_user: Optional[dict] = Depends(get_current_user)):
+def get_all_students(current_user: Optional[dict] = Depends(get_current_user)):
     """Récupérer tous les étudiants"""
     user = _resolve_user(current_user)
     try:
@@ -271,7 +272,7 @@ async def get_all_students(current_user: Optional[dict] = Depends(get_current_us
         raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.get("/{student_id}", response_model=StudentDetailResponse, dependencies=[Depends(require_roles("admin", "professor"))])
-async def get_student(student_id: int, current_user: Optional[dict] = Depends(get_current_user)):
+def get_student(student_id: int, current_user: Optional[dict] = Depends(get_current_user)):
     """Récupérer les détails d'un étudiant"""
     user = _resolve_user(current_user)
     try:
@@ -301,7 +302,7 @@ async def get_student(student_id: int, current_user: Optional[dict] = Depends(ge
         raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.delete("/{student_id}", dependencies=[Depends(require_roles("admin"))])
-async def delete_student(student_id: int):
+def delete_student(student_id: int):
     """Supprimer un étudiant"""
     try:
         student = Student.get_by_id(student_id)
@@ -317,7 +318,7 @@ async def delete_student(student_id: int):
         raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.delete("/{student_id}/photos", dependencies=[Depends(require_roles("admin"))])
-async def clear_student_face_profiles(student_id: int):
+def clear_student_face_profiles(student_id: int):
     """Clear a student's stored face profiles without deleting the student."""
     try:
         student = Student.get_by_id(student_id)
@@ -341,7 +342,7 @@ async def clear_student_face_profiles(student_id: int):
 
 
 @router.get("/class/{class_name}", response_model=StudentsListResponse, dependencies=[Depends(require_roles("admin", "professor"))])
-async def get_class_students(class_name: str, current_user: Optional[dict] = Depends(get_current_user)):
+def get_class_students(class_name: str, current_user: Optional[dict] = Depends(get_current_user)):
     """Récupérer les étudiants d'une classe"""
     user = _resolve_user(current_user)
     try:
@@ -372,7 +373,7 @@ async def get_class_students(class_name: str, current_user: Optional[dict] = Dep
     "/update/{student_id}",
     dependencies=[Depends(require_roles("admin"))],
 )
-async def update_student(student_id : int, body : StudentUpdateRequest):
+def update_student(student_id : int, body : StudentUpdateRequest):
     """Update Student information """
     try:
         student = Student.get_by_id(student_id)
@@ -419,7 +420,7 @@ async def update_student_with_photos(
             raise HTTPException(status_code=400, detail="Le nom ne peut pas être vide")
         name = name.strip()
         email = str(email)
-        student = Student.get_by_id(student_id)
+        student = await asyncio.to_thread(Student.get_by_id, student_id)
         if not student:
             raise HTTPException(status_code=404, detail="Étudiant non trouvé")
         if not photos:
@@ -433,7 +434,8 @@ async def update_student_with_photos(
         current_embeddings, current_hashes = _get_student_face_data(student)
         remaining_slots = max(0, MAX_STUDENT_PHOTOS - len(current_embeddings))
         known_hashes = set()
-        for registered_student in Student.get_all():
+        registered_students = await asyncio.to_thread(Student.get_all)
+        for registered_student in registered_students:
             known_hashes.update(_get_student_face_data(registered_student)[1])
 
         accepted_embeddings = []
@@ -465,7 +467,8 @@ async def update_student_with_photos(
             "embeddings": current_embeddings + accepted_embeddings,
             "image_hashes": current_hashes + accepted_hashes,
         }
-        Student.update(
+        await asyncio.to_thread(
+            Student.update,
             student_id,
             name=name,
             email=email,
@@ -476,7 +479,7 @@ async def update_student_with_photos(
                 selected_class_id = int(class_id) if class_id else None
             except ValueError as error:
                 raise HTTPException(status_code=400, detail="La classe sélectionnée est invalide") from error
-            if not Student.set_class(student_id, selected_class_id):
+            if not await asyncio.to_thread(Student.set_class, student_id, selected_class_id):
                 raise HTTPException(status_code=404, detail="Étudiant non trouvé")
 
         return {

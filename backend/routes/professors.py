@@ -36,7 +36,7 @@ class ProfessorUpdate(BaseModel):
 # Routes
 @router.post("")
 @router.post("/")
-async def create_professor(data: ProfessorCreate):
+def create_professor(data: ProfessorCreate):
     """Create a new professor (admin only)"""
     if len(data.class_ids) != len(set(data.class_ids)):
         raise HTTPException(status_code=400, detail="A class can only be selected once")
@@ -97,7 +97,7 @@ async def create_professor(data: ProfessorCreate):
 
 @router.get("")
 @router.get("/")
-async def get_all_professors():
+def get_all_professors():
     """Get all professors"""
     try:
         professors = Professor.get_all()
@@ -110,7 +110,7 @@ async def get_all_professors():
         raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.get("/{professor_id}")
-async def get_professor(professor_id: int):
+def get_professor(professor_id: int):
     """Get professor by ID"""
     try:
         professor = Professor.get_by_id(professor_id)
@@ -128,7 +128,7 @@ async def get_professor(professor_id: int):
         raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.put("/{professor_id}")
-async def update_professor(professor_id: int, data: ProfessorUpdate):
+def update_professor(professor_id: int, data: ProfessorUpdate):
     """Update professor"""
     if data.class_ids is not None and len(data.class_ids) != len(set(data.class_ids)):
         raise HTTPException(status_code=400, detail="A class can only be selected once")
@@ -166,7 +166,7 @@ async def update_professor(professor_id: int, data: ProfessorUpdate):
         raise HTTPException(status_code=500, detail="Erreur interne du serveur") from error
 
 @router.delete("/{professor_id}")
-async def delete_professor(professor_id: int):
+def delete_professor(professor_id: int):
     """Delete professor"""
     try:
         existing = Professor.get_by_id(professor_id)

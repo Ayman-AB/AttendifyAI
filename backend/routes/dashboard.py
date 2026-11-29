@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 @router.get("/stats", dependencies=[Depends(require_roles("admin"))])
-async def get_dashboard_stats():
+def get_dashboard_stats():
     """Return live counts and attendance rate for the admin dashboard."""
     query = """
         SELECT
@@ -68,7 +68,7 @@ async def get_dashboard_stats():
 
 
 @router.get("/student/stats", dependencies=[Depends(require_roles("student"))])
-async def get_student_dashboard_stats(current_user: dict = Depends(get_current_user)):
+def get_student_dashboard_stats(current_user: dict = Depends(get_current_user)):
     """Return personal attendance dashboard statistics for the authenticated student."""
     student_id = current_user.get("student_id")
     if student_id is None:

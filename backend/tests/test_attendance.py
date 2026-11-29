@@ -189,16 +189,20 @@ class AttendanceRouteTests(BackendTestCase):
         body = attendance.AttendanceStatusUpdate(status="late")
         self.assert_http_error(
             400,
-            run_async,
-            attendance.update_attendance_status(5, body, {"user_id": 1, "role": "admin"}),
+            attendance.update_attendance_status,
+            5,
+            body,
+            {"user_id": 1, "role": "admin"},
         )
 
         body = attendance.AttendanceStatusUpdate(status="present")
         with patch.object(Attendance, "get_session_class", return_value=None):
             self.assert_http_error(
                 404,
-                run_async,
-                attendance.update_attendance_status(5, body, {"user_id": 1, "role": "admin"}),
+                attendance.update_attendance_status,
+                5,
+                body,
+                {"user_id": 1, "role": "admin"},
             )
 
         with (
@@ -207,8 +211,10 @@ class AttendanceRouteTests(BackendTestCase):
         ):
             self.assert_http_error(
                 403,
-                run_async,
-                attendance.update_attendance_status(5, body, {"user_id": 8, "role": "professor"}),
+                attendance.update_attendance_status,
+                5,
+                body,
+                {"user_id": 8, "role": "professor"},
             )
 
     def test_update_status_reports_persistence_failure_and_success(self):
@@ -230,8 +236,10 @@ class AttendanceRouteTests(BackendTestCase):
         ):
             self.assert_http_error(
                 500,
-                run_async,
-                attendance.update_attendance_status(5, body, current_user),
+                attendance.update_attendance_status,
+                5,
+                body,
+                current_user,
             )
 
         with (
@@ -249,7 +257,7 @@ class AttendanceRouteTests(BackendTestCase):
             patch.object(Attendance, "update_status", return_value=True) as update_status,
             patch.object(attendance, "notify_absences"),
         ):
-            result = run_async(attendance.update_attendance_status(5, body, current_user))
+            result = attendance.update_attendance_status(5, body, current_user)
         self.assertEqual(result["status"], "absent")
         update_status.assert_called_once_with(5, "absent", manually_set=True)
 
@@ -266,10 +274,9 @@ class AttendanceRouteTests(BackendTestCase):
         ):
             self.assert_http_error(
                 403,
-                run_async,
-                attendance.get_session_attendance(
-                    9, {"user_id": 8, "role": "professor"}
-                ),
+                attendance.get_session_attendance,
+                9,
+                {"user_id": 8, "role": "professor"},
             )
 
         records = [
@@ -288,9 +295,7 @@ class AttendanceRouteTests(BackendTestCase):
             patch.object(Session, "get_by_id", return_value=session),
             patch.object(Attendance, "get_by_session", return_value=records),
         ):
-            result = run_async(
-                attendance.get_session_attendance(9, {"user_id": 1, "role": "admin"})
-            )
+            result = attendance.get_session_attendance(9, {"user_id": 1, "role": "admin"})
         self.assertEqual((result["present_count"], result["absent_count"]), (1, 1))
         self.assertEqual((result["excused_count"], result["total"]), (1, 3))
 
@@ -298,16 +303,18 @@ class AttendanceRouteTests(BackendTestCase):
         CURRENT_USER.update({"user_id": 1, "role": "student", "student_id": 10})
         self.assert_http_error(
             403,
-            run_async,
-            attendance.get_student_attendance(11, CURRENT_USER.copy()),
+            attendance.get_student_attendance,
+            11,
+            CURRENT_USER.copy(),
         )
 
         CURRENT_USER.update({"user_id": 8, "role": "professor"})
         with patch.object(ClassGroup, "professor_teaches_student", return_value=False):
             self.assert_http_error(
                 403,
-                run_async,
-                attendance.get_student_attendance(10, CURRENT_USER.copy()),
+                attendance.get_student_attendance,
+                10,
+                CURRENT_USER.copy(),
             )
 
         student = {"student_id": 10, "student_name": "Student", "email": "s@example.com"}
@@ -321,9 +328,7 @@ class AttendanceRouteTests(BackendTestCase):
             patch.object(Student, "get_by_id", return_value=student),
             patch.object(Attendance, "get_by_student_and_professor", return_value=records) as get_records,
         ):
-            result = run_async(
-                attendance.get_student_attendance(10, {"user_id": 8, "role": "professor"})
-            )
+            result = attendance.get_student_attendance(10, {"user_id": 8, "role": "professor"})
         get_records.assert_called_once_with(10, 8)
         self.assertEqual(result["absent_count"], 1)
         self.assertEqual(result["excused_count"], 1)
@@ -332,7 +337,7 @@ class AttendanceRouteTests(BackendTestCase):
     def test_sessions_are_scoped_by_current_role(self):
         CURRENT_USER.update({"user_id": 8, "role": "professor"})
         with patch.object(Session, "get_by_professor", return_value=[{"session_id": 4}]) as get_sessions:
-            result = run_async(attendance.get_all_sessions(CURRENT_USER.copy()))
+            result = attendance.get_all_sessions(CURRENT_USER.copy())
         get_sessions.assert_called_once_with(8)
         self.assertEqual(result["sessions"], [{"session_id": 4}])
 
@@ -380,15 +385,13 @@ class AttendanceRouteTests(BackendTestCase):
             patch.object(Attendance, "get_by_session", return_value=[]),
             patch.object(Attendance, "record_scan_result") as record_scan,
         ):
-            started = run_async(
-                attendance.start_checkin_session(
-                    attendance.CheckInStartRequest(
-                        session_date="2026-03-10",
-                        course_name="Vision AI",
-                        class_id=3,
-                    ),
-                    prof_user,
-                )
+            started = attendance.start_checkin_session(
+                attendance.CheckInStartRequest(
+                    session_date="2026-03-10",
+                    course_name="Vision AI",
+                    class_id=3,
+                ),
+                prof_user,
             )
         self.assertEqual(started["session_id"], 77)
         self.assertEqual(started["present_count"], 0)
@@ -454,8 +457,9 @@ class AttendanceRouteTests(BackendTestCase):
             ),
             patch.object(attendance, "notify_absences") as notify_absences,
         ):
-            finished = run_async(
-                attendance.finish_checkin_session(attendance.CheckInFinishRequest(session_id=77), prof_user)
+            finished = attendance.finish_checkin_session(
+                attendance.CheckInFinishRequest(session_id=77),
+                prof_user,
             )
         self.assertEqual(finished["present"], 1)
         self.assertEqual(finished["absent"], 1)

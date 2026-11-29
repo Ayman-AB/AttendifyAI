@@ -24,7 +24,7 @@ class ClassAssignmentsRequest(BaseModel):
 
 
 @router.get("/options")
-async def get_class_options():
+def get_class_options():
     return {
         "success": True,
         "filieres": [
@@ -48,7 +48,7 @@ async def get_class_options():
 
 @router.get("", dependencies=[Depends(require_roles("admin", "professor"))])
 @router.get("/", dependencies=[Depends(require_roles("admin", "professor"))])
-async def get_classes():
+def get_classes():
     try:
         return {"success": True, "classes": ClassGroup.get_all()}
     except Exception as error:
@@ -60,7 +60,7 @@ async def get_classes():
     "/attendance-options",
     dependencies=[Depends(require_roles("admin", "professor"))],
 )
-async def get_attendance_class_options(current_user: dict = Depends(get_current_user)):
+def get_attendance_class_options(current_user: dict = Depends(get_current_user)):
     try:
         return {
             "success": True,
@@ -76,7 +76,7 @@ async def get_attendance_class_options(current_user: dict = Depends(get_current_
 
 @router.post("", status_code=201, dependencies=[Depends(require_roles("admin"))])
 @router.post("/", status_code=201, dependencies=[Depends(require_roles("admin"))])
-async def create_class(data: ClassCreateRequest):
+def create_class(data: ClassCreateRequest):
     try:
         class_group = ClassGroup.create(
             data.filiere_code,
@@ -95,7 +95,7 @@ async def create_class(data: ClassCreateRequest):
     "/{class_id}/assignments",
     dependencies=[Depends(require_roles("admin"))],
 )
-async def update_class_assignments(class_id: int, data: ClassAssignmentsRequest):
+def update_class_assignments(class_id: int, data: ClassAssignmentsRequest):
     try:
         if len(data.student_ids) != len(set(data.student_ids)):
             raise ValueError("A student can only be selected once")

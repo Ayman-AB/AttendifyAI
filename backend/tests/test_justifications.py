@@ -16,14 +16,12 @@ class JustificationRouteTests(BackendTestCase):
     def test_student_absence_list_requires_linked_student_and_returns_records(self):
         self.assert_http_error(
             403,
-            run_async,
-            justifications.get_my_justifications({"role": "student"}),
+            justifications.get_my_justifications,
+            {"role": "student"},
         )
         absences = [{"attendance_id": 11, "justification_status": "pending"}]
         with patch.object(Justification, "get_student_absences", return_value=absences) as get_absences:
-            result = run_async(
-                justifications.get_my_justifications({"role": "student", "student_id": 7})
-            )
+            result = justifications.get_my_justifications({"role": "student", "student_id": 7})
         get_absences.assert_called_once_with(7)
         self.assertEqual(result["absences"], absences)
 
@@ -134,13 +132,13 @@ class JustificationRouteTests(BackendTestCase):
     def test_admin_can_list_and_review_justifications(self):
         entries = [{"justification_id": 40, "status": "pending"}]
         with patch.object(Justification, "get_admin_list", return_value=entries):
-            result = run_async(justifications.get_admin_justifications())
+            result = justifications.get_admin_justifications()
         self.assertEqual(result["justifications"], entries)
 
         rejected = justifications.ReviewRequest(status="rejected", admin_response="  Not sufficient  ")
         CURRENT_USER["user_id"] = 3
         with patch.object(Justification, "review", return_value="updated") as review:
-            response = run_async(justifications.review_justification(40, rejected, CURRENT_USER.copy()))
+            response = justifications.review_justification(40, rejected, CURRENT_USER.copy())
         review.assert_called_once_with(40, "rejected", "Not sufficient", 3)
         self.assertTrue(response["success"])
 
@@ -148,12 +146,10 @@ class JustificationRouteTests(BackendTestCase):
         with patch.object(Justification, "review") as review:
             self.assert_http_error(
                 400,
-                run_async,
-                justifications.review_justification(
-                    40,
-                    justifications.ReviewRequest(status="rejected"),
-                    {"user_id": 3},
-                ),
+                justifications.review_justification,
+                40,
+                justifications.ReviewRequest(status="rejected"),
+                {"user_id": 3},
             )
         review.assert_not_called()
 
@@ -161,14 +157,18 @@ class JustificationRouteTests(BackendTestCase):
         with patch.object(Justification, "review", return_value="not_found"):
             self.assert_http_error(
                 404,
-                run_async,
-                justifications.review_justification(40, approved, {"user_id": 3}),
+                justifications.review_justification,
+                40,
+                approved,
+                {"user_id": 3},
             )
         with patch.object(Justification, "review", return_value="already_reviewed"):
             self.assert_http_error(
                 409,
-                run_async,
-                justifications.review_justification(40, approved, {"user_id": 3}),
+                justifications.review_justification,
+                40,
+                approved,
+                {"user_id": 3},
             )
 
     def test_evidence_access_is_scoped_and_served_inline(self):
@@ -181,15 +181,13 @@ class JustificationRouteTests(BackendTestCase):
         with patch.object(Justification, "get_by_id", return_value=record):
             self.assert_http_error(
                 403,
-                run_async,
-                justifications.get_justification_evidence(
-                    40, {"role": "student", "student_id": 8}
-                ),
+                justifications.get_justification_evidence,
+                40,
+                {"role": "student", "student_id": 8},
             )
-            response = run_async(
-                justifications.get_justification_evidence(
-                    40, {"role": "student", "student_id": 7}
-                )
+            response = justifications.get_justification_evidence(
+                40,
+                {"role": "student", "student_id": 7},
             )
         self.assertIsInstance(response, Response)
         self.assertEqual(response.body, b"%PDF")
@@ -200,8 +198,9 @@ class JustificationRouteTests(BackendTestCase):
         with patch.object(Justification, "get_by_id", return_value=None):
             self.assert_http_error(
                 404,
-                run_async,
-                justifications.get_justification_evidence(40, {"role": "admin"}),
+                justifications.get_justification_evidence,
+                40,
+                {"role": "admin"},
             )
         with patch.object(
             Justification,
@@ -210,8 +209,9 @@ class JustificationRouteTests(BackendTestCase):
         ):
             self.assert_http_error(
                 404,
-                run_async,
-                justifications.get_justification_evidence(40, {"role": "admin"}),
+                justifications.get_justification_evidence,
+                40,
+                {"role": "admin"},
             )
 
     def test_justification_routes_have_expected_role_guards(self):

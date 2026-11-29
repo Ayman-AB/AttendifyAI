@@ -64,7 +64,7 @@ class StudentRouteTests(BackendTestCase):
             "face_embeddings": json.dumps({"embeddings": [[1], [2]], "image_hashes": []}),
         }
         with patch.object(Student, "get_all", return_value=[student]):
-            result = run_async(students.get_all_students())
+            result = students.get_all_students()
 
         self.assertEqual(result["students"][0]["photos_count"], 2)
         self.assertNotIn("face_embeddings", result["students"][0])
@@ -202,7 +202,7 @@ class StudentRouteTests(BackendTestCase):
 
     def test_get_student_returns_not_found(self):
         with patch.object(Student, "get_by_id", return_value=None):
-            self.assert_http_error(404, run_async, students.get_student(100))
+            self.assert_http_error(404, students.get_student, 100)
 
     def test_update_student_does_not_change_class_membership(self):
         body = students.StudentUpdateRequest.model_validate(
@@ -212,7 +212,7 @@ class StudentRouteTests(BackendTestCase):
             patch.object(Student, "get_by_id", return_value={"student_id": 5}),
             patch.object(Student, "update", return_value=True) as update,
         ):
-            result = run_async(students.update_student(5, body))
+            result = students.update_student(5, body)
 
         self.assertTrue(result["success"])
         update.assert_called_once_with(5, name="New name", email="new@example.com")
@@ -224,7 +224,7 @@ class StudentRouteTests(BackendTestCase):
             patch.object(Student, "update", return_value=False),
             patch.object(Student, "set_class", return_value=True) as set_class,
         ):
-            result = run_async(students.update_student(5, body))
+            result = students.update_student(5, body)
 
         self.assertTrue(result["success"])
         set_class.assert_called_once_with(5, 7)
@@ -238,7 +238,7 @@ class StudentRouteTests(BackendTestCase):
             patch.object(Student, "get_by_id", return_value=student),
             patch.object(Student, "clear_face_profiles") as clear,
         ):
-            result = run_async(students.clear_student_face_profiles(5))
+            result = students.clear_student_face_profiles(5)
 
         self.assertEqual(result["photos_cleared"], 2)
         clear.assert_called_once_with(5)
