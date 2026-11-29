@@ -44,26 +44,26 @@ export default function ProcessStatus({
   const stepsConfig = [
     {
       id: 'ready',
-      label: 'Photo Capturée',
-      desc: 'Image prête pour analyse',
+      label: 'Photo captured',
+      desc: 'Image ready for analysis',
       icon: Camera,
     },
     {
       id: 'uploading',
-      label: 'Transmission',
-      desc: 'Envoi sécurisé au serveur',
+      label: 'Upload',
+      desc: 'Sending securely to the server',
       icon: UploadCloud,
     },
     {
       id: 'analyzing',
-      label: 'Traitement IA',
-      desc: 'Détection des visages (InsightFace)',
+      label: 'Face recognition',
+      desc: 'Face detection (InsightFace)',
       icon: Brain,
     },
     {
       id: 'completed',
-      label: 'Enregistrement BDD',
-      desc: 'Feuille de présence sauvegardée',
+      label: 'Saving attendance',
+      desc: 'Attendance sheet saved',
       icon: Database,
     },
   ];
@@ -95,10 +95,10 @@ export default function ProcessStatus({
           </div>
           <div>
             <h3 className="font-serif text-sm font-semibold text-[#1a1c1b] dark:text-white">
-              Pipeline de Traitement IA &amp; Base de Données
+              Attendance processing
             </h3>
             <p className="text-xs text-[#5a6065] dark:text-slate-400">
-              Statut en temps réel du processus de reconnaissance
+              Live face recognition status
             </p>
           </div>
         </div>
@@ -107,7 +107,7 @@ export default function ProcessStatus({
         {step === 'completed' && (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold bg-[#f2f7f4] text-[#2f6b4f] dark:bg-emerald-900/30 dark:text-emerald-300 border border-[#2f6b4f]/30 dark:border-emerald-800 tabular-nums">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            Enregistré en Base de Données
+            Saved
             {sessionId ? ` (#${sessionId})` : ''}
           </span>
         )}
@@ -115,14 +115,14 @@ export default function ProcessStatus({
         {step === 'error' && (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold bg-[#faf2f2] text-[#9b2c2c] dark:bg-rose-900/30 dark:text-rose-300 border border-[#9b2c2c]/30 dark:border-rose-800">
             <AlertCircle className="w-3.5 h-3.5" />
-            Échec du Processus
+            Processing failed
           </span>
         )}
 
         {(step === 'uploading' || step === 'analyzing' || step === 'saving') && (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold bg-[#faf6ed] text-[#8a6d1d] dark:bg-amber-900/30 dark:text-amber-300 border border-[#8a6d1d]/30 dark:border-amber-800">
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            Traitement en cours...
+            Processing...
           </span>
         )}
       </div>
@@ -184,10 +184,10 @@ export default function ProcessStatus({
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-[#2f6b4f] dark:text-emerald-400 flex-shrink-0" />
             <span>
-              La session a été persistée dans la base MySQL.
+              The session has been saved.
               {stats && (
                 <strong className="ml-1 font-semibold tabular-nums">
-                  ({stats.present} présents / {stats.total} inscrits)
+                  ({stats.present} present / {stats.total} enrolled)
                 </strong>
               )}
             </span>

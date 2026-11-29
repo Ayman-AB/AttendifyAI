@@ -52,31 +52,31 @@ export default function WebcamCapture({ onCapture, onReset }: WebcamCaptureProps
 
   return (
     <div className="w-full max-w-lg mx-auto flex flex-col items-center">
-      <div className="relative w-full aspect-video bg-[#1a1c1b] rounded-md overflow-hidden border border-[#e2e2de] dark:border-[#2c3138] flex items-center justify-center">
+      <div className="relative w-full aspect-video bg-[#1a1c1b] rounded-md overflow-hidden border border-[#dbe4f1] dark:border-[#28384e] flex items-center justify-center">
 
         {previewImage ? (
           <>
             <img
               src={previewImage}
-              alt="Capture de présence"
+              alt="Attendance photo"
               className="w-full h-full object-cover"
             />
             <div className="absolute top-3 left-3 bg-[#2f6b4f] text-white text-xs font-semibold px-2.5 py-1 rounded">
-              ✓ Photo capturée
+              ✓ Photo captured
             </div>
           </>
         ) : cameraError ? (
           <>
-            <Notification type="error" message={`Caméra indisponible: ${cameraError}`} />
+            <Notification type="error" message={`Camera unavailable: ${cameraError}`} />
             <div className="p-6 text-center text-rose-400">
-              <p className="font-semibold text-base mb-1">Caméra indisponible</p>
+              <p className="font-semibold text-base mb-1">Camera unavailable</p>
             </div>
           </>
         ) : (
           <>
             {!isCameraReady && (
               <div className="absolute inset-0 flex items-center justify-center text-slate-300 text-sm animate-pulse">
-                Activation de la caméra...
+                Starting the camera...
               </div>
             )}
 
@@ -93,7 +93,7 @@ export default function WebcamCapture({ onCapture, onReset }: WebcamCaptureProps
               }}
               onUserMediaError={() => {
                 setIsCameraReady(false);
-                setCameraError("Veuillez autoriser l'accès à la webcam dans votre navigateur.");
+                setCameraError("Allow camera access in your browser.");
               }}
               className="w-full h-full object-cover"
             />
@@ -125,7 +125,7 @@ export default function WebcamCapture({ onCapture, onReset }: WebcamCaptureProps
             disabled={!isCameraReady || !!cameraError}
             className="w-full btn-primary py-2.5 px-5 flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            📸 Capturer
+            📸 Capture
           </button>
         )}
       </div>

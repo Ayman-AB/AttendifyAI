@@ -131,14 +131,14 @@ export default function ProfessorDashboard() {
       } else {
         setNotification({
           type: 'error',
-          message: data.message || 'Impossible de récupérer la feuille de cette séance',
+          message: data.message || 'Could not load this session\'s attendance sheet',
         });
       }
     } catch (err) {
       console.error('Erreur détails session:', err);
       setNotification({
         type: 'error',
-        message: 'Erreur de connexion au serveur',
+        message: 'Could not connect to the server',
       });
     } finally {
       setIsLoadingSessionDetail(false);
@@ -168,7 +168,7 @@ export default function ProfessorDashboard() {
       try {
         await api.updateAttendanceStatus(targetStudent.attendance_id, newStatus);
       } catch (err) {
-        console.error('Erreur mise à jour présence:', err);
+        console.error('Failed to update attendance:', err);
       }
     }
 
@@ -195,7 +195,7 @@ export default function ProfessorDashboard() {
     if (!courseName.trim()) {
       setNotification({
         type: 'error',
-        message: 'Veuillez saisir le nom de la matière ou du cours.',
+        message: 'Enter the subject or course name.',
       });
       return;
     }
@@ -203,7 +203,7 @@ export default function ProfessorDashboard() {
     if (!selectedClassId) {
       setNotification({
         type: 'error',
-        message: 'Veuillez sélectionner la classe concernée.',
+        message: 'Select the class for this session.',
       });
       return;
     }
@@ -211,7 +211,7 @@ export default function ProfessorDashboard() {
     if (!photo.length) {
       setNotification({
         type: 'error',
-        message: 'Veuillez d\'abord capturer ou uploader une photo pour lancer la reconnaissance.',
+        message: 'Take or upload a photo to start face recognition.',
       });
       return;
     }
@@ -242,20 +242,20 @@ export default function ProfessorDashboard() {
         setProcessStep('completed');
         setNotification({
           type: 'success',
-          message: `Appel validé avec succès ! ${response.present}/${response.total_students} étudiants présents enregistrés en base de données.`,
+          message: `Attendance saved. ${response.present}/${response.total_students} students marked present.`,
         });
         loadDashboardData();
       } else {
         setProcessStep('error');
-        setErrorMessage(response.message || 'Erreur lors du traitement');
+        setErrorMessage(response.message || 'Could not process the photo');
         setNotification({
           type: 'error',
-          message: response.message || 'Erreur lors de la vérification',
+          message: response.message || 'Attendance verification failed',
         });
       }
     } catch (error) {
       clearTimeout(timer);
-      const msg = error instanceof Error ? error.message : 'Erreur de connexion au serveur';
+      const msg = error instanceof Error ? error.message : 'Could not connect to the server';
       setProcessStep('error');
       setErrorMessage(msg);
       setNotification({
@@ -293,20 +293,20 @@ export default function ProfessorDashboard() {
       {/* ═══ 1. BANNIÈRE PRINCIPALE & LIEN DIRECT SCAN WEBCAM IA ═══ */}
       <motion.div
         variants={itemVariants}
-        className="relative overflow-hidden rounded-md border border-[#152740] bg-[#1f3a5f] p-6 sm:p-8 text-white"
+        className="relative overflow-hidden rounded-md border border-[#152740] bg-[#234c9e] p-6 sm:p-8 text-white"
       >
         <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/10 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#d6e2f0] border border-white/15">
               <Sparkles className="w-3.5 h-3.5 text-[#d6e2f0]" />
-              <span>Espace Enseignant • AttendifyAI</span>
+              <span>Professor portal • AttendifyAI</span>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Bonjour, {user?.full_name || 'Professeur'}
             </h1>
             <p className="max-w-xl text-sm text-[#d6e2f0]">
               {user?.department ? `${user.department} • ` : ''}
-              {user?.subject ? `Matière : ${user.subject}` : 'Système de gestion des présences et reconnaissance faciale par IA.'}
+              {user?.subject ? `Subject: ${user.subject}` : 'Manage attendance and verify presence with AI.'}
             </p>
           </div>
 
@@ -314,11 +314,11 @@ export default function ProfessorDashboard() {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
             <Link
               href="/professor/verify"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-white text-[#1f3a5f] hover:bg-[#fafaf8] text-sm font-semibold transition-colors cursor-pointer group"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-white text-[#234c9e] hover:bg-[#fafaf8] text-sm font-semibold transition-colors cursor-pointer group"
             >
-              <Camera className="w-4 h-4 text-[#1f3a5f] group-hover:scale-105 transition-transform" />
+              <Camera className="w-4 h-4 text-[#234c9e] group-hover:scale-105 transition-transform" />
               <span>Lancer le Scan Webcam IA</span>
-              <ArrowRight className="w-4 h-4 text-[#1f3a5f]" />
+              <ArrowRight className="w-4 h-4 text-[#234c9e]" />
             </Link>
 
             <button
@@ -337,13 +337,13 @@ export default function ProfessorDashboard() {
       <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div
           onClick={() => setActiveTab('sessions')}
-          className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-5 hover:border-[#1f3a5f]/50 dark:hover:border-blue-500/40 transition cursor-pointer"
+          className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-5 hover:border-[#234c9e]/50 dark:hover:border-blue-500/40 transition cursor-pointer"
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
-              Séances effectuées
+              Completed sessions
             </span>
-            <div className="p-2 rounded bg-[#f2f5f8] dark:bg-[#1f3a5f]/30 text-[#1f3a5f] dark:text-blue-300 border border-[#1f3a5f]/15 dark:border-[#2c3138]">
+            <div className="p-2 rounded bg-[#ecf3ff] dark:bg-[#234c9e]/30 text-[#234c9e] dark:text-blue-300 border border-[#234c9e]/15 dark:border-[#28384e]">
               <Calendar className="w-4 h-4" />
             </div>
           </div>
@@ -351,18 +351,18 @@ export default function ProfessorDashboard() {
             {sessions.length}
           </p>
           <p className="mt-1.5 text-xs text-[#7e848a] flex items-center gap-1">
-            <span>Voir l&apos;historique complet</span>
+            <span>View full history</span>
             <ChevronRight className="w-3 h-3" />
           </p>
         </div>
 
         <div
           onClick={() => setActiveTab('absents')}
-          className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-5 hover:border-[#9b2c2c]/50 dark:hover:border-rose-700 transition cursor-pointer"
+          className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-5 hover:border-[#9b2c2c]/50 dark:hover:border-rose-700 transition cursor-pointer"
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
-              Absents signalés
+              Recorded absences
             </span>
             <div className="p-2 rounded bg-[#faf2f2] dark:bg-rose-950/40 text-[#9b2c2c] dark:text-rose-400 border border-[#9b2c2c]/20 dark:border-rose-900/50">
               <UserX className="w-4 h-4" />
@@ -372,14 +372,14 @@ export default function ProfessorDashboard() {
             {absents.length}
           </p>
           <p className="mt-1.5 text-xs text-[#7e848a] flex items-center gap-1">
-            <span>Voir les étudiants absents</span>
+            <span>View absent students</span>
             <ChevronRight className="w-3 h-3" />
           </p>
         </div>
 
         <div
           onClick={() => setActiveTab('live-scan')}
-          className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-5 hover:border-[#2f6b4f]/50 dark:hover:border-emerald-700 transition cursor-pointer"
+          className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-5 hover:border-[#2f6b4f]/50 dark:hover:border-emerald-700 transition cursor-pointer"
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
@@ -393,21 +393,21 @@ export default function ProfessorDashboard() {
             {classes.length > 0 ? `${classes.length} classe(s)` : 'Toute la promo'}
           </p>
           <p className="mt-1.5 text-xs text-[#2f6b4f] dark:text-emerald-400 font-medium flex items-center gap-1">
-            <span>Faire l&apos;appel maintenant</span>
+            <span>Take attendance now</span>
             <ChevronRight className="w-3 h-3" />
           </p>
         </div>
       </motion.div>
 
       {/* ═══ ONGLETS DU TABLEAU DE BORD ═══ */}
-      <motion.div variants={itemVariants} className="flex flex-wrap items-center gap-1.5 border-b border-[#e2e2de] dark:border-[#2c3138] pb-3">
+      <motion.div variants={itemVariants} className="flex flex-wrap items-center gap-1.5 border-b border-[#dbe4f1] dark:border-[#28384e] pb-3">
         <button
           type="button"
           onClick={() => setActiveTab('overview')}
           className={`flex items-center gap-2 px-4 py-2 rounded text-xs font-semibold transition-colors cursor-pointer ${
             activeTab === 'overview'
-              ? 'bg-[#1f3a5f] text-white'
-              : 'text-[#5a6065] dark:text-slate-300 hover:bg-[#efefec] dark:hover:bg-[#232830]'
+              ? 'bg-[#234c9e] text-white'
+              : 'text-[#5a6065] dark:text-slate-300 hover:bg-[#edf3ff] dark:hover:bg-[#19273c]'
           }`}
         >
           <Users className="w-4 h-4" />
@@ -419,12 +419,12 @@ export default function ProfessorDashboard() {
           onClick={() => setActiveTab('sessions')}
           className={`flex items-center gap-2 px-4 py-2 rounded text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
             activeTab === 'sessions'
-              ? 'bg-[#1f3a5f] text-white'
-              : 'text-[#5a6065] dark:text-slate-300 hover:bg-[#efefec] dark:hover:bg-[#232830]'
+              ? 'bg-[#234c9e] text-white'
+              : 'text-[#5a6065] dark:text-slate-300 hover:bg-[#edf3ff] dark:hover:bg-[#19273c]'
           }`}
         >
           <History className="w-4 h-4" />
-          <span>Historique des séances ({sessions.length})</span>
+          <span>Session history ({sessions.length})</span>
         </button>
 
         <button
@@ -432,12 +432,12 @@ export default function ProfessorDashboard() {
           onClick={() => setActiveTab('absents')}
           className={`flex items-center gap-2 px-4 py-2 rounded text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
             activeTab === 'absents'
-              ? 'bg-[#1f3a5f] text-white'
-              : 'text-[#5a6065] dark:text-slate-300 hover:bg-[#efefec] dark:hover:bg-[#232830]'
+              ? 'bg-[#234c9e] text-white'
+              : 'text-[#5a6065] dark:text-slate-300 hover:bg-[#edf3ff] dark:hover:bg-[#19273c]'
           }`}
         >
           <UserX className="w-4 h-4" />
-          <span>Vue rapide des absents ({absents.length})</span>
+          <span>Absences ({absents.length})</span>
         </button>
 
         <button
@@ -445,8 +445,8 @@ export default function ProfessorDashboard() {
           onClick={() => setActiveTab('live-scan')}
           className={`flex items-center gap-2 px-4 py-2 rounded text-xs font-semibold transition-colors cursor-pointer ${
             activeTab === 'live-scan'
-              ? 'bg-[#1f3a5f] text-white'
-              : 'text-[#5a6065] dark:text-slate-300 hover:bg-[#efefec] dark:hover:bg-[#232830]'
+              ? 'bg-[#234c9e] text-white'
+              : 'text-[#5a6065] dark:text-slate-300 hover:bg-[#edf3ff] dark:hover:bg-[#19273c]'
           }`}
         >
           <Camera className="w-4 h-4" />
@@ -459,56 +459,56 @@ export default function ProfessorDashboard() {
         <div className="space-y-6">
           {/* Quick Actions Card */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-6 rounded-md border border-[#1f3a5f]/25 dark:border-[#2c3138] bg-[#f2f5f8]/60 dark:bg-[#1b1f24] space-y-3">
+            <div className="p-6 rounded-md border border-[#234c9e]/25 dark:border-[#28384e] bg-[#ecf3ff]/60 dark:bg-[#101a2b] space-y-3">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded bg-[#1f3a5f] text-white">
+                <div className="p-2.5 rounded bg-[#234c9e] text-white">
                   <Camera className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="font-serif text-base font-bold text-[#1a1c1b] dark:text-white">
-                    Appel en Plein Écran (Module Dédié)
+                    Full-screen attendance
                   </h3>
                   <p className="text-xs text-[#5a6065] dark:text-slate-400">
-                    Interface complète avec guide pas-à-pas et prévisualisation HD
+                    Step-by-step guide and HD preview
                   </p>
                 </div>
               </div>
               <p className="text-xs text-[#5a6065] dark:text-slate-300 leading-relaxed">
-                Accédez directement au module de vérification faciale IA avec aide ergonomique intégrée et sauvegarde automatique en base de données.
+                Open the verification module to scan faces and save attendance.
               </p>
               <Link
                 href="/professor/verify"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded bg-[#1f3a5f] hover:bg-[#152740] text-white text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded bg-[#234c9e] hover:bg-[#152740] text-white text-xs font-semibold transition-colors"
               >
                 <span>Ouvrir le module d&apos;appel</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
 
-            <div className="p-6 rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] space-y-3">
+            <div className="p-6 rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] space-y-3">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded bg-[#f2f7f4] dark:bg-emerald-950/40 text-[#2f6b4f] dark:text-emerald-400">
                   <Scan className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="font-serif text-base font-bold text-[#1a1c1b] dark:text-white">
-                    Scan Rapide Immédiat
+                    Quick scan
                   </h3>
                   <p className="text-xs text-[#5a6065] dark:text-slate-400">
-                    Démarrez la webcam et faites l&apos;appel directement sur cette page
+                    Start the webcam and take attendance from this page.
                   </p>
                 </div>
               </div>
               <p className="text-xs text-[#5a6065] dark:text-slate-300 leading-relaxed">
-                Pratique pour faire un appel express en début de cours sans quitter le tableau de bord enseignant.
+                Take attendance at the start of class from your dashboard.
               </p>
               <button
                 type="button"
                 onClick={() => setActiveTab('live-scan')}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded border border-[#e2e2de] bg-[#fafaf8] hover:bg-[#efefec] dark:border-[#2c3138] dark:bg-[#14171a] dark:hover:bg-[#232830] text-[#1a1c1b] dark:text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded border border-[#dbe4f1] bg-[#fafaf8] hover:bg-[#edf3ff] dark:border-[#28384e] dark:bg-[#080d17] dark:hover:bg-[#19273c] text-[#1a1c1b] dark:text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Camera className="w-3.5 h-3.5" />
-                <span>Activer la caméra directe</span>
+                <span>Start the webcam</span>
               </button>
             </div>
           </div>
@@ -516,16 +516,16 @@ export default function ProfessorDashboard() {
           {/* Deux colonnes : Résumé séances récentes & Absents récents */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Dernières séances */}
-            <div className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#e2e2de] dark:border-[#2c3138] pb-3">
+            <div className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#dbe4f1] dark:border-[#28384e] pb-3">
                 <div className="flex items-center gap-2">
-                  <History className="w-4 h-4 text-[#1f3a5f] dark:text-blue-400" />
-                  <h3 className="font-serif text-sm font-bold text-[#1a1c1b] dark:text-white">Dernières séances d&apos;appel</h3>
+                  <History className="w-4 h-4 text-[#234c9e] dark:text-blue-400" />
+                  <h3 className="font-serif text-sm font-bold text-[#1a1c1b] dark:text-white">Recent attendance sessions</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('sessions')}
-                  className="text-xs font-semibold text-[#1f3a5f] dark:text-blue-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                  className="text-xs font-semibold text-[#234c9e] dark:text-blue-400 hover:underline flex items-center gap-0.5 cursor-pointer"
                 >
                   <span>Tout voir</span>
                   <ChevronRight className="w-3 h-3" />
@@ -533,13 +533,13 @@ export default function ProfessorDashboard() {
               </div>
 
               {sessions.length === 0 ? (
-                <p className="text-xs text-[#7e848a] py-6 text-center">Aucune séance d&apos;appel pour le moment</p>
+                <p className="text-xs text-[#7e848a] py-6 text-center">No attendance sessions yet</p>
               ) : (
                 <div className="space-y-2.5">
                   {sessions.slice(0, 4).map((s) => (
                     <div
                       key={s.session_id}
-                      className="p-3 rounded border border-[#e2e2de] dark:border-[#2c3138] bg-[#fafaf8] dark:bg-[#14171a] flex items-center justify-between gap-3"
+                      className="p-3 rounded border border-[#dbe4f1] dark:border-[#28384e] bg-[#fafaf8] dark:bg-[#080d17] flex items-center justify-between gap-3"
                     >
                       <div>
                         <p className="text-xs font-bold text-[#1a1c1b] dark:text-white">
@@ -562,7 +562,7 @@ export default function ProfessorDashboard() {
                           variant="ghost"
                           size="sm"
                           onClick={() => handleOpenSessionDetail(s.session_id)}
-                          className="h-7 text-xs text-[#1f3a5f] hover:text-[#152740] cursor-pointer"
+                          className="h-7 text-xs text-[#234c9e] hover:text-[#152740] cursor-pointer"
                         >
                           <Eye className="w-3 h-3 mr-1" />
                           Feuille
@@ -574,19 +574,19 @@ export default function ProfessorDashboard() {
               )}
             </div>
 
-            {/* Vue rapide des absents */}
-            <div className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#e2e2de] dark:border-[#2c3138] pb-3">
+            {/* Absences */}
+            <div className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#dbe4f1] dark:border-[#28384e] pb-3">
                 <div className="flex items-center gap-2">
                   <UserX className="w-4 h-4 text-[#9b2c2c] dark:text-rose-400" />
-                  <h3 className="font-serif text-sm font-bold text-[#1a1c1b] dark:text-white">Étudiants souvent absents</h3>
+                  <h3 className="font-serif text-sm font-bold text-[#1a1c1b] dark:text-white">Frequently absent students</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('absents')}
-                  className="text-xs font-semibold text-[#1f3a5f] dark:text-blue-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                  className="text-xs font-semibold text-[#234c9e] dark:text-blue-400 hover:underline flex items-center gap-0.5 cursor-pointer"
                 >
-                  <span>Gérer</span>
+                  <span>Manage</span>
                   <ChevronRight className="w-3 h-3" />
                 </button>
               </div>
@@ -594,7 +594,7 @@ export default function ProfessorDashboard() {
               {absents.length === 0 ? (
                 <div className="py-6 text-center text-xs text-[#7e848a]">
                   <CheckCircle2 className="w-6 h-6 mx-auto text-[#2f6b4f] mb-1" />
-                  <p className="font-medium text-[#1a1c1b] dark:text-slate-300">Aucun absent enregistré</p>
+                  <p className="font-medium text-[#1a1c1b] dark:text-slate-300">No absences recorded</p>
                 </div>
               ) : (
                 <div className="space-y-2.5">
@@ -612,7 +612,7 @@ export default function ProfessorDashboard() {
                             {st.student_name}
                           </p>
                           <p className="text-[11px] text-[#7e848a] truncate max-w-[130px]">
-                            {st.class || 'Classe générale'}
+                            {st.class || 'General class'}
                           </p>
                         </div>
                       </div>
@@ -632,31 +632,31 @@ export default function ProfessorDashboard() {
       {/* ═══ CONTENU DE L'ONGLET : VUE RAPIDE DES ABSENTS PAR CLASSE ═══ */}
       {activeTab === 'absents' && (
         <div className="space-y-4">
-          <div className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-6 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#e2e2de] dark:border-[#2c3138] pb-4">
+          <div className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#dbe4f1] dark:border-[#28384e] pb-4">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded bg-[#faf2f2] dark:bg-rose-950/40 text-[#9b2c2c] dark:text-rose-400">
                   <UserX className="w-5 h-5" />
                 </div>
                 <div>
                   <h2 className="font-serif text-lg font-bold text-[#1a1c1b] dark:text-white">
-                    Vue rapide des absents par classe
+                    Absences by class
                   </h2>
                   <p className="text-xs text-[#5a6065] dark:text-slate-400">
-                    Repérez instantanément les étudiants qui manquent l&apos;appel dans chaque groupe.
+                    Review absent students by class.
                   </p>
                 </div>
               </div>
 
               {/* Filtre par classe */}
               <div className="flex items-center gap-2">
-                <label className="text-xs font-semibold text-[#5a6065]">Filtrer classe :</label>
+                <label className="text-xs font-semibold text-[#5a6065]">Filter by class:</label>
                 <select
                   value={selectedAbsentClass}
                   onChange={(e) => handleFilterAbsentsByClass(e.target.value)}
-                  className="h-9 px-3 rounded border border-[#e2e2de] dark:border-[#2c3138] bg-[#fafaf8] dark:bg-[#14171a] text-xs font-medium text-[#1a1c1b] dark:text-slate-200 focus:outline-none cursor-pointer"
+                  className="h-9 px-3 rounded border border-[#dbe4f1] dark:border-[#28384e] bg-[#fafaf8] dark:bg-[#080d17] text-xs font-medium text-[#1a1c1b] dark:text-slate-200 focus:outline-none cursor-pointer"
                 >
-                  <option value="">Filtrer par classe</option>
+                  <option value="">Filter by class</option>
                   {classes.map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
@@ -668,18 +668,18 @@ export default function ProfessorDashboard() {
             {absents.length === 0 ? (
               <div className="p-8 text-center text-xs text-[#5a6065] dark:text-slate-400">
                 <CheckCircle2 className="w-8 h-8 mx-auto text-[#2f6b4f] mb-2" />
-                <p className="font-serif font-semibold text-[#1a1c1b] dark:text-slate-200 text-sm">Aucun étudiant absent à signaler</p>
-                <p className="mt-1">Toutes les séances de cette sélection affichent 100% de présence !</p>
+                <p className="font-serif font-semibold text-[#1a1c1b] dark:text-slate-200 text-sm">No absent students to report</p>
+                <p className="mt-1">Attendance was 100% across the selected sessions.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {absents.map((st) => (
                   <div
                     key={st.student_id}
-                    className="p-4 rounded border border-[#e2e2de] dark:border-[#2c3138] bg-[#fafaf8] dark:bg-[#14171a] flex items-start justify-between gap-3"
+                    className="p-4 rounded border border-[#dbe4f1] dark:border-[#28384e] bg-[#fafaf8] dark:bg-[#080d17] flex items-start justify-between gap-3"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="h-9 w-9 shrink-0 rounded bg-[#f2f5f8] text-[#1f3a5f] border border-[#1f3a5f]/20 dark:bg-[#1f3a5f]/30 dark:text-blue-300 font-bold flex items-center justify-center text-xs">
+                      <div className="h-9 w-9 shrink-0 rounded bg-[#ecf3ff] text-[#234c9e] border border-[#234c9e]/20 dark:bg-[#234c9e]/30 dark:text-blue-300 font-bold flex items-center justify-center text-xs">
                         {st.student_name ? st.student_name.charAt(0).toUpperCase() : 'E'}
                       </div>
                       <div>
@@ -689,8 +689,8 @@ export default function ProfessorDashboard() {
                         <p className="text-xs text-[#5a6065] dark:text-slate-400 mt-0.5 truncate max-w-[140px]">
                           {st.email}
                         </p>
-                        <span className="inline-block mt-1 px-2 py-0.5 rounded border border-[#e2e2de] bg-white dark:border-[#2c3138] dark:bg-[#1b1f24] text-[10px] font-medium text-[#5a6065] dark:text-slate-300">
-                          {st.class || 'Classe générale'}
+                        <span className="inline-block mt-1 px-2 py-0.5 rounded border border-[#dbe4f1] bg-white dark:border-[#28384e] dark:bg-[#101a2b] text-[10px] font-medium text-[#5a6065] dark:text-slate-300">
+                          {st.class || 'General class'}
                         </span>
                       </div>
                     </div>
@@ -716,25 +716,25 @@ export default function ProfessorDashboard() {
       {/* ═══ CONTENU DE L'ONGLET : HISTORIQUE DES SÉANCES PASSÉES ═══ */}
       {activeTab === 'sessions' && (
         <div className="space-y-4">
-          <div className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#e2e2de] dark:border-[#2c3138] pb-4">
+          <div className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#dbe4f1] dark:border-[#28384e] pb-4">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded bg-[#f2f5f8] dark:bg-[#1f3a5f]/30 text-[#1f3a5f] dark:text-blue-300">
+                <div className="p-2 rounded bg-[#ecf3ff] dark:bg-[#234c9e]/30 text-[#234c9e] dark:text-blue-300">
                   <History className="w-5 h-5" />
                 </div>
                 <div>
                   <h2 className="font-serif text-lg font-bold text-[#1a1c1b] dark:text-white">
-                    Historique des séances d&apos;appel
+                    Attendance session history
                   </h2>
                   <p className="text-xs text-[#5a6065] dark:text-slate-400">
-                    Toutes vos séances passées avec taux d&apos;assiduité et accès à la feuille d&apos;appel.
+                    Review past sessions, attendance rates, and attendance sheets.
                   </p>
                 </div>
               </div>
 
               <Link
                 href="/professor/verify"
-                className="text-xs text-[#1f3a5f] dark:text-blue-400 font-semibold hover:underline inline-flex items-center gap-1"
+                className="text-xs text-[#234c9e] dark:text-blue-400 font-semibold hover:underline inline-flex items-center gap-1"
               >
                 <span>Nouvel appel</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -743,24 +743,24 @@ export default function ProfessorDashboard() {
 
             {sessions.length === 0 ? (
               <div className="p-8 text-center text-xs text-[#7e848a]">
-                Aucune séance d&apos;appel enregistrée pour le moment.
+                No attendance sessions recorded yet.
               </div>
             ) : (
-              <div className="overflow-x-auto rounded border border-[#e2e2de] dark:border-[#2c3138]">
+              <div className="overflow-x-auto rounded border border-[#dbe4f1] dark:border-[#28384e]">
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-[#fafaf8] dark:bg-[#181b1f]">
+                    <TableRow className="bg-[#fafaf8] dark:bg-[#0c1423]">
                       <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em]">Date</TableHead>
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em]">Cours / Matière</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em]">Course / subject</TableHead>
                       <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em]">Classe</TableHead>
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em]">Assiduité</TableHead>
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em]">Présents</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em]">Attendance rate</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em]">Present</TableHead>
                       <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em] text-right">Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {sessions.map((s) => (
-                      <TableRow key={s.session_id} className="hover:bg-[#fafaf8] dark:hover:bg-[#232830]/40">
+                      <TableRow key={s.session_id} className="hover:bg-[#fafaf8] dark:hover:bg-[#19273c]/40">
                         <TableCell className="text-xs font-medium tabular-nums">
                           {s.session_date}
                         </TableCell>
@@ -770,7 +770,7 @@ export default function ProfessorDashboard() {
                           </span>
                         </TableCell>
                         <TableCell className="text-xs">
-                          <span className="px-2 py-0.5 rounded border border-[#e2e2de] bg-[#fafaf8] dark:border-[#2c3138] dark:bg-[#14171a] font-medium">
+                          <span className="px-2 py-0.5 rounded border border-[#dbe4f1] bg-[#fafaf8] dark:border-[#28384e] dark:bg-[#080d17] font-medium">
                             {s.class || 'Toute classe'}
                           </span>
                         </TableCell>
@@ -791,10 +791,10 @@ export default function ProfessorDashboard() {
                             variant="ghost"
                             size="sm"
                             onClick={() => handleOpenSessionDetail(s.session_id)}
-                            className="h-8 text-xs text-[#1f3a5f] hover:text-[#152740] cursor-pointer"
+                            className="h-8 text-xs text-[#234c9e] hover:text-[#152740] cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5 mr-1" />
-                            Feuille d&apos;appel
+                            Attendance sheet
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -822,10 +822,10 @@ export default function ProfessorDashboard() {
           />
 
           {!result ? (
-            <div className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-6 space-y-5">
-              <div className="flex items-center justify-between border-b border-[#e2e2de] dark:border-[#2c3138] pb-4">
+            <div className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-6 space-y-5">
+              <div className="flex items-center justify-between border-b border-[#dbe4f1] dark:border-[#28384e] pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded bg-[#f2f5f8] dark:bg-[#1f3a5f]/30 text-[#1f3a5f] dark:text-blue-300">
+                  <div className="p-2.5 rounded bg-[#ecf3ff] dark:bg-[#234c9e]/30 text-[#234c9e] dark:text-blue-300">
                     <Camera className="w-5 h-5" />
                   </div>
                   <div>
@@ -833,25 +833,25 @@ export default function ProfessorDashboard() {
                       Faire l&apos;appel automatique (Scan Webcam IA)
                     </h2>
                     <p className="text-xs text-[#5a6065] dark:text-slate-400">
-                      Prenez une photo de la classe en direct pour enregistrer les présences instantanément.
+                      Take a live photo of the class to record attendance.
                     </p>
                   </div>
                 </div>
 
                 <Link
                   href="/professor/verify"
-                  className="hidden sm:inline-flex items-center gap-1.5 text-xs text-[#1f3a5f] dark:text-blue-400 font-semibold hover:underline"
+                  className="hidden sm:inline-flex items-center gap-1.5 text-xs text-[#234c9e] dark:text-blue-400 font-semibold hover:underline"
                 >
-                  <span>Passer en plein écran</span>
+                  <span>Open full screen</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
-              {/* Formulaire Classe & Matière */}
+              {/* Formulaire Classe & Subject */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
-                    Classe ciblée *
+                    Class *
                   </label>
                   <select
                     value={selectedClassId}
@@ -859,21 +859,21 @@ export default function ProfessorDashboard() {
                     disabled={kioskSessionActive}
                     className="input-field cursor-pointer disabled:opacity-60"
                   >
-                    <option value="" disabled>Sélectionner une classe</option>
+                    <option value="" disabled>Select a class</option>
                     {assignedClasses.map((ac) => (
                       <option key={ac.id} value={ac.id}>
-                        {ac.code} ({ac.student_count} étudiants)
+                        {ac.code} ({ac.student_count} students)
                       </option>
                     ))}
                     {assignedClasses.length === 0 && (
-                      <option value="" disabled>Aucune classe assignée</option>
+                      <option value="" disabled>No classes assigned</option>
                     )}
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
-                    Matière / Cours *
+                    Subject / course *
                   </label>
                   <input
                     type="text"
@@ -890,7 +890,7 @@ export default function ProfessorDashboard() {
               {/* Sélecteur de mode et caméra */}
               <div className="space-y-3">
                 <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300">
-                  Prise de vue pour reconnaissance *
+                  Capture mode *
                 </label>
 
                 {!kioskSessionActive && (
@@ -922,7 +922,7 @@ export default function ProfessorDashboard() {
                       setProcessStep('completed');
                       setNotification({
                         type: 'success',
-                        message: `Appel clôturé : ${completedResults.present}/${completedResults.total_students} étudiants présents enregistrés en base de données.`,
+                        message: `Attendance complete: ${completedResults.present}/${completedResults.total_students} students marked present.`,
                       });
                       loadDashboardData();
                     }}
@@ -944,7 +944,7 @@ export default function ProfessorDashboard() {
                     multiple={false}
                     maxFiles={1}
                     onChange={handlePhotoCaptured}
-                    label="Cliquez ou glissez pour uploader une photo de groupe"
+                    label="Click or drop a group photo here"
                   />
                 )}
               </div>
@@ -959,12 +959,12 @@ export default function ProfessorDashboard() {
                   {isLoading ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Traitement IA &amp; Enregistrement en cours...</span>
+                      <span>Verifying and saving attendance...</span>
                     </>
                   ) : (
                     <>
                       <Upload className="w-4 h-4" />
-                      <span>Lancer la Reconnaissance &amp; Enregistrer l&apos;Appel</span>
+                      <span>Verify and save attendance</span>
                     </>
                   )}
                 </button>
@@ -981,7 +981,7 @@ export default function ProfessorDashboard() {
                 onClick={resetForm}
                 className="w-full btn-secondary cursor-pointer"
               >
-                🔄 Réaliser un Nouvel Appel de Présence
+                Start a new attendance session
               </button>
             </div>
           )}
@@ -997,19 +997,19 @@ export default function ProfessorDashboard() {
       >
         <DialogContent
           style={{ maxWidth: '780px', width: '92vw' }}
-          className="!max-w-[780px] !w-[92vw] max-h-[85vh] overflow-y-auto overflow-x-hidden p-6 rounded-md border-[#e2e2de] dark:border-[#2c3138]"
+          className="!max-w-[780px] !w-[92vw] max-h-[85vh] overflow-y-auto overflow-x-hidden p-6 rounded-md border-[#dbe4f1] dark:border-[#28384e]"
         >
-          <DialogHeader className="border-b border-[#e2e2de] pb-4 dark:border-[#2c3138]">
+          <DialogHeader className="border-b border-[#dbe4f1] pb-4 dark:border-[#28384e]">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded bg-[#f2f5f8] text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+              <div className="p-2.5 rounded bg-[#ecf3ff] text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300">
                 <History className="h-5 w-5" />
               </div>
               <div>
                 <DialogTitle className="font-serif text-xl font-bold text-[#1a1c1b] dark:text-white">
-                  Feuille d&apos;appel • {selectedSessionDetail?.session?.course || 'Séance'}
+                  Attendance sheet • {selectedSessionDetail?.session?.course || 'Session'}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-[#5a6065] mt-0.5 tabular-nums">
-                  Date : {selectedSessionDetail?.session?.date} • Classe : {selectedSessionDetail?.session?.class || 'Générale'}
+                  Date: {selectedSessionDetail?.session?.date} • Class: {selectedSessionDetail?.session?.class || 'General'}
                 </DialogDescription>
               </div>
             </div>
@@ -1019,7 +1019,7 @@ export default function ProfessorDashboard() {
             {/* Stats séance */}
             <div className="grid grid-cols-3 gap-3">
               <div className="p-3 rounded border border-[#2f6b4f]/30 dark:border-emerald-900 bg-[#f2f7f4] dark:bg-emerald-950/30 text-center">
-                <span className="text-[11px] font-semibold text-[#2f6b4f] uppercase tracking-[0.04em]">Présents</span>
+                <span className="text-[11px] font-semibold text-[#2f6b4f] uppercase tracking-[0.04em]">Present</span>
                 <p className="mt-1 font-serif text-xl font-bold text-[#2f6b4f] dark:text-emerald-400 tabular-nums">
                   {selectedSessionDetail?.present_count ?? 0}
                 </p>
@@ -1030,7 +1030,7 @@ export default function ProfessorDashboard() {
                   {selectedSessionDetail?.absent_count ?? 0}
                 </p>
               </div>
-              <div className="p-3 rounded border border-[#e2e2de] dark:border-[#2c3138] bg-[#fafaf8] dark:bg-[#14171a] text-center">
+              <div className="p-3 rounded border border-[#dbe4f1] dark:border-[#28384e] bg-[#fafaf8] dark:bg-[#080d17] text-center">
                 <span className="text-[11px] font-semibold text-[#5a6065] uppercase tracking-[0.04em]">Total Effectif</span>
                 <p className="mt-1 font-serif text-xl font-bold text-[#1a1c1b] dark:text-white tabular-nums">
                   {selectedSessionDetail?.total ?? 0}
@@ -1038,30 +1038,30 @@ export default function ProfessorDashboard() {
               </div>
             </div>
 
-            {/* Liste Présents / Absents */}
+            {/* Liste Present / Absents */}
             <div className="space-y-3">
               <h4 className="text-[11px] font-bold uppercase text-[#7e848a] tracking-[0.08em]">
-                Liste des étudiants de cette séance
+                Students in this session
               </h4>
 
-              <div className="divide-y divide-[#e2e2de] dark:divide-[#2c3138] border border-[#e2e2de] dark:border-[#2c3138] rounded overflow-hidden max-h-60 overflow-y-auto">
-                {/* Présents */}
+              <div className="divide-y divide-[#dbe4f1] dark:divide-[#28384e] border border-[#dbe4f1] dark:border-[#28384e] rounded overflow-hidden max-h-60 overflow-y-auto">
+                {/* Present */}
                 {selectedSessionDetail?.present_students?.map((st: any) => (
-                  <div key={st.student_id} className="p-3 flex items-center justify-between text-xs bg-white dark:bg-[#1b1f24]">
+                  <div key={st.student_id} className="p-3 flex items-center justify-between text-xs bg-white dark:bg-[#101a2b]">
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-[#2f6b4f] shrink-0" />
                       <span className="font-semibold text-[#1a1c1b] dark:text-slate-200">{st.name}</span>
                       <span className="text-[#7e848a] text-[11px]">({st.email})</span>
                     </div>
                     <span className="px-2 py-0.5 rounded border border-[#2f6b4f]/30 text-[10px] font-bold bg-[#f2f7f4] text-[#2f6b4f] dark:bg-emerald-950 dark:text-emerald-300">
-                      Présent
+                      Present
                     </span>
                   </div>
                 ))}
 
                 {/* Absents */}
                 {selectedSessionDetail?.absent_students?.map((st: any) => (
-                  <div key={st.student_id} className="p-3 flex items-center justify-between text-xs bg-white dark:bg-[#1b1f24]">
+                  <div key={st.student_id} className="p-3 flex items-center justify-between text-xs bg-white dark:bg-[#101a2b]">
                     <div className="flex items-center gap-2">
                       <XCircle className="w-4 h-4 text-[#9b2c2c] shrink-0" />
                       <span className="font-semibold text-[#1a1c1b] dark:text-slate-200">{st.name}</span>
@@ -1074,7 +1074,7 @@ export default function ProfessorDashboard() {
                 ))}
 
                 {(!selectedSessionDetail?.present_students?.length && !selectedSessionDetail?.absent_students?.length) && (
-                  <p className="p-4 text-center text-xs text-[#7e848a]">Aucun étudiant dans cette feuille d&apos;appel</p>
+                  <p className="p-4 text-center text-xs text-[#7e848a]">No students on this attendance sheet</p>
                 )}
               </div>
             </div>

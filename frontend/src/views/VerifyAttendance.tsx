@@ -108,7 +108,7 @@ export default function VerifyAttendance() {
     if (!targetStudent?.attendance_id) {
       setNotification({
         type: 'error',
-        message: 'Impossible de mettre à jour cette présence',
+        message: 'Could not update this attendance record',
       });
       return;
     }
@@ -118,7 +118,7 @@ export default function VerifyAttendance() {
     } catch (err) {
       setNotification({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Erreur mise à jour présence',
+        message: err instanceof Error ? err.message : 'Failed to update attendance',
       });
       return;
     }
@@ -149,7 +149,7 @@ export default function VerifyAttendance() {
     if (!formData.session_date || !formData.course_name) {
       setNotification({
         type: 'error',
-        message: 'Veuillez remplir la date et le nom du cours',
+        message: 'Enter the date and course name',
       });
       return;
     }
@@ -157,7 +157,7 @@ export default function VerifyAttendance() {
     if (!formData.class_id) {
       setNotification({
         type: 'error',
-        message: 'Veuillez choisir une classe',
+        message: 'Select a class',
       });
       return;
     }
@@ -166,8 +166,8 @@ export default function VerifyAttendance() {
       setNotification({
         type: 'error',
         message: captureMode === 'webcam'
-          ? 'Veuillez d\'abord capturer une photo avec la webcam'
-          : 'Veuillez sélectionner ou glisser une photo de groupe',
+          ? 'Take a photo with the webcam first'
+          : 'Select or drop a group photo',
       });
       return;
     }
@@ -197,19 +197,19 @@ export default function VerifyAttendance() {
         setProcessStep('completed');
         setNotification({
           type: 'success',
-          message: `Présence enregistrée en BDD : ${response.present}/${response.total_students} étudiants présents`,
+          message: `Attendance saved: ${response.present}/${response.total_students} students present`,
         });
       } else {
         setProcessStep('error');
-        setErrorMessage(response.message || 'Erreur lors du traitement');
+        setErrorMessage(response.message || 'Could not process the photo');
         setNotification({
           type: 'error',
-          message: response.message || 'Erreur lors de la vérification',
+          message: response.message || 'Attendance verification failed',
         });
       }
     } catch (error) {
       clearTimeout(analyzeTimer);
-      const msg = error instanceof Error ? error.message : 'Erreur de connexion au serveur';
+      const msg = error instanceof Error ? error.message : 'Could not connect to the server';
       setProcessStep('error');
       setErrorMessage(msg);
       setNotification({
@@ -229,7 +229,7 @@ export default function VerifyAttendance() {
       className={`${captureMode === 'kiosk' ? 'max-w-5xl' : 'max-w-3xl'} mx-auto space-y-6 transition-all`}
     >
       {/* Header */}
-      <motion.div variants={itemVariants} className="border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+      <motion.div variants={itemVariants} className="border-b border-[#dbe4f1] pb-5 dark:border-[#28384e]">
         <button
           onClick={handleBack}
           className="flex items-center text-[#5a6065] dark:text-slate-400 hover:text-[#1a1c1b] dark:hover:text-white mb-4 transition-colors group text-xs font-semibold uppercase tracking-[0.06em] cursor-pointer"
@@ -240,7 +240,7 @@ export default function VerifyAttendance() {
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded bg-[#f2f5f8] dark:bg-[#1f3a5f]/30 text-[#1f3a5f] dark:text-blue-300">
+            <div className="p-2.5 rounded bg-[#ecf3ff] dark:bg-[#234c9e]/30 text-[#234c9e] dark:text-blue-300">
               <Scan className="w-5 h-5" />
             </div>
             <div>
@@ -248,10 +248,10 @@ export default function VerifyAttendance() {
                 Biometric Verification
               </p>
               <h1 className="font-serif text-2xl font-bold text-[#1a1c1b] dark:text-white">
-                Vérifier la Présence par IA
+                Verify attendance with AI
               </h1>
               <p className="text-sm text-[#5a6065] dark:text-slate-400">
-                Module Webcam live ou upload de photo avec persistance automatique en base de données
+                Take a live webcam photo or upload one to record attendance.
               </p>
             </div>
           </div>
@@ -259,10 +259,10 @@ export default function VerifyAttendance() {
           <button
             type="button"
             onClick={() => setShowGuideModal(true)}
-            className="self-start sm:self-center inline-flex items-center gap-2 px-3.5 py-2 rounded text-xs font-semibold text-[#1f3a5f] dark:text-blue-300 bg-[#f2f5f8] hover:bg-[#e5ecf4] dark:bg-[#1f3a5f]/30 dark:hover:bg-[#1f3a5f]/50 border border-[#1f3a5f]/20 dark:border-[#2c3138] transition-colors cursor-pointer group shrink-0"
+            className="self-start sm:self-center inline-flex items-center gap-2 px-3.5 py-2 rounded text-xs font-semibold text-[#234c9e] dark:text-blue-300 bg-[#ecf3ff] hover:bg-[#e5ecf4] dark:bg-[#234c9e]/30 dark:hover:bg-[#234c9e]/50 border border-[#234c9e]/20 dark:border-[#28384e] transition-colors cursor-pointer group shrink-0"
           >
-            <HelpCircle className="w-4 h-4 text-[#1f3a5f] dark:text-blue-400 group-hover:scale-105 transition-transform" />
-            <span>Comment ça marche ?</span>
+            <HelpCircle className="w-4 h-4 text-[#234c9e] dark:text-blue-400 group-hover:scale-105 transition-transform" />
+            <span>How it works</span>
           </button>
         </div>
       </motion.div>
@@ -290,7 +290,7 @@ export default function VerifyAttendance() {
       {/* Formulaire */}
       <motion.div variants={itemVariants} className="card p-6">
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-4 border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+          <div className="space-y-4 border-b border-[#dbe4f1] pb-5 dark:border-[#28384e]">
             <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#7e848a] dark:text-slate-400">
               Section 1 · Session Specification
             </p>
@@ -300,7 +300,7 @@ export default function VerifyAttendance() {
                 <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
                   <div className="flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5" />
-                    Date de la séance <span className="text-[#9b2c2c]">*</span>
+                    Session date <span className="text-[#9b2c2c]">*</span>
                   </div>
                 </label>
                 <input
@@ -319,7 +319,7 @@ export default function VerifyAttendance() {
                 <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
                   <div className="flex items-center gap-1.5">
                     <BookOpen className="w-3.5 h-3.5" />
-                    Matière / Cours <span className="text-[#9b2c2c]">*</span>
+                    Subject / course <span className="text-[#9b2c2c]">*</span>
                   </div>
                 </label>
                 <input
@@ -341,7 +341,7 @@ export default function VerifyAttendance() {
               <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
                 <div className="flex items-center gap-1.5">
                   <GraduationCap className="w-3.5 h-3.5" />
-                  Classe ciblée <span className="text-[#9b2c2c]">*</span>
+                  Class <span className="text-[#9b2c2c]">*</span>
                 </div>
               </label>
               <select
@@ -352,18 +352,18 @@ export default function VerifyAttendance() {
                 disabled={kioskSessionActive || isLoadingClasses || !!classesError}
               >
                 <option value="">
-                  {isLoadingClasses ? 'Chargement des classes...' : 'Choisir une classe'}
+                  {isLoadingClasses ? 'Loading classes...' : 'Select a class'}
                 </option>
                 {classesList.map((classOption) => (
                   <option key={classOption.id} value={classOption.id}>
-                    {classOption.name} ({classOption.code}) - {classOption.student_count} étudiants
+                    {classOption.name} ({classOption.code}) - {classOption.student_count} students
                   </option>
                 ))}
               </select>
               {classesError ? (
                 <Notification type="error" message={classesError} />
               ) : !isLoadingClasses && classesList.length === 0 && role !== 'admin' ? (
-                <Notification type="info" message="Aucune classe avec des étudiants ne vous est assignée." />
+                <Notification type="info" message="You have no assigned classes with enrolled students." />
               ) : null}
             </div>
           </div>
@@ -374,7 +374,7 @@ export default function VerifyAttendance() {
               Section 2 · Optical Capture
             </p>
             <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-2">
-              Mode de capture / Reconnaissance <span className="text-[#9b2c2c]">*</span>
+              Capture mode <span className="text-[#9b2c2c]">*</span>
             </label>
 
             {!kioskSessionActive && (
@@ -407,7 +407,7 @@ export default function VerifyAttendance() {
                   setProcessStep('completed');
                   setNotification({
                     type: 'success',
-                    message: `Séance terminée : ${completedResults.present}/${completedResults.total_students} étudiants présents enregistrés en BDD`,
+                    message: `Session complete: ${completedResults.present}/${completedResults.total_students} students marked present`,
                   });
                 }}
                 onError={(msg) => {
@@ -427,7 +427,7 @@ export default function VerifyAttendance() {
               <FileUpload
                 multiple={false}
                 onChange={handlePhotoSelected}
-                label="Cliquez ou glissez pour téléverser la photo de groupe"
+                label="Click or drop a group photo here"
               />
             )}
           </div>
@@ -442,12 +442,12 @@ export default function VerifyAttendance() {
                 {isLoading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Traitement IA &amp; Enregistrement en cours...</span>
+                    <span>Verifying and saving attendance...</span>
                   </>
                 ) : (
                   <>
                     <Scan className="w-4 h-4" />
-                    <span>Lancer la Reconnaissance &amp; Enregistrer</span>
+                    <span>Verify and save attendance</span>
                   </>
                 )}
               </button>
@@ -491,12 +491,12 @@ export default function VerifyAttendance() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-lg overflow-hidden rounded-md bg-white dark:bg-[#1b1f24] border border-[#e2e2de] dark:border-[#2c3138] shadow-xl p-6 z-10 space-y-5"
+              className="relative w-full max-w-lg overflow-hidden rounded-md bg-white dark:bg-[#101a2b] border border-[#dbe4f1] dark:border-[#28384e] shadow-xl p-6 z-10 space-y-5"
             >
               {/* Header */}
-              <div className="flex items-start justify-between border-b border-[#e2e2de] pb-4 dark:border-[#2c3138]">
+              <div className="flex items-start justify-between border-b border-[#dbe4f1] pb-4 dark:border-[#28384e]">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded bg-[#f2f5f8] text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300 border border-[#1f3a5f]/20">
+                  <div className="flex h-10 w-10 items-center justify-center rounded bg-[#ecf3ff] text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300 border border-[#234c9e]/20">
                     <Sparkles className="h-5 w-5" />
                   </div>
                   <div>
@@ -504,7 +504,7 @@ export default function VerifyAttendance() {
                       Comment lancer l&apos;appel IA ?
                     </h3>
                     <p className="text-xs text-[#5a6065] dark:text-slate-400">
-                      Suivez ces 4 étapes simples pour vérifier la présence
+                      Follow these four steps to verify attendance.
                     </p>
                   </div>
                 </div>
@@ -512,7 +512,7 @@ export default function VerifyAttendance() {
                 <button
                   type="button"
                   onClick={() => setShowGuideModal(false)}
-                  className="rounded p-1.5 text-[#7e848a] hover:text-[#1a1c1b] dark:hover:text-slate-200 hover:bg-[#efefec] dark:hover:bg-[#232830] transition-colors"
+                  className="rounded p-1.5 text-[#7e848a] hover:text-[#1a1c1b] dark:hover:text-slate-200 hover:bg-[#edf3ff] dark:hover:bg-[#19273c] transition-colors"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -521,65 +521,65 @@ export default function VerifyAttendance() {
               {/* Steps List */}
               <div className="space-y-3">
                 {/* Étape 1 */}
-                <div className="flex items-start gap-3.5 p-3 rounded bg-[#fafaf8] dark:bg-[#14171a] border border-[#e2e2de] dark:border-[#2c3138]">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#1f3a5f] text-white text-xs font-bold tabular-nums">
+                <div className="flex items-start gap-3.5 p-3 rounded bg-[#fafaf8] dark:bg-[#080d17] border border-[#dbe4f1] dark:border-[#28384e]">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#234c9e] text-white text-xs font-bold tabular-nums">
                     1
                   </div>
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-1.5 text-sm font-semibold text-[#1a1c1b] dark:text-slate-200">
-                      <Calendar className="w-3.5 h-3.5 text-[#1f3a5f] dark:text-blue-400" />
-                      <span>Renseigner la séance</span>
+                      <Calendar className="w-3.5 h-3.5 text-[#234c9e] dark:text-blue-400" />
+                      <span>Enter the session details</span>
                     </div>
                     <p className="text-xs text-[#5a6065] dark:text-slate-400">
-                      Indiquez la date du jour, le nom du cours (ex: Vision IA), et sélectionnez la classe ciblée.
+                      Enter the date and course name, then select the class.
                     </p>
                   </div>
                 </div>
 
                 {/* Étape 2 */}
-                <div className="flex items-start gap-3.5 p-3 rounded bg-[#fafaf8] dark:bg-[#14171a] border border-[#e2e2de] dark:border-[#2c3138]">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#1f3a5f] text-white text-xs font-bold tabular-nums">
+                <div className="flex items-start gap-3.5 p-3 rounded bg-[#fafaf8] dark:bg-[#080d17] border border-[#dbe4f1] dark:border-[#28384e]">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#234c9e] text-white text-xs font-bold tabular-nums">
                     2
                   </div>
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-1.5 text-sm font-semibold text-[#1a1c1b] dark:text-slate-200">
-                      <Camera className="w-3.5 h-3.5 text-[#1f3a5f] dark:text-blue-400" />
-                      <span>Prendre ou importer la photo</span>
+                      <Camera className="w-3.5 h-3.5 text-[#234c9e] dark:text-blue-400" />
+                      <span>Take or upload a photo</span>
                     </div>
                     <p className="text-xs text-[#5a6065] dark:text-slate-400">
-                      Utilisez la <strong>Pointeuse (individuel)</strong> pour que chaque étudiant scanne son visage un par un devant la caméra, ou basculez vers <strong>Photo de groupe</strong> / <strong>Importer une photo</strong>.
+                      Choose <strong>Individual check-in</strong> to scan one student at a time, or take or upload a <strong>group photo</strong>.
                     </p>
                   </div>
                 </div>
 
                 {/* Étape 3 */}
-                <div className="flex items-start gap-3.5 p-3 rounded bg-[#fafaf8] dark:bg-[#14171a] border border-[#e2e2de] dark:border-[#2c3138]">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#1f3a5f] text-white text-xs font-bold tabular-nums">
+                <div className="flex items-start gap-3.5 p-3 rounded bg-[#fafaf8] dark:bg-[#080d17] border border-[#dbe4f1] dark:border-[#28384e]">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#234c9e] text-white text-xs font-bold tabular-nums">
                     3
                   </div>
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-1.5 text-sm font-semibold text-[#1a1c1b] dark:text-slate-200">
-                      <Scan className="w-3.5 h-3.5 text-[#1f3a5f] dark:text-blue-400" />
-                      <span>Lancer la reconnaissance IA</span>
+                      <Scan className="w-3.5 h-3.5 text-[#234c9e] dark:text-blue-400" />
+                      <span>Start face recognition</span>
                     </div>
                     <p className="text-xs text-[#5a6065] dark:text-slate-400">
-                      Cliquez sur le bouton principal. Le moteur <strong>InsightFace</strong> analyse les visages et les compare aux étudiants enregistrés.
+                      Select the main action. <strong>InsightFace</strong> compares the faces in the image with enrolled students.
                     </p>
                   </div>
                 </div>
 
                 {/* Étape 4 */}
-                <div className="flex items-start gap-3.5 p-3 rounded bg-[#fafaf8] dark:bg-[#14171a] border border-[#e2e2de] dark:border-[#2c3138]">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#1f3a5f] text-white text-xs font-bold tabular-nums">
+                <div className="flex items-start gap-3.5 p-3 rounded bg-[#fafaf8] dark:bg-[#080d17] border border-[#dbe4f1] dark:border-[#28384e]">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[#234c9e] text-white text-xs font-bold tabular-nums">
                     4
                   </div>
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-1.5 text-sm font-semibold text-[#1a1c1b] dark:text-slate-200">
-                      <UserCheck className="w-3.5 h-3.5 text-[#1f3a5f] dark:text-blue-400" />
-                      <span>Vérifier &amp; Ajuster les présences</span>
+                      <UserCheck className="w-3.5 h-3.5 text-[#234c9e] dark:text-blue-400" />
+                      <span>Review and adjust attendance</span>
                     </div>
                     <p className="text-xs text-[#5a6065] dark:text-slate-400">
-                      Consultez la liste des présents/absents. Cliquez sur n&apos;importe quel étudiant pour basculer manuellement son statut si nécessaire.
+                      Review the attendance list. Select a student to update their status manually.
                     </p>
                   </div>
                 </div>

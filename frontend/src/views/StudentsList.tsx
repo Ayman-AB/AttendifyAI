@@ -237,13 +237,13 @@ export default function StudentsList() {
       } else {
         setNotification({
           type: 'error',
-          message: 'Erreur lors du chargement des etudiants',
+          message: 'Failed to load students',
         });
       }
     } catch (error) {
       setNotification({
         type: 'error',
-        message: error instanceof Error ? error.message : 'Erreur de connexion au serveur',
+        message: error instanceof Error ? error.message : 'Could not connect to the server',
       });
     } finally {
       setIsLoading(false);
@@ -282,13 +282,13 @@ export default function StudentsList() {
       } else {
         setNotification({
           type: 'error',
-          message: 'Erreur lors du filtrage par classe',
+          message: 'Failed to filter by class',
         });
       }
     } catch (error) {
       setNotification({
         type: 'error',
-        message: error instanceof Error ? error.message : 'Erreur de connexion au serveur',
+        message: error instanceof Error ? error.message : 'Could not connect to the server',
       });
     } finally {
       setIsLoading(false);
@@ -546,7 +546,7 @@ export default function StudentsList() {
     : 5;
 
   const inputClass =
-    'h-10 rounded border-[#e2e2de] bg-white pl-9 shadow-none focus-visible:ring-[#1f3a5f]/20 dark:border-[#2c3138] dark:bg-[#14171a]';
+    'h-10 rounded border-[#dbe4f1] bg-white pl-9 shadow-none focus-visible:ring-[#234c9e]/20 dark:border-[#28384e] dark:bg-[#080d17]';
 
   return (
     <>
@@ -570,7 +570,7 @@ export default function StudentsList() {
         className="space-y-6 py-2"
       >
       <motion.section variants={itemVariants}>
-        <div className="flex flex-col gap-5 border-b border-[#e2e2de] pb-5 dark:border-[#2c3138] sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-5 border-b border-[#dbe4f1] pb-5 dark:border-[#28384e] sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7e848a] dark:text-slate-400">
               Student Registry
@@ -591,7 +591,7 @@ export default function StudentsList() {
               }
               setShowAddForm(true);
             }}
-            className="h-10 shrink-0 rounded bg-[#1f3a5f] px-4 text-white shadow-none hover:bg-[#152740]"
+            className="h-10 shrink-0 rounded bg-[#234c9e] px-4 text-white shadow-none hover:bg-[#152740]"
           >
             <Plus className="mr-2 h-4 w-4" />
             Add student
@@ -607,9 +607,9 @@ export default function StudentsList() {
       )}
 
       <motion.section variants={itemVariants} className="grid gap-3 sm:grid-cols-2">
-        <Card className="rounded-md border-[#e2e2de] shadow-none dark:border-[#2c3138]">
+        <Card className="rounded-md border-[#dbe4f1] shadow-none dark:border-[#28384e]">
           <CardContent className="flex items-center gap-4 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded bg-[#f2f5f8] text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+            <div className="flex h-10 w-10 items-center justify-center rounded bg-[#ecf3ff] text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300">
               <Users className="h-5 w-5" />
             </div>
             <div>
@@ -622,9 +622,9 @@ export default function StudentsList() {
             </div>
           </CardContent>
         </Card>
-        <Card className="rounded-md border-[#e2e2de] shadow-none dark:border-[#2c3138]">
+        <Card className="rounded-md border-[#dbe4f1] shadow-none dark:border-[#28384e]">
           <CardContent className="flex items-center gap-4 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded bg-[#f2f5f8] text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+            <div className="flex h-10 w-10 items-center justify-center rounded bg-[#ecf3ff] text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300">
               <GraduationCap className="h-5 w-5" />
             </div>
             <div>
@@ -640,8 +640,8 @@ export default function StudentsList() {
       </motion.section>
 
       <motion.section variants={itemVariants}>
-        <Card className="overflow-hidden rounded-md border-[#e2e2de] shadow-none dark:border-[#2c3138]">
-          <CardHeader className="grid grid-cols-1 gap-3 border-b border-[#e2e2de] bg-[#fafaf8] p-4 dark:border-[#2c3138] dark:bg-[#181b1f] sm:grid-cols-[minmax(0,1fr)_220px]">
+        <Card className="overflow-hidden rounded-md border-[#dbe4f1] shadow-none dark:border-[#28384e]">
+          <CardHeader className="grid grid-cols-1 gap-3 border-b border-[#dbe4f1] bg-[#fafaf8] p-4 dark:border-[#28384e] dark:bg-[#0c1423] sm:grid-cols-[minmax(0,1fr)_220px]">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7e848a]" />
               <Input
@@ -676,12 +676,12 @@ export default function StudentsList() {
 
           {isLoading && allStudents.length === 0 ? (
             <CardContent className="flex min-h-64 flex-col items-center justify-center gap-3 p-8 text-center">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1f3a5f] border-t-transparent" />
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#234c9e] border-t-transparent" />
               <p className="text-sm text-[#5a6065] dark:text-slate-400">Loading students...</p>
             </CardContent>
           ) : filteredStudents.length === 0 ? (
             <CardContent className="flex min-h-64 flex-col items-center justify-center p-8 text-center">
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded bg-[#efefec] dark:bg-[#232830]">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded bg-[#edf3ff] dark:bg-[#19273c]">
                 <User className="h-5 w-5 text-[#5a6065]" />
               </div>
               <p className="font-serif text-base font-semibold text-[#1a1c1b] dark:text-white">
@@ -694,7 +694,7 @@ export default function StudentsList() {
           ) : (
             <Table>
               <TableHeader>
-                <TableRow className="border-[#e2e2de] bg-[#fafaf8] hover:bg-[#fafaf8] dark:border-[#2c3138] dark:bg-[#181b1f] dark:hover:bg-[#181b1f]">
+                <TableRow className="border-[#dbe4f1] bg-[#fafaf8] hover:bg-[#fafaf8] dark:border-[#28384e] dark:bg-[#0c1423] dark:hover:bg-[#0c1423]">
                   {['ID', 'Name', 'Email', 'Class', 'Date', 'Actions'].map((heading) => (
                     <TableHead
                       key={heading}
@@ -709,14 +709,14 @@ export default function StudentsList() {
                 {filteredStudents.map((student) => (
                   <TableRow
                     key={student.student_id}
-                    className="border-[#e2e2de] transition-colors hover:bg-[#fafaf8] dark:border-[#2c3138] dark:hover:bg-[#232830]/50"
+                    className="border-[#dbe4f1] transition-colors hover:bg-[#fafaf8] dark:border-[#28384e] dark:hover:bg-[#19273c]/50"
                   >
                     <TableCell className="px-5 py-4 font-mono text-xs text-[#7e848a] dark:text-slate-400 tabular-nums">
                       {student.student_id}
                     </TableCell>
                     <TableCell className="px-5 py-4">
                       <div className="flex min-w-40 items-center gap-3">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-[#f2f5f8] text-xs font-semibold text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-[#ecf3ff] text-xs font-semibold text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300">
                           {student.name.charAt(0).toUpperCase()}
                         </div>
                         <span className="font-medium text-[#1a1c1b] dark:text-white">{student.name}</span>
@@ -729,14 +729,14 @@ export default function StudentsList() {
                       </span>
                     </TableCell>
                     <TableCell className="px-5 py-4">
-                      <Badge variant="outline" className="rounded border-[#1f3a5f]/20 bg-[#f2f5f8] font-medium text-[#1f3a5f] dark:border-[#2c3138] dark:bg-[#1f3a5f]/20 dark:text-blue-300">
+                      <Badge variant="outline" className="rounded border-[#234c9e]/20 bg-[#ecf3ff] font-medium text-[#234c9e] dark:border-[#28384e] dark:bg-[#234c9e]/20 dark:text-blue-300">
                         {student.class || 'N/A'}
                       </Badge>
                     </TableCell>
                     <TableCell className="px-5 py-4 text-sm text-[#5a6065] dark:text-slate-400 tabular-nums">
                       <span className="inline-flex items-center gap-2">
                         <Calendar className="h-3.5 w-3.5 text-[#7e848a]" />
-                        {new Date(student.created_at).toLocaleDateString('fr-FR')}
+                        {new Date(student.created_at).toLocaleDateString('en-GB')}
                       </span>
                     </TableCell>
                     <TableCell className="px-5 py-4 text-right">
@@ -746,11 +746,11 @@ export default function StudentsList() {
                           variant="ghost"
                           size="sm"
                           onClick={() => handleOpenHistory(student)}
-                          aria-label={`Historique de ${student.name}`}
+                          aria-label={`Attendance history for ${student.name}`}
                           className="h-8 rounded px-2.5 text-[#5a6065] hover:bg-[#f2f7f4] hover:text-[#2f6b4f] dark:text-slate-300 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
                         >
                           <Clock className="mr-1.5 h-3.5 w-3.5" />
-                          Historique
+                          History
                         </Button>
                         <Button
                           type="button"
@@ -767,7 +767,7 @@ export default function StudentsList() {
                             setShowEditForm(true);
                           }}
                           aria-label={`Edit ${student.name}`}
-                          className="h-8 rounded px-2.5 text-[#5a6065] hover:bg-[#f2f5f8] hover:text-[#1f3a5f] dark:text-slate-300 dark:hover:bg-[#1f3a5f]/30 dark:hover:text-blue-300"
+                          className="h-8 rounded px-2.5 text-[#5a6065] hover:bg-[#ecf3ff] hover:text-[#234c9e] dark:text-slate-300 dark:hover:bg-[#234c9e]/30 dark:hover:text-blue-300"
                         >
                           <Pencil className="mr-1.5 h-3.5 w-3.5" />
                           Edit
@@ -794,10 +794,10 @@ export default function StudentsList() {
         </Card>
       </motion.section>
       </motion.div>
-      <DialogContent className="max-h-[90vh] overflow-y-auto border-[#e2e2de] p-0 sm:max-w-2xl dark:border-[#2c3138]">
-        <DialogHeader className="border-b border-[#e2e2de] bg-[#fafaf8] p-5 dark:border-[#2c3138] dark:bg-[#181b1f]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto border-[#dbe4f1] p-0 sm:max-w-2xl dark:border-[#28384e]">
+        <DialogHeader className="border-b border-[#dbe4f1] bg-[#fafaf8] p-5 dark:border-[#28384e] dark:bg-[#0c1423]">
           <div className="flex items-center gap-3 pr-8">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#f2f5f8] text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#ecf3ff] text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300">
               <Camera className="h-5 w-5" />
             </div>
             <div>
@@ -890,7 +890,7 @@ export default function StudentsList() {
             <ModalErrorAlert message={addError} onClose={() => setAddError(null)} />
           )}
 
-          <div className="flex flex-col-reverse gap-2 border-t border-[#e2e2de] pt-4 dark:border-[#2c3138] sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2 border-t border-[#dbe4f1] pt-4 dark:border-[#28384e] sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
@@ -909,7 +909,7 @@ export default function StudentsList() {
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="h-10 rounded bg-[#1f3a5f] px-4 text-white hover:bg-[#152740]"
+              className="h-10 rounded bg-[#234c9e] px-4 text-white hover:bg-[#152740]"
             >
               {isSubmitting ? (
                 <>
@@ -941,10 +941,10 @@ export default function StudentsList() {
       }}
     >
       {currentEditingStudent && (
-        <DialogContent className="max-h-[90vh] overflow-y-auto border-[#e2e2de] p-0 sm:max-w-2xl dark:border-[#2c3138]">
-          <DialogHeader className="border-b border-[#e2e2de] bg-[#fafaf8] p-5 dark:border-[#2c3138] dark:bg-[#181b1f]">
+        <DialogContent className="max-h-[90vh] overflow-y-auto border-[#dbe4f1] p-0 sm:max-w-2xl dark:border-[#28384e]">
+          <DialogHeader className="border-b border-[#dbe4f1] bg-[#fafaf8] p-5 dark:border-[#28384e] dark:bg-[#0c1423]">
             <div className="flex items-center gap-3 pr-8">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#f2f5f8] text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#ecf3ff] text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300">
                 <Camera className="h-5 w-5" />
               </div>
               <div>
@@ -1063,7 +1063,7 @@ export default function StudentsList() {
               <ModalErrorAlert message={editError} onClose={() => setEditError(null)} />
             )}
 
-            <div className="flex flex-col-reverse gap-2 border-t border-[#e2e2de] pt-4 dark:border-[#2c3138] sm:flex-row sm:justify-end">
+            <div className="flex flex-col-reverse gap-2 border-t border-[#dbe4f1] pt-4 dark:border-[#28384e] sm:flex-row sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
@@ -1082,7 +1082,7 @@ export default function StudentsList() {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="h-10 rounded bg-[#1f3a5f] px-4 text-white hover:bg-[#152740]"
+                className="h-10 rounded bg-[#234c9e] px-4 text-white hover:bg-[#152740]"
               >
                 {isSubmitting ? (
                   <>
@@ -1192,16 +1192,16 @@ export default function StudentsList() {
     >
       <DialogContent
         style={{ maxWidth: '880px', width: '94vw' }}
-        className="!max-w-[880px] !w-[94vw] max-h-[88vh] overflow-y-auto overflow-x-hidden p-6 rounded-md border-[#e2e2de] dark:border-[#2c3138]"
+        className="!max-w-[880px] !w-[94vw] max-h-[88vh] overflow-y-auto overflow-x-hidden p-6 rounded-md border-[#dbe4f1] dark:border-[#28384e]"
       >
-        <DialogHeader className="border-b border-[#e2e2de] pb-4 dark:border-[#2c3138]">
+        <DialogHeader className="border-b border-[#dbe4f1] pb-4 dark:border-[#28384e]">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#f2f7f4] text-[#2f6b4f] dark:bg-emerald-950/70 dark:text-emerald-300 border border-[#2f6b4f]/25 dark:border-emerald-800/40">
               <Clock className="h-5 w-5" />
             </div>
             <div>
               <DialogTitle className="font-serif text-xl font-bold text-[#1a1c1b] dark:text-white">
-                Historique de présence - {historyStudent?.name}
+                Attendance history for {historyStudent?.name}
               </DialogTitle>
               <DialogDescription className="text-xs text-[#5a6065] dark:text-slate-400 mt-0.5">
                 {historyStudent?.email} {historyStudent?.class ? `• Classe: ${historyStudent.class}` : ''}
@@ -1212,22 +1212,22 @@ export default function StudentsList() {
 
         {historyLoading ? (
           <div className="flex min-h-60 flex-col items-center justify-center gap-3 p-8">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1f3a5f] border-t-transparent" />
-            <p className="text-xs text-[#5a6065]">Chargement de l&apos;historique...</p>
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#234c9e] border-t-transparent" />
+            <p className="text-xs text-[#5a6065]">Loading attendance history...</p>
           </div>
         ) : (
           <div className="space-y-6 pt-3">
             {/* Cartes stats bien aérées */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-              <div className="rounded border border-[#e2e2de] dark:border-[#2c3138] p-4 bg-[#fafaf8] dark:bg-[#14171a]">
+              <div className="rounded border border-[#dbe4f1] dark:border-[#28384e] p-4 bg-[#fafaf8] dark:bg-[#080d17]">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">Assiduité</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">Attendance rate</span>
                   <TrendingUp className="h-4 w-4 text-[#2f6b4f]" />
                 </div>
                 <p className="mt-2 font-serif text-2xl sm:text-3xl font-bold text-[#2f6b4f] dark:text-emerald-400 tabular-nums">
                   {historyStats.rate}%
                 </p>
-                <div className="mt-2 h-1.5 w-full rounded-full bg-[#e2e2de] dark:bg-[#232830] overflow-hidden">
+                <div className="mt-2 h-1.5 w-full rounded-full bg-[#dbe4f1] dark:bg-[#19273c] overflow-hidden">
                   <div
                     className={`h-full rounded-full ${historyStats.rate >= 80 ? 'bg-[#2f6b4f]' : historyStats.rate >= 70 ? 'bg-[#8a6d1d]' : 'bg-[#9b2c2c]'}`}
                     style={{ width: `${Math.min(100, Math.max(0, historyStats.rate))}%` }}
@@ -1235,7 +1235,7 @@ export default function StudentsList() {
                 </div>
               </div>
 
-              <div className="rounded border border-[#e2e2de] dark:border-[#2c3138] p-4 bg-[#fafaf8] dark:bg-[#14171a]">
+              <div className="rounded border border-[#dbe4f1] dark:border-[#28384e] p-4 bg-[#fafaf8] dark:bg-[#080d17]">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">Absences</span>
                   <XCircle className="h-4 w-4 text-[#9b2c2c]" />
@@ -1243,42 +1243,42 @@ export default function StudentsList() {
                 <p className="mt-2 font-serif text-2xl sm:text-3xl font-bold text-[#9b2c2c] dark:text-rose-400 tabular-nums">
                   {historyStats.absent}
                 </p>
-                <span className="text-xs text-[#7e848a]">séance(s) manquée(s)</span>
+                <span className="text-xs text-[#7e848a]">sessions missed</span>
               </div>
 
-              <div className="rounded border border-[#e2e2de] dark:border-[#2c3138] p-4 bg-[#fafaf8] dark:bg-[#14171a]">
+              <div className="rounded border border-[#dbe4f1] dark:border-[#28384e] p-4 bg-[#fafaf8] dark:bg-[#080d17]">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">Présences</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">Attendance</span>
                   <CheckCircle2 className="h-4 w-4 text-[#2f6b4f]" />
                 </div>
                 <p className="mt-2 font-serif text-2xl sm:text-3xl font-bold text-[#1a1c1b] dark:text-white tabular-nums">
                   {historyStats.present}
                 </p>
-                <span className="text-xs text-[#7e848a]">séance(s) validée(s)</span>
+                <span className="text-xs text-[#7e848a]">sessions attended</span>
               </div>
 
-              <div className="rounded border border-[#e2e2de] dark:border-[#2c3138] p-4 bg-[#fafaf8] dark:bg-[#14171a]">
+              <div className="rounded border border-[#dbe4f1] dark:border-[#28384e] p-4 bg-[#fafaf8] dark:bg-[#080d17]">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">Total séances</span>
-                  <Calendar className="h-4 w-4 text-[#1f3a5f] dark:text-blue-400" />
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">Total sessions</span>
+                  <Calendar className="h-4 w-4 text-[#234c9e] dark:text-blue-400" />
                 </div>
                 <p className="mt-2 font-serif text-2xl sm:text-3xl font-bold text-[#1a1c1b] dark:text-white tabular-nums">
                   {historyStats.total}
                 </p>
-                <span className="text-xs text-[#7e848a]">séance(s) enregistrée(s)</span>
+                <span className="text-xs text-[#7e848a]">sessions recorded</span>
               </div>
             </div>
 
             {/* Filtres matière / date / statut bien alignés */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
               <div className="flex-1 min-w-[170px]">
-                <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-400 mb-1">Matière</label>
+                <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-400 mb-1">Subject</label>
                 <select
                   value={historyCourseFilter}
                   onChange={(e) => setHistoryCourseFilter(e.target.value)}
-                  className="w-full h-10 px-3 rounded border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#14171a] text-xs font-medium text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#1f3a5f]"
+                  className="w-full h-10 px-3 rounded border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#080d17] text-xs font-medium text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#234c9e]"
                 >
-                  <option value="all">Toutes les matières</option>
+                  <option value="all">All subjects</option>
                   {Array.from(new Set(historyRecords.map((r) => r.course_name).filter(Boolean))).map((c: any) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
@@ -1291,7 +1291,7 @@ export default function StudentsList() {
                   type="date"
                   value={historyDateFilter}
                   onChange={(e) => setHistoryDateFilter(e.target.value)}
-                  className="w-full h-10 px-3 rounded border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#14171a] text-xs font-medium text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#1f3a5f]"
+                  className="w-full h-10 px-3 rounded border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#080d17] text-xs font-medium text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#234c9e]"
                 />
               </div>
 
@@ -1300,10 +1300,10 @@ export default function StudentsList() {
                 <select
                   value={historyStatusFilter}
                   onChange={(e) => setHistoryStatusFilter(e.target.value as any)}
-                  className="w-full h-10 px-3 rounded border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#14171a] text-xs font-medium text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#1f3a5f]"
+                  className="w-full h-10 px-3 rounded border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#080d17] text-xs font-medium text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#234c9e]"
                 >
-                  <option value="all">Tous les statuts</option>
-                  <option value="present">Présents uniquement</option>
+                  <option value="all">All statuses</option>
+                  <option value="present">Present only</option>
                   <option value="absent">Absents uniquement</option>
                 </select>
               </div>
@@ -1318,7 +1318,7 @@ export default function StudentsList() {
                       setHistoryDateFilter('');
                       setHistoryStatusFilter('all');
                     }}
-                    className="h-10 px-3 text-xs text-[#1f3a5f] hover:text-[#152740]"
+                    className="h-10 px-3 text-xs text-[#234c9e] hover:text-[#152740]"
                   >
                     <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
                     Effacer
@@ -1328,7 +1328,7 @@ export default function StudentsList() {
             </div>
 
             {/* Tableau */}
-            <div className="overflow-hidden rounded border border-[#e2e2de] dark:border-[#2c3138]">
+            <div className="overflow-hidden rounded border border-[#dbe4f1] dark:border-[#28384e]">
               {historyRecords.filter((r) => {
                 if (historyCourseFilter !== 'all' && r.course_name !== historyCourseFilter) return false;
                 if (historyDateFilter && !r.session_date.startsWith(historyDateFilter)) return false;
@@ -1336,14 +1336,14 @@ export default function StudentsList() {
                 return true;
               }).length === 0 ? (
                 <div className="p-10 text-center text-xs text-[#5a6065]">
-                  Aucune séance enregistrée pour cet étudiant.
+                  No sessions recorded for this student.
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-[#fafaf8] dark:bg-[#181b1f]">
+                    <TableRow className="bg-[#fafaf8] dark:bg-[#0c1423]">
                       <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em] py-3.5">Date</TableHead>
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em] py-3.5">Matière</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em] py-3.5">Subject</TableHead>
                       <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em] py-3.5">Statut</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -1358,15 +1358,15 @@ export default function StudentsList() {
                       .map((rec) => {
                         const isP = rec.status === 'present';
                         return (
-                          <TableRow key={rec.attendance_id} className="hover:bg-[#fafaf8] dark:hover:bg-[#232830]/30">
+                          <TableRow key={rec.attendance_id} className="hover:bg-[#fafaf8] dark:hover:bg-[#19273c]/30">
                             <TableCell className="text-xs font-medium py-3.5 tabular-nums">
-                              {new Date(rec.session_date).toLocaleDateString('fr-FR', {
+                              {new Date(rec.session_date).toLocaleDateString('en-GB', {
                                 weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
                               })}
                             </TableCell>
                             <TableCell className="text-xs py-3.5">
                               <div className="flex items-center gap-1.5 font-medium">
-                                <BookOpen className="w-3.5 h-3.5 text-[#1f3a5f] dark:text-blue-400" />
+                                <BookOpen className="w-3.5 h-3.5 text-[#234c9e] dark:text-blue-400" />
                                 <span>{rec.course_name || 'Standard'}</span>
                               </div>
                             </TableCell>
@@ -1377,7 +1377,7 @@ export default function StudentsList() {
                                   : 'bg-[#faf2f2] text-[#9b2c2c] border-[#9b2c2c]/30 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
                               }`}>
                                 {isP ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-                                {isP ? 'Présent' : 'Absent'}
+                                {isP ? 'Present' : 'Absent'}
                               </span>
                             </TableCell>
                           </TableRow>

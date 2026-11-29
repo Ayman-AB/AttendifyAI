@@ -77,12 +77,12 @@ export default function RegisterStudent() {
     };
 
     if (!formData.name.trim() || !formData.email.trim() || !formData.password.trim()) {
-      showError('Veuillez remplir tous les champs obligatoires (nom, email et mot de passe).');
+      showError('Enter the required name, email, and password.');
       return;
     }
 
     if (photos.length === 0) {
-      showError('Aucune photo sélectionnée : veuillez télécharger 1 à 5 photos faciales distinctes.');
+      showError('Upload 1 to 5 distinct face photos.');
       return;
     }
 
@@ -106,16 +106,16 @@ export default function RegisterStudent() {
       if (response.success) {
         setNotification({
           type: 'success',
-          message: `Étudiant enregistré avec succès! (${response.photos_analyzed} photo(s) analysée(s); ${response.duplicates_skipped ?? 0} doublon(s) ignoré(s))`,
+          message: `Student registered. Photos analyzed: ${response.photos_analyzed}. Duplicates skipped: ${response.duplicates_skipped ?? 0}.`,
         });
         setTimeout(() => {
           router.push('/admin/students');
         }, 2000);
       } else {
-        showError(response.message || "Erreur lors de l'enregistrement de l'étudiant.");
+        showError(response.message || "Could not register the student.");
       }
     } catch (error) {
-      showError(error instanceof Error ? error.message : 'Erreur de connexion au serveur');
+      showError(error instanceof Error ? error.message : 'Could not connect to the server');
     } finally {
       setIsLoading(false);
     }
@@ -156,7 +156,7 @@ export default function RegisterStudent() {
       className="max-w-2xl mx-auto"
     >
       {/* Header */}
-      <motion.div variants={itemVariants} className="mb-6 border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+      <motion.div variants={itemVariants} className="mb-6 border-b border-[#dbe4f1] pb-5 dark:border-[#28384e]">
         <button
           onClick={() => router.back()}
           className="flex items-center text-[#5a6065] dark:text-slate-400 hover:text-[#1a1c1b] dark:hover:text-white mb-4 transition-colors group text-xs font-semibold uppercase tracking-[0.06em]"
@@ -166,7 +166,7 @@ export default function RegisterStudent() {
         </button>
 
         <div className="flex items-center gap-3 mb-2">
-          <div className="p-2.5 rounded bg-[#f2f5f8] text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+          <div className="p-2.5 rounded bg-[#ecf3ff] text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300">
             <UserPlus className="w-5 h-5" />
           </div>
           <div>
@@ -177,7 +177,7 @@ export default function RegisterStudent() {
               Enregistrer un etudiant
             </h1>
             <p className="text-sm text-[#5a6065] dark:text-slate-400">
-              Ajoutez un nouvel etudiant avec reconnaissance faciale
+              Register a student and add photos for face verification.
             </p>
           </div>
         </div>
@@ -202,7 +202,7 @@ export default function RegisterStudent() {
         onSubmit={handleSubmit}
         className="card p-6 space-y-6"
       >
-        <div className="border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+        <div className="border-b border-[#dbe4f1] pb-5 dark:border-[#28384e]">
           <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#7e848a] dark:text-slate-400">
             Section 1 · Identity Details
           </p>
@@ -241,7 +241,7 @@ export default function RegisterStudent() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15 }}
-          className="border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]"
+          className="border-b border-[#dbe4f1] pb-5 dark:border-[#28384e]"
         >
           <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#7e848a] dark:text-slate-400">
             Section 2 · Cohort Assignment
@@ -299,7 +299,7 @@ export default function RegisterStudent() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="flex gap-3 border-t border-[#e2e2de] pt-4 dark:border-[#2c3138]"
+          className="flex gap-3 border-t border-[#dbe4f1] pt-4 dark:border-[#28384e]"
         >
           <button
             type="submit"
@@ -309,7 +309,7 @@ export default function RegisterStudent() {
             {isLoading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Enregistrement...
+                Registering...
               </>
             ) : (
               <>
@@ -324,7 +324,7 @@ export default function RegisterStudent() {
             onClick={() => router.push('/admin')}
             className="btn-secondary"
           >
-            Annuler
+            Cancel
           </button>
         </motion.div>
       </motion.form>

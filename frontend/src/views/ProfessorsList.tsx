@@ -202,7 +202,7 @@ export default function ProfessorsList() {
       className="space-y-6"
     >
       {/* Header */}
-      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[#dbe4f1] pb-5 dark:border-[#28384e]">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7e848a] dark:text-slate-400">
             Faculty Directory
@@ -241,7 +241,7 @@ export default function ProfessorsList() {
       <motion.div variants={itemVariants} className="card overflow-hidden">
         {isLoading ? (
           <div className="p-8 text-center">
-            <div className="w-8 h-8 border-2 border-[#1f3a5f] border-t-transparent rounded-full animate-spin mx-auto" />
+            <div className="w-8 h-8 border-2 border-[#234c9e] border-t-transparent rounded-full animate-spin mx-auto" />
           </div>
         ) : filteredProfessors.length === 0 ? (
           <div className="p-10 text-center">
@@ -251,7 +251,7 @@ export default function ProfessorsList() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-[#fafaf8] dark:bg-[#181b1f] border-b border-[#e2e2de] dark:border-[#2c3138]">
+              <thead className="bg-[#fafaf8] dark:bg-[#0c1423] border-b border-[#dbe4f1] dark:border-[#28384e]">
                 <tr>
                   <th className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.06em] text-[#5a6065] dark:text-slate-400 uppercase">Name</th>
                   <th className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.06em] text-[#5a6065] dark:text-slate-400 uppercase">Email</th>
@@ -261,9 +261,9 @@ export default function ProfessorsList() {
                   <th className="px-4 py-3 text-right text-[11px] font-semibold tracking-[0.06em] text-[#5a6065] dark:text-slate-400 uppercase">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e2e2de] dark:divide-[#2c3138]">
+              <tbody className="divide-y divide-[#dbe4f1] dark:divide-[#28384e]">
                 {filteredProfessors.map((professor) => (
-                  <tr key={professor.professor_id} className="hover:bg-[#fafaf8] dark:hover:bg-[#232830]/50">
+                  <tr key={professor.professor_id} className="hover:bg-[#fafaf8] dark:hover:bg-[#19273c]/50">
                     <td className="px-4 py-3">
                       <p className="font-medium text-[#1a1c1b] dark:text-white">{professor.professor_name}</p>
                     </td>
@@ -278,7 +278,7 @@ export default function ProfessorsList() {
                         className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded border text-xs font-medium ${
                           professor.is_active
                             ? 'border-[#2f6b4f]/30 bg-[#f2f7f4] text-[#2f6b4f] dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-                            : 'border-[#e2e2de] bg-[#fafaf8] text-[#5a6065] dark:border-[#2c3138] dark:bg-[#14171a] dark:text-slate-400'
+                            : 'border-[#dbe4f1] bg-[#fafaf8] text-[#5a6065] dark:border-[#28384e] dark:bg-[#080d17] dark:text-slate-400'
                         }`}
                       >
                         {professor.is_active ? (
@@ -299,7 +299,7 @@ export default function ProfessorsList() {
                         onClick={() => openEditModal(professor)}
                         disabled={isLoadingFormOptions}
                         aria-label={`Edit ${professor.professor_name}`}
-                        className="p-1.5 rounded text-[#5a6065] hover:text-[#1f3a5f] hover:bg-[#efefec] dark:text-slate-400 dark:hover:text-blue-300 dark:hover:bg-[#232830] transition-colors"
+                        className="p-1.5 rounded text-[#5a6065] hover:text-[#234c9e] hover:bg-[#edf3ff] dark:text-slate-400 dark:hover:text-blue-300 dark:hover:bg-[#19273c] transition-colors"
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
@@ -336,7 +336,7 @@ export default function ProfessorsList() {
               className="card p-6 w-full max-w-xl max-h-[85vh] overflow-y-auto shadow-lg"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between border-b border-[#e2e2de] pb-4 mb-5 dark:border-[#2c3138]">
+              <div className="flex items-center justify-between border-b border-[#dbe4f1] pb-4 mb-5 dark:border-[#28384e]">
                 <h2 className="font-serif text-xl font-semibold text-[#1a1c1b] dark:text-white">
                   Add Professor
                 </h2>
@@ -504,7 +504,7 @@ export default function ProfessorsList() {
               className="card p-6 w-full max-w-xl max-h-[85vh] overflow-y-auto shadow-lg"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between border-b border-[#e2e2de] pb-4 mb-5 dark:border-[#2c3138]">
+              <div className="flex items-center justify-between border-b border-[#dbe4f1] pb-4 mb-5 dark:border-[#28384e]">
                 <h2 className="font-serif text-xl font-semibold text-[#1a1c1b] dark:text-white">
                   Edit Professor
                 </h2>

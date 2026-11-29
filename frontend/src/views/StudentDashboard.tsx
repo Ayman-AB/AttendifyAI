@@ -101,7 +101,7 @@ export default function StudentDashboard() {
 
   return (
     <div className="space-y-8">
-      <section className="border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+      <section className="border-b border-[#dbe4f1] pb-5 dark:border-[#28384e]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7e848a] dark:text-slate-400">
@@ -115,7 +115,7 @@ export default function StudentDashboard() {
             </p>
           </div>
           {(summary?.class_name || student?.class) && (
-            <span className="inline-flex items-center rounded border border-[#1f3a5f]/25 bg-[#f2f5f8] px-3 py-1 text-xs font-semibold text-[#1f3a5f] dark:border-[#2c3138] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+            <span className="inline-flex items-center rounded border border-[#234c9e]/25 bg-[#ecf3ff] px-3 py-1 text-xs font-semibold text-[#234c9e] dark:border-[#28384e] dark:bg-[#234c9e]/30 dark:text-blue-300">
               Class: {summary?.class_name || student?.class}
             </span>
           )}
@@ -128,27 +128,27 @@ export default function StudentDashboard() {
 
       <section aria-label="Attendance statistics" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {stats.map(({ label, value, icon: Icon }) => (
-          <article key={label} className="rounded-md border border-[#e2e2de] bg-white p-5 dark:border-[#2c3138] dark:bg-[#1b1f24]">
+          <article key={label} className="rounded-xl border border-[#dbe4f1] bg-white shadow-sm p-5 dark:border-[#28384e] dark:bg-[#101a2b]">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
                 {label}
               </p>
-              <div className="rounded bg-[#f2f5f8] p-1.5 text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+              <div className="rounded bg-[#ecf3ff] p-1.5 text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300">
                 <Icon className="h-4 w-4" />
               </div>
             </div>
             <p className="mt-3 font-serif text-3xl font-semibold tabular-nums text-[#1a1c1b] dark:text-white">
-              {isLoading ? <span className="inline-block h-8 w-14 animate-pulse rounded bg-[#efefec] dark:bg-[#232830]" /> : value}
+              {isLoading ? <span className="inline-block h-8 w-14 animate-pulse rounded bg-[#edf3ff] dark:bg-[#19273c]" /> : value}
             </p>
           </article>
         ))}
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-md border border-[#e2e2de] bg-white p-5 dark:border-[#2c3138] dark:bg-[#1b1f24]">
-          <div className="flex items-center justify-between border-b border-[#e2e2de] pb-3 dark:border-[#2c3138]">
+        <div className="rounded-xl border border-[#dbe4f1] bg-white shadow-sm p-5 dark:border-[#28384e] dark:bg-[#101a2b]">
+          <div className="flex items-center justify-between border-b border-[#dbe4f1] pb-3 dark:border-[#28384e]">
             <div className="flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-[#1f3a5f] dark:text-blue-300" />
+              <BookOpen className="h-4 w-4 text-[#234c9e] dark:text-blue-300" />
               <h2 className="font-serif text-base font-semibold text-[#1a1c1b] dark:text-white">Attendance by course</h2>
             </div>
             <span className="text-xs text-[#7e848a] dark:text-slate-400 tabular-nums">
@@ -159,7 +159,7 @@ export default function StudentDashboard() {
           {isLoading ? (
             <div className="mt-4 space-y-3">
               {[0, 1].map((item) => (
-                <div key={item} className="h-12 animate-pulse rounded bg-[#efefec] dark:bg-[#232830]" />
+                <div key={item} className="h-12 animate-pulse rounded bg-[#edf3ff] dark:bg-[#19273c]" />
               ))}
             </div>
           ) : summary && summary.course_stats.length > 0 ? (
@@ -174,9 +174,9 @@ export default function StudentDashboard() {
                       {course.present_count}/{course.total_sessions} present ({course.attendance_rate}%)
                     </span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#efefec] dark:bg-[#232830]">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#edf3ff] dark:bg-[#19273c]">
                     <div
-                      className="h-full rounded-full bg-[#1f3a5f] dark:bg-blue-400 transition-all"
+                      className="h-full rounded-full bg-[#234c9e] dark:bg-blue-400 transition-all"
                       style={{ width: `${Math.min(100, Math.max(0, course.attendance_rate))}%` }}
                     />
                   </div>
@@ -190,15 +190,15 @@ export default function StudentDashboard() {
           )}
         </div>
 
-        <div className="rounded-md border border-[#e2e2de] bg-white p-5 dark:border-[#2c3138] dark:bg-[#1b1f24]">
-          <div className="flex items-center justify-between border-b border-[#e2e2de] pb-3 dark:border-[#2c3138]">
+        <div className="rounded-xl border border-[#dbe4f1] bg-white shadow-sm p-5 dark:border-[#28384e] dark:bg-[#101a2b]">
+          <div className="flex items-center justify-between border-b border-[#dbe4f1] pb-3 dark:border-[#28384e]">
             <div className="flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-[#1f3a5f] dark:text-blue-300" />
+              <CalendarDays className="h-4 w-4 text-[#234c9e] dark:text-blue-300" />
               <h2 className="font-serif text-base font-semibold text-[#1a1c1b] dark:text-white">Recent sessions</h2>
             </div>
             <Link
               href="/student/attendance"
-              className="text-xs font-semibold text-[#1f3a5f] hover:underline dark:text-blue-300"
+              className="text-xs font-semibold text-[#234c9e] hover:underline dark:text-blue-300"
             >
               See all
             </Link>
@@ -207,11 +207,11 @@ export default function StudentDashboard() {
           {isLoading ? (
             <div className="mt-4 space-y-3">
               {[0, 1].map((item) => (
-                <div key={item} className="h-12 animate-pulse rounded bg-[#efefec] dark:bg-[#232830]" />
+                <div key={item} className="h-12 animate-pulse rounded bg-[#edf3ff] dark:bg-[#19273c]" />
               ))}
             </div>
           ) : summary && summary.recent_sessions.length > 0 ? (
-            <ul className="mt-3 divide-y divide-[#e2e2de] dark:divide-[#2c3138]">
+            <ul className="mt-3 divide-y divide-[#dbe4f1] dark:divide-[#28384e]">
               {summary.recent_sessions.map((session) => {
                 const isExcused =
                   session.status === 'absent' && session.justification_status === 'approved';
@@ -219,7 +219,7 @@ export default function StudentDashboard() {
                   session.status === 'present'
                     ? 'border border-[#2f6b4f]/30 bg-[#f2f7f4] text-[#2f6b4f] dark:bg-emerald-950/40 dark:text-emerald-300'
                     : isExcused
-                      ? 'border border-[#1f3a5f]/30 bg-[#f2f5f8] text-[#1f3a5f] dark:bg-sky-950/40 dark:text-sky-300'
+                      ? 'border border-[#234c9e]/30 bg-[#ecf3ff] text-[#234c9e] dark:bg-sky-950/40 dark:text-sky-300'
                       : 'border border-[#9b2c2c]/30 bg-[#faf2f2] text-[#9b2c2c] dark:bg-rose-950/40 dark:text-rose-300';
                 const badgeText =
                   session.status === 'present'
@@ -257,23 +257,23 @@ export default function StudentDashboard() {
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">
-        <Link href="/student/attendance" className="group rounded-md border border-[#e2e2de] bg-white p-5 transition-colors hover:border-[#1f3a5f]/50 dark:border-[#2c3138] dark:bg-[#1b1f24] dark:hover:border-blue-400/40">
+        <Link href="/student/attendance" className="group rounded-xl border border-[#dbe4f1] bg-white shadow-sm p-5 transition-colors hover:border-[#234c9e]/50 dark:border-[#28384e] dark:bg-[#101a2b] dark:hover:border-blue-400/40">
           <div className="flex items-center gap-3">
-            <CalendarDays className="h-5 w-5 text-[#1f3a5f] dark:text-blue-300" />
+            <CalendarDays className="h-5 w-5 text-[#234c9e] dark:text-blue-300" />
             <h2 className="font-serif text-base font-semibold text-[#1a1c1b] dark:text-white">Attendance history</h2>
           </div>
           <p className="mt-2 text-sm text-[#5a6065] dark:text-slate-400">Review your recorded sessions and attendance status.</p>
-          <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.06em] text-[#1f3a5f] dark:text-blue-300">
+          <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.06em] text-[#234c9e] dark:text-blue-300">
             View history <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
           </span>
         </Link>
-        <Link href="/student/justifications" className="group rounded-md border border-[#e2e2de] bg-white p-5 transition-colors hover:border-[#1f3a5f]/50 dark:border-[#2c3138] dark:bg-[#1b1f24] dark:hover:border-blue-400/40">
+        <Link href="/student/justifications" className="group rounded-xl border border-[#dbe4f1] bg-white shadow-sm p-5 transition-colors hover:border-[#234c9e]/50 dark:border-[#28384e] dark:bg-[#101a2b] dark:hover:border-blue-400/40">
           <div className="flex items-center gap-3">
-            <ClipboardList className="h-5 w-5 text-[#1f3a5f] dark:text-blue-300" />
+            <ClipboardList className="h-5 w-5 text-[#234c9e] dark:text-blue-300" />
             <h2 className="font-serif text-base font-semibold text-[#1a1c1b] dark:text-white">Justifications</h2>
           </div>
           <p className="mt-2 text-sm text-[#5a6065] dark:text-slate-400">Submit supporting documents for unexcused absences.</p>
-          <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.06em] text-[#1f3a5f] dark:text-blue-300">
+          <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.06em] text-[#234c9e] dark:text-blue-300">
             Open justifications <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
           </span>
         </Link>

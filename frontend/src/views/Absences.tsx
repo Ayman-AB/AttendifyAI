@@ -78,7 +78,7 @@ export default function Absences() {
     } catch (error) {
       setNotification({
         type: 'error',
-        message: 'Erreur lors du chargement des données',
+        message: 'Failed to load records',
       });
     } finally {
       setIsLoading(false);
@@ -91,8 +91,8 @@ export default function Absences() {
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     const margin = 14;
-    const generatedAt = new Date().toLocaleString('fr-FR');
-    const sessionDate = new Date(detail.session.session_date).toLocaleDateString('fr-FR');
+    const generatedAt = new Date().toLocaleString('en-GB');
+    const sessionDate = new Date(detail.session.session_date).toLocaleDateString('en-GB');
 
     doc.setFillColor(15, 23, 42);
     doc.rect(0, 0, pageWidth, 34, 'F');
@@ -218,7 +218,7 @@ export default function Absences() {
     } catch (error) {
       setNotification({
         type: 'error',
-        message: 'Erreur lors du chargement des détails',
+        message: 'Failed to load session details',
       });
     }
   };
@@ -253,9 +253,9 @@ export default function Absences() {
       animate="visible"
     >
       {/* Header */}
-      <motion.div variants={itemVariants} className="mb-6 border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+      <motion.div variants={itemVariants} className="mb-6 border-b border-[#dbe4f1] pb-5 dark:border-[#28384e]">
         <div className="flex items-center gap-3">
-          <div className="rounded bg-[#f2f5f8] p-2.5 text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+          <div className="rounded bg-[#ecf3ff] p-2.5 text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300">
             <CalendarCheck className="h-5 w-5" />
           </div>
           <div>
@@ -266,7 +266,7 @@ export default function Absences() {
               Absences
             </h1>
             <p className="mt-0.5 text-sm text-[#5a6065] dark:text-slate-400">
-              Consultez l&apos;historique des absences par session
+              Review absences by session.
             </p>
           </div>
         </div>
@@ -287,7 +287,7 @@ export default function Absences() {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[#7e848a]" />
             <input
               type="text"
-              placeholder="Rechercher par cours ou étudiant..."
+              placeholder="Search by course or student..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="input-field pl-9"
@@ -301,7 +301,7 @@ export default function Absences() {
               onChange={(e) => setClassFilter(e.target.value)}
               className="input-field pl-9 appearance-none cursor-pointer"
             >
-              <option value="">Filtrer par classe</option>
+              <option value="">Filter by class</option>
               {uniqueClasses.map((cls) => (
                 <option key={cls} value={cls}>
                   {cls}
@@ -316,24 +316,24 @@ export default function Absences() {
       <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {isLoading ? (
           <div className="col-span-full card p-12 text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#1f3a5f] border-t-transparent mx-auto"></div>
-            <p className="text-sm text-[#5a6065] dark:text-slate-400 mt-3">Chargement...</p>
+            <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#234c9e] border-t-transparent mx-auto"></div>
+            <p className="text-sm text-[#5a6065] dark:text-slate-400 mt-3">Loading...</p>
           </div>
         ) : filteredSessions.length === 0 ? (
           <div className="col-span-full card p-12 text-center">
             <Calendar className="h-10 w-10 text-[#7e848a] mx-auto mb-3" />
-            <p className="text-sm text-[#5a6065] dark:text-slate-400">Aucune session trouvée</p>
+            <p className="text-sm text-[#5a6065] dark:text-slate-400">No sessions found</p>
           </div>
         ) : (
           filteredSessions.map((session) => (
             <button
               key={session.session_id}
               onClick={() => loadSessionDetail(session.session_id)}
-              className="rounded-md border border-[#e2e2de] bg-white p-5 text-left transition-colors hover:border-[#1f3a5f]/50 dark:border-[#2c3138] dark:bg-[#1b1f24] dark:hover:border-blue-400/40 group"
+              className="rounded-xl border border-[#dbe4f1] bg-white shadow-sm p-5 text-left transition-colors hover:border-[#234c9e]/50 dark:border-[#28384e] dark:bg-[#101a2b] dark:hover:border-blue-400/40 group"
             >
               <div className="flex items-start justify-between mb-3 gap-2">
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-serif text-base font-semibold text-[#1a1c1b] group-hover:text-[#1f3a5f] dark:text-white dark:group-hover:text-blue-300 transition truncate">
+                  <h3 className="font-serif text-base font-semibold text-[#1a1c1b] group-hover:text-[#234c9e] dark:text-white dark:group-hover:text-blue-300 transition truncate">
                     {session.course_name}
                   </h3>
                   <p className="text-xs font-medium text-[#5a6065] dark:text-slate-400 mt-0.5">
@@ -342,8 +342,8 @@ export default function Absences() {
                 </div>
                 <Calendar className="w-4 h-4 text-[#7e848a] shrink-0" />
               </div>
-              <div className="flex items-center gap-2 border-t border-[#e2e2de] pt-3 text-xs text-[#7e848a] dark:border-[#2c3138] dark:text-slate-400 tabular-nums">
-                <span>{new Date(session.session_date).toLocaleDateString('fr-FR')}</span>
+              <div className="flex items-center gap-2 border-t border-[#dbe4f1] pt-3 text-xs text-[#7e848a] dark:border-[#28384e] dark:text-slate-400 tabular-nums">
+                <span>{new Date(session.session_date).toLocaleDateString('en-GB')}</span>
               </div>
             </button>
           ))
@@ -353,9 +353,9 @@ export default function Absences() {
       <Dialog open={showModal} onOpenChange={setShowModal}>
         {sessionDetail && (
           <DialogContent className="max-h-[85vh] gap-0 overflow-hidden p-0 sm:max-w-2xl">
-            <DialogHeader className="border-b border-[#e2e2de] bg-[#fafaf8] px-6 py-5 pr-14 dark:border-[#2c3138] dark:bg-[#181b1f]">
+            <DialogHeader className="border-b border-[#dbe4f1] bg-[#fafaf8] px-6 py-5 pr-14 dark:border-[#28384e] dark:bg-[#0c1423]">
               <div className="flex items-start gap-3">
-                <div className="rounded bg-[#f2f5f8] p-2 text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+                <div className="rounded bg-[#ecf3ff] p-2 text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300">
                   <CalendarCheck className="size-5" />
                 </div>
                 <div className="min-w-0">
@@ -363,7 +363,7 @@ export default function Absences() {
                     {sessionDetail.session.course_name}
                   </DialogTitle>
                   <DialogDescription className="mt-1 tabular-nums">
-                    {sessionDetail.session.class} · {new Date(sessionDetail.session.session_date).toLocaleDateString('fr-FR')} {selectedSession && `· Session #${selectedSession}`}
+                    {sessionDetail.session.class} · {new Date(sessionDetail.session.session_date).toLocaleDateString('en-GB')} {selectedSession && `· Session #${selectedSession}`}
                   </DialogDescription>
                 </div>
               </div>
@@ -371,18 +371,18 @@ export default function Absences() {
 
             <div className="min-h-0 space-y-6 overflow-y-auto px-6 py-5">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Card size="sm" className="flex-row items-center justify-between gap-3 border-[#e2e2de] bg-[#fafaf8] px-4 py-3 shadow-none dark:border-[#2c3138] dark:bg-[#14171a]">
+                <Card size="sm" className="flex-row items-center justify-between gap-3 border-[#dbe4f1] bg-[#fafaf8] px-4 py-3 shadow-none dark:border-[#28384e] dark:bg-[#080d17]">
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">Total</p>
                     <p className="mt-1 font-serif text-2xl font-semibold leading-none tabular-nums">{sessionDetail.total}</p>
                   </div>
-                  <div className="rounded bg-[#efefec] p-2 text-[#5a6065] dark:bg-[#232830] dark:text-slate-300">
+                  <div className="rounded bg-[#edf3ff] p-2 text-[#5a6065] dark:bg-[#19273c] dark:text-slate-300">
                     <Users className="size-4" />
                   </div>
                 </Card>
                 <Card size="sm" className="flex-row items-center justify-between gap-3 border-[#2f6b4f]/30 bg-[#f2f7f4] px-4 py-3 shadow-none dark:border-emerald-900 dark:bg-emerald-950/30">
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#2f6b4f] dark:text-emerald-300">Présents</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#2f6b4f] dark:text-emerald-300">Present</p>
                     <p className="mt-1 font-serif text-2xl font-semibold leading-none text-[#2f6b4f] dark:text-emerald-300 tabular-nums">
                       {sessionDetail.present_count}
                     </p>
@@ -407,28 +407,28 @@ export default function Absences() {
               <section className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="font-serif text-base font-semibold">Étudiants absents</h3>
+                    <h3 className="font-serif text-base font-semibold">Absent students</h3>
                     <p className="text-xs text-[#5a6065] dark:text-slate-400">
-                      Liste des absences enregistrées pour cette séance.
+                      Recorded absences for this session.
                     </p>
                   </div>
                   <Badge variant="destructive" className="tabular-nums">{filteredAbsentStudents.length}</Badge>
                 </div>
 
                 {filteredAbsentStudents.length === 0 ? (
-                  <div className="rounded border border-dashed border-[#c8c8c2] p-8 text-center dark:border-[#2c3138]">
+                  <div className="rounded border border-dashed border-[#c8c8c2] p-8 text-center dark:border-[#28384e]">
                     <UserCheck className="mx-auto mb-2 size-8 text-[#2f6b4f]" />
-                    <p className="font-medium">Aucune absence</p>
+                    <p className="font-medium">No absences</p>
                     <p className="mt-1 text-sm text-[#5a6065] dark:text-slate-400">
-                      Tous les étudiants sont présents.
+                      All students are present.
                     </p>
                   </div>
                 ) : (
-                  <div className="overflow-hidden rounded-md border border-[#e2e2de] dark:border-[#2c3138]">
+                  <div className="overflow-hidden rounded-md border border-[#dbe4f1] dark:border-[#28384e]">
                     <Table>
-                      <TableHeader className="bg-[#fafaf8] dark:bg-[#181b1f]">
+                      <TableHeader className="bg-[#fafaf8] dark:bg-[#0c1423]">
                         <TableRow>
-                          <TableHead>Étudiant</TableHead>
+                          <TableHead>Student</TableHead>
                           <TableHead>E-mail</TableHead>
                           <TableHead className="text-right">Statut</TableHead>
                         </TableRow>
@@ -450,7 +450,7 @@ export default function Absences() {
               </section>
             </div>
 
-            <DialogFooter className="mx-0 mb-0 rounded-none border-t border-[#e2e2de] bg-[#fafaf8] px-6 py-4 dark:border-[#2c3138] dark:bg-[#181b1f]">
+            <DialogFooter className="mx-0 mb-0 rounded-none border-t border-[#dbe4f1] bg-[#fafaf8] px-6 py-4 dark:border-[#28384e] dark:bg-[#0c1423]">
               <Button variant="outline" onClick={() => setShowModal(false)}>
                 Fermer
               </Button>

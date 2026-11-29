@@ -125,6 +125,39 @@
 }
 
 @layer components {
+  .portal-page {
+    font-family: var(--font-landing-sans, sans-serif);
+    background-color: #f5f8ff;
+    background-image: radial-gradient(ellipse at top, #dbeafe 0%, transparent 55%);
+  }
+
+  .dark .portal-page {
+    background-color: #080d17;
+    background-image: radial-gradient(ellipse at top, #142541 0%, transparent 60%);
+  }
+
+  .portal-page .font-serif,
+  .portal-page .font-editorial {
+    font-family: var(--font-landing-display, sans-serif);
+  }
+
+  .portal-page .font-mono {
+    font-family: var(--font-landing-mono, monospace);
+  }
+
+  .portal-page .card {
+    @apply rounded-xl border-slate-200 bg-white shadow-sm dark:border-slate-700/70 dark:bg-[#101a2b];
+  }
+
+  .portal-page .btn-primary {
+    @apply rounded-lg bg-blue-700 hover:bg-blue-800 focus:ring-blue-500 dark:bg-blue-600 dark:hover:bg-blue-700;
+  }
+
+  .portal-page .input-field,
+  .portal-page .btn-secondary {
+    @apply rounded-lg border-slate-300 dark:border-slate-600;
+  }
+
   /* Institutional Editorial Typography */
   .font-editorial {
     font-family: var(--font-serif), Georgia, serif;

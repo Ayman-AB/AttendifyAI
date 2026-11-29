@@ -155,7 +155,7 @@ export default function StudentJustifications() {
 
   return (
     <div className="space-y-5">
-      <header className="border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+      <header className="border-b border-[#dbe4f1] pb-5 dark:border-[#28384e]">
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7e848a] dark:text-slate-400">
           Absence Appeal
         </p>
@@ -175,8 +175,8 @@ export default function StudentJustifications() {
       )}
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <section className="overflow-hidden rounded-md border border-[#e2e2de] bg-white dark:border-[#2c3138] dark:bg-[#1b1f24]">
-          <div className="border-b border-[#e2e2de] bg-[#fafaf8] px-4 pt-4 dark:border-[#2c3138] dark:bg-[#181b1f]">
+        <section className="overflow-hidden rounded-xl border border-[#dbe4f1] bg-white shadow-sm dark:border-[#28384e] dark:bg-[#101a2b]">
+          <div className="border-b border-[#dbe4f1] bg-[#fafaf8] px-4 pt-4 dark:border-[#28384e] dark:bg-[#0c1423]">
             <h2 className="font-serif text-base font-semibold text-[#1a1c1b] dark:text-white">Your absences</h2>
             <div className="mt-3 flex gap-4 overflow-x-auto" role="tablist" aria-label="Filter absences">
               {filters.map((item) => {
@@ -191,7 +191,7 @@ export default function StudentJustifications() {
                     onClick={() => setFilter(item.value)}
                     className={`shrink-0 border-b-2 px-1 pb-3 text-sm transition-colors ${
                       isActive
-                        ? 'border-[#032448] font-semibold text-[#032448] dark:border-blue-400 dark:text-blue-300'
+                        ? 'border-[#1d4698] font-semibold text-[#1d4698] dark:border-blue-400 dark:text-blue-300'
                         : 'border-transparent text-[#5a6065] hover:text-[#1a1c1b] dark:text-slate-400 dark:hover:text-slate-200'
                     }`}
                   >
@@ -204,7 +204,7 @@ export default function StudentJustifications() {
 
           {isLoading ? (
             <div className="flex min-h-48 items-center justify-center">
-              <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1f3a5f] border-t-transparent" />
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#234c9e] border-t-transparent" />
             </div>
           ) : visibleAbsences.length === 0 ? (
             <div className="p-6 text-sm text-[#5a6065] dark:text-slate-400">
@@ -213,7 +213,7 @@ export default function StudentJustifications() {
                 : 'There are no absences in this category.'}
             </div>
           ) : (
-            <div className="max-h-[34rem] divide-y divide-[#e2e2de] overflow-y-auto dark:divide-[#2c3138]">
+            <div className="max-h-[34rem] divide-y divide-[#dbe4f1] overflow-y-auto dark:divide-[#28384e]">
               {visibleAbsences.map((absence) => {
                 const status = getStatus(absence);
                 const StatusIcon = status.Icon;
@@ -226,8 +226,8 @@ export default function StudentJustifications() {
                     onClick={() => setSelectedAttendanceId(absence.attendance_id)}
                     className={`w-full border-l-2 px-4 py-4 text-left transition-colors ${
                       isSelected
-                        ? 'border-l-[#032448] bg-[#f2f5f8]/70 dark:border-l-blue-400 dark:bg-[#1f3a5f]/20'
-                        : 'border-l-transparent hover:bg-[#fafaf8] dark:hover:bg-[#232830]/40'
+                        ? 'border-l-[#1d4698] bg-[#ecf3ff]/70 dark:border-l-blue-400 dark:bg-[#234c9e]/20'
+                        : 'border-l-transparent hover:bg-[#fafaf8] dark:hover:bg-[#19273c]/40'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -252,10 +252,10 @@ export default function StudentJustifications() {
           )}
         </section>
 
-        <section className="rounded-md border border-[#e2e2de] bg-white dark:border-[#2c3138] dark:bg-[#1b1f24]">
+        <section className="rounded-xl border border-[#dbe4f1] bg-white shadow-sm dark:border-[#28384e] dark:bg-[#101a2b]">
           {isLoading ? (
             <div className="flex min-h-48 items-center justify-center">
-              <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1f3a5f] border-t-transparent" />
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#234c9e] border-t-transparent" />
             </div>
           ) : !selectedAbsence ? (
             <div className="p-6 text-sm text-[#5a6065] dark:text-slate-400">
@@ -263,7 +263,7 @@ export default function StudentJustifications() {
             </div>
           ) : (
             <>
-              <div className="border-b border-[#e2e2de] bg-[#fafaf8] p-4 dark:border-[#2c3138] dark:bg-[#181b1f]">
+              <div className="border-b border-[#dbe4f1] bg-[#fafaf8] p-4 dark:border-[#28384e] dark:bg-[#0c1423]">
                 <p className="text-xs text-[#5a6065] dark:text-slate-400 tabular-nums">
                   {formatDate(selectedAbsence.session_date)}
                   {selectedAbsence.class_name ? ` · ${selectedAbsence.class_name}` : ''}
@@ -304,7 +304,7 @@ export default function StudentJustifications() {
                     </div>
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-400">Your explanation</p>
-                      <p className="mt-1 whitespace-pre-wrap rounded border border-[#e2e2de] bg-[#fafaf8] p-3 text-sm text-[#1a1c1b] dark:border-[#2c3138] dark:bg-[#14171a] dark:text-slate-200">
+                      <p className="mt-1 whitespace-pre-wrap rounded border border-[#dbe4f1] bg-[#fafaf8] p-3 text-sm text-[#1a1c1b] dark:border-[#28384e] dark:bg-[#080d17] dark:text-slate-200">
                         {selectedAbsence.explanation}
                       </p>
                     </div>
@@ -313,13 +313,13 @@ export default function StudentJustifications() {
                         href={`/api/justifications/${selectedAbsence.justification_id}/evidence`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex text-xs font-semibold text-[#1f3a5f] underline dark:text-blue-300"
+                        className="inline-flex text-xs font-semibold text-[#234c9e] underline dark:text-blue-300"
                       >
                         View supporting document
                       </a>
                     )}
                     {selectedAbsence.admin_response && (
-                      <div className="border-t border-[#e2e2de] pt-4 dark:border-[#2c3138]">
+                      <div className="border-t border-[#dbe4f1] pt-4 dark:border-[#28384e]">
                         <p className="text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-400">Admin response</p>
                         <p className="mt-1 whitespace-pre-wrap text-sm text-[#1a1c1b] dark:text-slate-200">
                           {selectedAbsence.admin_response}
@@ -327,7 +327,7 @@ export default function StudentJustifications() {
                       </div>
                     )}
                     {selectedAbsence.justification_status === 'approved' && (
-                      <p className="border-t border-[#e2e2de] pt-4 text-xs text-[#7e848a] dark:border-[#2c3138] dark:text-slate-400">
+                      <p className="border-t border-[#dbe4f1] pt-4 text-xs text-[#7e848a] dark:border-[#28384e] dark:text-slate-400">
                         Approval does not change the recorded attendance status.
                       </p>
                     )}
@@ -340,7 +340,7 @@ export default function StudentJustifications() {
                       <select
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
-                        className="mt-1.5 w-full rounded border border-[#e2e2de] bg-white px-3 py-2 text-sm font-normal text-[#1a1c1b] focus:border-[#1f3a5f] focus:outline-none dark:border-[#2c3138] dark:bg-[#14171a] dark:text-white"
+                        className="mt-1.5 w-full rounded border border-[#dbe4f1] bg-white px-3 py-2 text-sm font-normal text-[#1a1c1b] focus:border-[#234c9e] focus:outline-none dark:border-[#28384e] dark:bg-[#080d17] dark:text-white"
                         required
                       >
                         <option value="">Choose a reason</option>
@@ -357,7 +357,7 @@ export default function StudentJustifications() {
                         maxLength={2000}
                         rows={4}
                         required
-                        className="mt-1.5 w-full rounded border border-[#e2e2de] bg-white px-3 py-2 text-sm font-normal text-[#1a1c1b] focus:border-[#1f3a5f] focus:outline-none dark:border-[#2c3138] dark:bg-[#14171a] dark:text-white"
+                        className="mt-1.5 w-full rounded border border-[#dbe4f1] bg-white px-3 py-2 text-sm font-normal text-[#1a1c1b] focus:border-[#234c9e] focus:outline-none dark:border-[#28384e] dark:bg-[#080d17] dark:text-white"
                         placeholder="Explain why you were absent."
                       />
                     </label>
@@ -383,7 +383,7 @@ export default function StudentJustifications() {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="rounded bg-[#1f3a5f] px-4 py-2 text-xs font-semibold text-white hover:bg-[#152740] disabled:opacity-60 transition-colors"
+                      className="rounded bg-[#234c9e] px-4 py-2 text-xs font-semibold text-white hover:bg-[#152740] disabled:opacity-60 transition-colors"
                     >
                       {isSubmitting ? 'Submitting...' : 'Submit justification'}
                     </button>

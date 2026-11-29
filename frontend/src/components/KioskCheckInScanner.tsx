@@ -140,14 +140,14 @@ export default function KioskCheckInScanner({
       setRosterTab('checked_in');
       setBanner({
         tone: 'waiting',
-        title: 'Pointeuse prête',
-        subtitle: 'Chaque étudiant peut passer devant la caméra pour badger son visage.',
+        title: 'Check-in ready',
+        subtitle: 'Students can now check in one at a time using the camera.',
       });
       onSessionStarted?.(res.session_id);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Impossible de démarrer la séance de pointage';
+      const msg = error instanceof Error ? error.message : 'Could not start the check-in session';
       onError?.(msg);
-      setBanner({ tone: 'warning', title: 'Erreur de démarrage', subtitle: msg });
+      setBanner({ tone: 'warning', title: 'Could not start check-in', subtitle: msg });
     } finally {
       if (isMountedRef.current) {
         setIsStarting(false);
@@ -206,22 +206,22 @@ export default function KioskCheckInScanner({
           }));
           setBanner({
             tone: 'success',
-            title: `Pointage validé — ${scannedStudent.name}`,
+            title: `Check-in confirmed — ${scannedStudent.name}`,
             subtitle: confidencePct
-              ? `Correspondance faciale ${confidencePct} · Étudiant suivant prêt`
-              : 'Étudiant suivant prêt',
+              ? `Face match ${confidencePct} · Ready for the next student`
+              : 'Ready for the next student',
           });
         } else if (scannedStudent.status === 'absent') {
           setBanner({
             tone: 'warning',
             title: res.message,
-            subtitle: 'Statut verrouillé manuellement par un encadrant.',
+            subtitle: 'An instructor has locked this attendance status.',
           });
         } else {
           setBanner({
             tone: 'info',
-            title: `${scannedStudent.name} déjà pointé`,
-            subtitle: 'Passez à l’étudiant suivant.',
+            title: `${scannedStudent.name} has already checked in`,
+            subtitle: 'Continue with the next student.',
           });
         }
       } else if (res.face_detected && !res.recognized) {
@@ -236,14 +236,14 @@ export default function KioskCheckInScanner({
             ? current
             : {
                 tone: 'waiting',
-                title: 'En attente du prochain étudiant...',
+                title: 'Waiting for the next student...',
                 subtitle: 'Positionnez votre visage au centre du cadre.',
               }
         );
       }
     } catch (error) {
       if (!isMountedRef.current) return;
-      const msg = error instanceof Error ? error.message : 'Erreur lors de l’analyse du visage';
+      const msg = error instanceof Error ? error.message : 'Could not analyze the face';
       setBanner({
         tone: 'warning',
         title: 'Analyse interrompue',
@@ -289,7 +289,7 @@ export default function KioskCheckInScanner({
       setSessionId(null);
       onCompleted(results);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Impossible de clôturer la séance';
+      const msg = error instanceof Error ? error.message : 'Could not close the session';
       onError?.(msg);
     } finally {
       if (isMountedRef.current) {
@@ -307,10 +307,10 @@ export default function KioskCheckInScanner({
           </div>
           <div>
             <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-              Mode Pointeuse Individuelle (passage étudiant par étudiant)
+              Individual check-in
             </h3>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              La caméra reste active en continu : chaque étudiant passe tour à tour devant l’objectif pour valider sa présence automatiquement, puis vous clôturez l’appel pour enregistrer les absents.
+              The camera stays on while students check in one at a time. End the session to record absences.
             </p>
           </div>
         </div>
@@ -330,12 +330,12 @@ export default function KioskCheckInScanner({
           {isStarting ? (
             <>
               <Loader2 className="h-5 w-5 animate-spin" />
-              <span>Ouverture de la séance de pointage...</span>
+              <span>Starting check-in...</span>
             </>
           ) : (
             <>
               <Camera className="h-5 w-5" />
-              <span>Démarrer la Pointeuse IA</span>
+              <span>Start AI check-in</span>
             </>
           )}
         </button>
@@ -351,34 +351,34 @@ export default function KioskCheckInScanner({
       ? 'border-[#2f6b4f] shadow-[0_0_24px_rgba(47,107,79,0.45)]'
       : banner?.tone === 'warning'
         ? 'border-[#8a6d1d] shadow-[0_0_20px_rgba(138,109,29,0.35)]'
-        : 'border-[#1f3a5f]/80 dark:border-blue-400/80';
+        : 'border-[#234c9e]/80 dark:border-blue-400/80';
 
   const bannerClasses =
     banner?.tone === 'success'
       ? 'border-[#2f6b4f]/30 bg-[#f2f7f4] text-[#2f6b4f] dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100'
       : banner?.tone === 'info'
-        ? 'border-[#1f3a5f]/30 bg-[#f2f5f8] text-[#1f3a5f] dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-100'
+        ? 'border-[#234c9e]/30 bg-[#ecf3ff] text-[#234c9e] dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-100'
         : banner?.tone === 'warning'
           ? 'border-[#8a6d1d]/30 bg-[#faf6ed] text-[#8a6d1d] dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100'
-          : 'border-[#e2e2de] bg-[#fafaf8] text-[#1a1c1b] dark:border-[#2c3138] dark:bg-[#14171a] dark:text-slate-100';
+          : 'border-[#dbe4f1] bg-[#fafaf8] text-[#1a1c1b] dark:border-[#28384e] dark:bg-[#080d17] dark:text-slate-100';
 
   return (
     <div className="space-y-4">
       <div className="grid gap-5 lg:grid-cols-5">
         {/* Live Camera Terminal */}
         <div className="lg:col-span-3 space-y-3">
-          <div className="relative aspect-video w-full overflow-hidden rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-[#1a1c1b]">
+          <div className="relative aspect-video w-full overflow-hidden rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-[#1a1c1b]">
             {cameraError ? (
               <div className="flex h-full flex-col items-center justify-center p-6 text-center text-rose-400">
                 <AlertTriangle className="mb-2 h-8 w-8" />
-                <p className="font-semibold">Caméra indisponible</p>
+                <p className="font-semibold">Camera unavailable</p>
                 <p className="mt-1 text-xs text-slate-300">{cameraError}</p>
               </div>
             ) : (
               <>
                 {!isCameraReady && (
                   <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-300 animate-pulse">
-                    Activation de la caméra...
+                    Starting the camera...
                   </div>
                 )}
 
@@ -395,7 +395,7 @@ export default function KioskCheckInScanner({
                   }}
                   onUserMediaError={() => {
                     setIsCameraReady(false);
-                    setCameraError("Veuillez autoriser l'accès à la webcam dans votre navigateur.");
+                    setCameraError("Allow camera access in your browser.");
                   }}
                   className="h-full w-full object-cover"
                 />
@@ -443,7 +443,7 @@ export default function KioskCheckInScanner({
               {banner.tone === 'success' ? (
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#2f6b4f] dark:text-emerald-400" />
               ) : banner.tone === 'info' ? (
-                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#1f3a5f] dark:text-sky-400" />
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#234c9e] dark:text-sky-400" />
               ) : banner.tone === 'warning' ? (
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#8a6d1d] dark:text-amber-400" />
               ) : (
@@ -458,7 +458,7 @@ export default function KioskCheckInScanner({
 
           {allCheckedIn && (
             <div className="rounded border border-[#2f6b4f]/30 bg-[#f2f7f4] px-4 py-2.5 text-xs font-semibold text-[#2f6b4f] dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
-              Tous les étudiants de la classe sont pointés ! Cliquez sur « Terminer &amp; Enregistrer l’appel » pour finaliser.
+              Everyone has checked in. Select Finish and save attendance to close the session.
             </div>
           )}
 
@@ -489,7 +489,7 @@ export default function KioskCheckInScanner({
               className="btn-secondary flex-1 min-w-[150px] flex items-center justify-center gap-2 text-xs sm:text-sm"
             >
               <ScanFace className="h-4 w-4" />
-              <span>Scanner maintenant</span>
+              <span>Scan now</span>
             </button>
 
             <button
@@ -501,12 +501,12 @@ export default function KioskCheckInScanner({
               {isFinishing ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Clôture et enregistrement des absences...</span>
+                  <span>Closing the session and saving absences...</span>
                 </>
               ) : (
                 <>
                   <Square className="h-4 w-4" />
-                  <span>Terminer &amp; Enregistrer l’appel ({checkedInStudents.length}/{totalStudents} présents)</span>
+                  <span>Finish and save attendance ({checkedInStudents.length}/{totalStudents} present)</span>
                 </>
               )}
             </button>
@@ -514,17 +514,17 @@ export default function KioskCheckInScanner({
         </div>
 
         {/* Live Attendance Tally & Roster */}
-        <div className="lg:col-span-2 flex flex-col rounded-md border border-[#e2e2de] bg-white p-4 dark:border-[#2c3138] dark:bg-[#1b1f24]">
-          <div className="space-y-2 border-b border-[#e2e2de] pb-3 dark:border-[#2c3138]">
+        <div className="lg:col-span-2 flex flex-col rounded-xl border border-[#dbe4f1] bg-white shadow-sm p-4 dark:border-[#28384e] dark:bg-[#101a2b]">
+          <div className="space-y-2 border-b border-[#dbe4f1] pb-3 dark:border-[#28384e]">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
                 Progression en direct
               </span>
-              <span className="text-sm font-bold tabular-nums text-[#1f3a5f] dark:text-blue-300">
+              <span className="text-sm font-bold tabular-nums text-[#234c9e] dark:text-blue-300">
                 {checkedInStudents.length} / {totalStudents} ({progressPct}%)
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[#efefec] dark:bg-[#232830]">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[#edf3ff] dark:bg-[#19273c]">
               <div
                 className="h-full rounded-full bg-[#2f6b4f] transition-all duration-300"
                 style={{ width: `${progressPct}%` }}
@@ -532,25 +532,25 @@ export default function KioskCheckInScanner({
             </div>
           </div>
 
-          <div className="mt-3 flex gap-1 rounded border border-[#e2e2de] bg-[#fafaf8] p-1 dark:border-[#2c3138] dark:bg-[#14171a]">
+          <div className="mt-3 flex gap-1 rounded border border-[#dbe4f1] bg-[#fafaf8] p-1 dark:border-[#28384e] dark:bg-[#080d17]">
             <button
               type="button"
               onClick={() => setRosterTab('checked_in')}
               className={`flex-1 flex items-center justify-center gap-1.5 rounded py-1.5 text-xs font-semibold transition tabular-nums ${
                 rosterTab === 'checked_in'
-                  ? 'bg-white text-[#2f6b4f] border border-[#e2e2de] dark:bg-[#232830] dark:border-[#2c3138] dark:text-emerald-300'
+                  ? 'bg-white text-[#2f6b4f] border border-[#dbe4f1] dark:bg-[#19273c] dark:border-[#28384e] dark:text-emerald-300'
                   : 'text-[#5a6065] dark:text-slate-400'
               }`}
             >
               <UserCheck className="h-3.5 w-3.5" />
-              Pointés ({checkedInStudents.length})
+              Checked in ({checkedInStudents.length})
             </button>
             <button
               type="button"
               onClick={() => setRosterTab('pending')}
               className={`flex-1 flex items-center justify-center gap-1.5 rounded py-1.5 text-xs font-semibold transition tabular-nums ${
                 rosterTab === 'pending'
-                  ? 'bg-white text-[#1a1c1b] border border-[#e2e2de] dark:bg-[#232830] dark:border-[#2c3138] dark:text-white'
+                  ? 'bg-white text-[#1a1c1b] border border-[#dbe4f1] dark:bg-[#19273c] dark:border-[#28384e] dark:text-white'
                   : 'text-[#5a6065] dark:text-slate-400'
               }`}
             >
@@ -563,7 +563,7 @@ export default function KioskCheckInScanner({
             {rosterTab === 'checked_in' ? (
               checkedInStudents.length === 0 ? (
                 <p className="py-8 text-center text-xs text-[#7e848a] dark:text-slate-400">
-                  Aucun étudiant pointé pour l’instant.
+                  No students have checked in yet.
                 </p>
               ) : (
                 checkedInStudents.map((student) => {
@@ -584,7 +584,7 @@ export default function KioskCheckInScanner({
                       <div className="shrink-0 text-right">
                         <span className="inline-flex items-center gap-1 rounded border border-[#2f6b4f]/25 bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-[#2f6b4f] dark:bg-emerald-900/60 dark:text-emerald-300">
                           <CheckCircle2 className="h-3 w-3" />
-                          Présent
+                          Present
                         </span>
                         {meta?.time && (
                           <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-[#5a6065] tabular-nums">
@@ -602,13 +602,13 @@ export default function KioskCheckInScanner({
               )
             ) : pendingStudents.length === 0 ? (
               <p className="py-8 text-center text-xs text-[#7e848a] dark:text-slate-400">
-                Tous les étudiants ont badgé !
+                Everyone has checked in.
               </p>
             ) : (
               pendingStudents.map((student) => (
                 <div
                   key={student.student_id}
-                  className="flex items-center justify-between gap-2 rounded border border-[#e2e2de] bg-[#fafaf8] px-3 py-2 text-xs dark:border-[#2c3138] dark:bg-[#14171a]"
+                  className="flex items-center justify-between gap-2 rounded border border-[#dbe4f1] bg-[#fafaf8] px-3 py-2 text-xs dark:border-[#28384e] dark:bg-[#080d17]"
                 >
                   <div className="min-w-0">
                     <p className="truncate font-medium text-[#1a1c1b] dark:text-slate-200">
@@ -618,7 +618,7 @@ export default function KioskCheckInScanner({
                       {student.email}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded border border-[#e2e2de] bg-white px-2 py-0.5 text-[11px] font-medium text-[#5a6065] dark:border-[#2c3138] dark:bg-[#1b1f24] dark:text-slate-400">
+                  <span className="shrink-0 rounded border border-[#dbe4f1] bg-white px-2 py-0.5 text-[11px] font-medium text-[#5a6065] dark:border-[#28384e] dark:bg-[#101a2b] dark:text-slate-400">
                     En attente
                   </span>
                 </div>

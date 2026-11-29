@@ -206,6 +206,81 @@ export interface AppNotification {
   is_read: boolean;
   created_at: string;
 }
+// The API still returns some French messages. Keep that contract and localize
+// the text shown by the English frontend.
+const englishMessages = new Map(Object.entries({
+  'Identifiants invalides': 'Invalid email or password.',
+  'Trop de tentatives de connexion échouées. Veuillez réessayer dans 5 minutes.': 'Too many sign-in attempts. Try again in 5 minutes.',
+  'Non authentifié': 'Sign in to continue.',
+  'Jeton invalide': 'Your session is invalid. Sign in again.',
+  'Jeton invalide ou expiré': 'Your session has expired or is invalid. Sign in again.',
+  'Utilisateur introuvable ou inactif': 'The account is unavailable or inactive.',
+  'Accès non autorisé': 'You do not have access to this resource.',
+  'Déconnexion réussie': 'Signed out.',
+  'Mot de passe actuel incorrect': 'The current password is incorrect.',
+  'Mot de passe modifié avec succès': 'Password updated.',
+  'Erreur interne du serveur': 'The server could not complete the request.',
+  'La date doit respecter le format YYYY-MM-DD': 'Enter a date in YYYY-MM-DD format.',
+  'La date de la session est invalide': 'Enter a valid session date.',
+  'La date de la session ne peut pas être dans le futur': 'The session date cannot be in the future.',
+  'Le nom du cours doit contenir entre 1 et 100 caractères': 'The course name must be 1 to 100 characters.',
+  'Choisissez une classe ou tous les étudiants': 'Select a class or all students.',
+  'Veuillez choisir une classe': 'Select a class.',
+  'Classe non trouvée ou non assignée': 'The class was not found or is not assigned to you.',
+  'Session non trouvée': 'Session not found.',
+  'Aucun étudiant inscrit dans cette session': 'No students are enrolled in this session.',
+  'Aucun étudiant enregistré dans le système': 'No students are registered.',
+  'Aucun étudiant inscrit dans cette classe': 'No students are enrolled in this class.',
+  'Aucun visage détecté sur la photo': 'No face detected in the photo.',
+  'Présence vérifiée et enregistrée avec succès': 'Attendance verified and saved.',
+  'Modèle IA non initialisé': 'Face verification is unavailable.',
+  "En attente d'un visage devant la caméra...": 'Waiting for a face in front of the camera…',
+  'Visage non reconnu dans cette classe. Veuillez regarder face à la caméra.': 'No match in this class. Look directly at the camera.',
+  'Étudiant hors du périmètre de cette séance': 'This student is outside the scope of the session.',
+  'Séance clôturée et absences enregistrées avec succès': 'Session closed and absences saved.',
+  "Le statut doit être 'present' ou 'absent'": 'The status must be present or absent.',
+  'Présence non trouvée': 'Attendance record not found.',
+  'Profil étudiant introuvable': 'Student profile not found.',
+  'Étudiant non trouvé': 'Student not found.',
+  'Compte étudiant non lié à un étudiant': 'This account is not linked to a student record.',
+  'Motif de justification invalide': 'Select a valid absence reason.',
+  "L'explication doit contenir entre 1 et 2000 caractères": 'The explanation must be 1 to 2,000 characters.',
+  'Absence non trouvée pour cet étudiant': 'No matching absence found for this student.',
+  'Le justificatif doit être un fichier PDF, JPG ou PNG': 'Upload a PDF, JPG, or PNG.',
+  'Le justificatif ne peut pas dépasser 5 Mo': 'The attachment cannot exceed 5 MB.',
+  'Veuillez expliquer le refus': 'Enter a reason for rejecting this request.',
+  'Justification non trouvée': 'Absence justification not found.',
+  'Cette justification a déjà été traitée': 'This absence justification has already been reviewed.',
+  'Justification traitée': 'Absence justification reviewed.',
+  'Aucun justificatif joint': 'No supporting document attached.',
+  'Cet email est déjà utilisé': 'This email address is already in use.',
+  "Impossible de créer l'utilisateur": 'Could not create the account.',
+  'Professeur enregistré avec succès': 'Professor registered.',
+  'Professeur non trouvé': 'Professor not found.',
+  'Professeur mis à jour avec succès': 'Professor updated.',
+  'Professeur supprimé avec succès': 'Professor deleted.',
+  'La classe sélectionnée est invalide': 'Select a valid class.',
+  'Étudiant enregistré avec succès': 'Student registered.',
+  'Étudiant supprimé': 'Student deleted.',
+  'Le nom ne peut pas être vide': 'Enter a name.',
+  'Absence enregistrée': 'Absence recorded',
+  'Nouveau justificatif': 'New absence justification',
+  'Justificatif validé': 'Absence justification approved',
+  'Justificatif refusé': 'Absence justification rejected',
+  'Votre justificatif a été validé.': 'Your absence justification was approved.',
+  'Votre justificatif a été refusé.': 'Your absence justification was rejected.',
+}));
+
+function localizeApiMessage(message: string) {
+  return englishMessages.get(message) ?? message
+    .replace(/^Statut mis à jour : (present|absent)$/, 'Status updated to $1.')
+    .replace(/^(.*) est verrouillé manuellement comme absent$/, '$1 is locked as absent.')
+    .replace(/^(.*) déjà pointé$/, '$1 has already checked in.')
+    .replace(/^Présence validée pour (.*)$/, 'Attendance confirmed for $1.')
+    .replace(/^Vous avez été marqué\(e\) absent\(e\) à (.*) le (\d{4}-\d{2}-\d{2})\.$/, 'You were marked absent for $1 on $2.')
+    .replace(/^(.*) a déposé un justificatif d'absence\.$/, '$1 submitted an absence justification.');
+}
+
 async function request<T = any>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
 
@@ -222,10 +297,11 @@ async function request<T = any>(endpoint: string, options: RequestInit = {}): Pr
       headers,
       credentials: 'include',
     });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Erreur de connexion au serveur';
+  } catch (cause) {
+    if (cause instanceof Error && cause.name === 'AbortError') throw cause;
+    const message = 'Could not connect to the server. Please try again.';
     toast.error(message, { id: `attendify-error-${message}` });
-    throw error;
+    throw new Error(message, { cause });
   }
 
   if (!response.ok) {
@@ -250,21 +326,27 @@ async function request<T = any>(endpoint: string, options: RequestInit = {}): Pr
     } catch {
       // ignore
     }
-    let errorMsg = body.message;
-    if (!errorMsg && body.detail) {
+    let errorMsg = typeof body?.message === 'string' ? body.message : null;
+    if (!errorMsg && body?.detail) {
       errorMsg = Array.isArray(body.detail)
-        ? body.detail.map((d: any) => d.msg || JSON.stringify(d)).join(', ')
+        ? body.detail.map((d: { msg?: string } | null) => d?.msg).filter(Boolean).join(', ')
         : (typeof body.detail === 'string' ? body.detail : null);
     }
-    const error: any = new Error(errorMsg ?? 'Erreur');
-    error.status = response.status;
+    const message = endpoint === '/api/auth/login' && response.status === 401
+      ? 'Invalid email or password.'
+      : errorMsg ? localizeApiMessage(errorMsg) : 'The request could not be completed.';
+    const error = Object.assign(new Error(message), { status: response.status });
     if (!(response.status === 401 && endpoint === '/api/auth/me')) {
       toast.error(error.message, { id: `attendify-error-${error.message}` });
     }
     throw error;
   }
 
-  return response.json();
+  const body = await response.json();
+  if (typeof body?.message === 'string') {
+    body.message = localizeApiMessage(body.message);
+  }
+  return body;
 }
 
 export const api = {
@@ -556,7 +638,17 @@ export const api = {
     notifications: AppNotification[];
     unread_count: number;
   }> {
-    return request(`/api/notifications?limit=${limit}`);
+    const response = await request<{ success: boolean; notifications: AppNotification[]; unread_count: number }>(
+      `/api/notifications?limit=${limit}`
+    );
+    return {
+      ...response,
+      notifications: response.notifications.map(item => ({
+        ...item,
+        title: localizeApiMessage(item.title),
+        message: localizeApiMessage(item.message),
+      })),
+    };
   },
 
   async markNotificationRead(id: number): Promise<{ success: boolean; message?: string }> {

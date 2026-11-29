@@ -69,7 +69,7 @@ export default function StudentAttendance() {
       })
       .catch((loadError: unknown) => {
         if (isCurrent) {
-          setError(loadError instanceof Error ? loadError.message : 'Impossible de charger l\'historique');
+          setError(loadError instanceof Error ? loadError.message : 'Could not load attendance history');
         }
       })
       .finally(() => {
@@ -106,7 +106,7 @@ export default function StudentAttendance() {
     });
   }, [records, selectedCourse, selectedDate, selectedStatus]);
 
-  // Réinitialiser les filtres
+  // Reset les filtres
   const handleResetFilters = () => {
     setSelectedCourse('all');
     setSelectedDate('');
@@ -125,16 +125,16 @@ export default function StudentAttendance() {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 border-b border-[#dbe4f1] pb-5 dark:border-[#28384e]">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7e848a] dark:text-slate-400">
             Attendance Record
           </p>
           <h1 className="mt-1 font-serif text-3xl font-bold tracking-tight text-[#1a1c1b] dark:text-white">
-            Historique d&apos;assiduité
+            Attendance history
           </h1>
           <p className="mt-1 text-sm text-[#5a6065] dark:text-slate-400">
-            Suivi détaillé de vos présences et calcul automatique du taux d&apos;assiduité.
+            Review your attendance records and overall attendance rate.
           </p>
         </div>
       </header>
@@ -147,10 +147,10 @@ export default function StudentAttendance() {
       {/* ═══ CARTES STATISTIQUES (Taux & Compteurs) ═══ */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Taux d'assiduité global */}
-        <div className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-5">
+        <div className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
-              Taux d&apos;assiduité
+              Attendance rate
             </span>
             <div className={`p-2 rounded border ${getRateColor(stats.attendanceRate)}`}>
               <TrendingUp className="h-4 w-4" />
@@ -161,11 +161,11 @@ export default function StudentAttendance() {
               {stats.attendanceRate}%
             </span>
             <span className="text-xs font-medium text-[#5a6065] dark:text-slate-400">
-              {stats.attendanceRate >= 80 ? 'Bonne assiduité' : 'À surveiller'}
+              {stats.attendanceRate >= 80 ? 'Good attendance' : 'Needs attention'}
             </span>
           </div>
           {/* Barre de progression */}
-          <div className="mt-3 h-1.5 w-full rounded-full bg-[#efefec] dark:bg-[#232830] overflow-hidden">
+          <div className="mt-3 h-1.5 w-full rounded-full bg-[#edf3ff] dark:bg-[#19273c] overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
                 stats.attendanceRate >= 80 ? 'bg-[#2f6b4f]' : stats.attendanceRate >= 70 ? 'bg-[#8a6d1d]' : 'bg-[#9b2c2c]'
@@ -176,7 +176,7 @@ export default function StudentAttendance() {
         </div>
 
         {/* Compteur d'absences */}
-        <div className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-5">
+        <div className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
               Total Absences
@@ -190,19 +190,19 @@ export default function StudentAttendance() {
               {stats.absentCount}
             </span>
             <span className="text-xs font-medium text-[#5a6065] dark:text-slate-400">
-              {stats.absentCount === 1 ? 'séance manquée' : 'séances manquées'}
+              {stats.absentCount === 1 ? 'session missed' : 'sessions missed'}
             </span>
           </div>
           <p className="mt-2 text-xs text-[#7e848a]">
-            {stats.absentCount === 0 ? 'Aucune absence constatée' : 'Pensez à justifier vos absences'}
+            {stats.absentCount === 0 ? 'No absences recorded' : 'Submit an explanation for your absences'}
           </p>
         </div>
 
-        {/* Présences validées */}
-        <div className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-5">
+        {/* Attendance validées */}
+        <div className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
-              Présences
+              Attendance
             </span>
             <div className="p-2 rounded bg-[#f2f7f4] dark:bg-emerald-950/40 text-[#2f6b4f] dark:text-emerald-400 border border-[#2f6b4f]/30 dark:border-emerald-900/50">
               <CheckCircle2 className="h-4 w-4" />
@@ -213,21 +213,21 @@ export default function StudentAttendance() {
               {stats.presentCount}
             </span>
             <span className="text-xs font-medium text-[#5a6065] dark:text-slate-400">
-              séances validées
+              sessions attended
             </span>
           </div>
           <p className="mt-2 text-xs text-[#7e848a]">
-            Reconnaissance faciale &amp; validation
+            Face recognition and verification
           </p>
         </div>
 
-        {/* Total séances */}
-        <div className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-5">
+        {/* Total sessions */}
+        <div className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
-              Total Séances
+              Total sessions
             </span>
-            <div className="p-2 rounded bg-[#f2f5f8] dark:bg-[#1f3a5f]/30 text-[#1f3a5f] dark:text-blue-300 border border-[#1f3a5f]/20 dark:border-[#2c3138]">
+            <div className="p-2 rounded bg-[#ecf3ff] dark:bg-[#234c9e]/30 text-[#234c9e] dark:text-blue-300 border border-[#234c9e]/20 dark:border-[#28384e]">
               <CalendarDays className="h-4 w-4" />
             </div>
           </div>
@@ -236,45 +236,45 @@ export default function StudentAttendance() {
               {stats.totalSessions}
             </span>
             <span className="text-xs font-medium text-[#5a6065] dark:text-slate-400">
-              séances au total
+              sessions total
             </span>
           </div>
           <p className="mt-2 text-xs text-[#7e848a]">
-            Historique depuis le début d&apos;année
+            Records since the start of the academic year
           </p>
         </div>
       </section>
 
-      {/* ═══ BARRE DE FILTRES (Matière / Date / Statut) ═══ */}
-      <section className="rounded-md border border-[#e2e2de] dark:border-[#2c3138] bg-white dark:bg-[#1b1f24] p-4 space-y-3">
+      {/* ═══ BARRE DE FILTRES (Subject / Date / Statut) ═══ */}
+      <section className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5a6065] dark:text-slate-400">
             <Filter className="w-3.5 h-3.5" />
-            <span>Filtrer l&apos;historique</span>
+            <span>Filter attendance history</span>
           </div>
           {hasActiveFilters && (
             <button
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 text-xs text-[#1f3a5f] hover:text-[#152740] dark:text-blue-400 font-semibold cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs text-[#234c9e] hover:text-[#152740] dark:text-blue-400 font-semibold cursor-pointer transition-colors"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>Réinitialiser</span>
+              <span>Reset</span>
             </button>
           )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {/* Filtre Matière */}
+          {/* Filtre Subject */}
           <div>
             <label className="block text-xs font-semibold text-[#5a6065] dark:text-slate-300 mb-1">
-              Matière / Cours
+              Subject / course
             </label>
             <select
               value={selectedCourse}
               onChange={(e) => setSelectedCourse(e.target.value)}
-              className="w-full h-10 px-3 rounded border border-[#e2e2de] bg-[#fafaf8] dark:border-[#2c3138] dark:bg-[#14171a] text-sm text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#1f3a5f]"
+              className="w-full h-10 px-3 rounded border border-[#dbe4f1] bg-[#fafaf8] dark:border-[#28384e] dark:bg-[#080d17] text-sm text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#234c9e]"
             >
-              <option value="all">Toutes les matières</option>
+              <option value="all">All subjects</option>
               {uniqueCourses.map((course) => (
                 <option key={course} value={course}>
                   {course}
@@ -286,28 +286,28 @@ export default function StudentAttendance() {
           {/* Filtre Date */}
           <div>
             <label className="block text-xs font-semibold text-[#5a6065] dark:text-slate-300 mb-1">
-              Date spécifique
+              Specific date
             </label>
             <input
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="w-full h-10 px-3 rounded border border-[#e2e2de] bg-[#fafaf8] dark:border-[#2c3138] dark:bg-[#14171a] text-sm text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#1f3a5f]"
+              className="w-full h-10 px-3 rounded border border-[#dbe4f1] bg-[#fafaf8] dark:border-[#28384e] dark:bg-[#080d17] text-sm text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#234c9e]"
             />
           </div>
 
           {/* Filtre Statut */}
           <div>
             <label className="block text-xs font-semibold text-[#5a6065] dark:text-slate-300 mb-1">
-              Statut de présence
+              Attendance status
             </label>
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value as any)}
-              className="w-full h-10 px-3 rounded border border-[#e2e2de] bg-[#fafaf8] dark:border-[#2c3138] dark:bg-[#14171a] text-sm text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#1f3a5f]"
+              className="w-full h-10 px-3 rounded border border-[#dbe4f1] bg-[#fafaf8] dark:border-[#28384e] dark:bg-[#080d17] text-sm text-[#1a1c1b] dark:text-slate-200 focus:outline-none focus:border-[#234c9e]"
             >
-              <option value="all">Tous les statuts ({records.length})</option>
-              <option value="present">Présents uniquement ({stats.presentCount})</option>
+              <option value="all">All statuses ({records.length})</option>
+              <option value="present">Present only ({stats.presentCount})</option>
               <option value="absent">Absents uniquement ({stats.absentCount})</option>
             </select>
           </div>
@@ -315,29 +315,29 @@ export default function StudentAttendance() {
       </section>
 
       {/* ═══ TABLEAU DE L'HISTORIQUE ═══ */}
-      <section className="overflow-hidden rounded-md border border-[#e2e2de] bg-white dark:border-[#2c3138] dark:bg-[#1b1f24]">
+      <section className="overflow-hidden rounded-xl border border-[#dbe4f1] bg-white shadow-sm dark:border-[#28384e] dark:bg-[#101a2b]">
         {isLoading ? (
           <div className="flex min-h-60 flex-col items-center justify-center gap-3 p-8">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1f3a5f] border-t-transparent" />
-            <p className="text-xs text-[#5a6065] dark:text-slate-400">Chargement de l&apos;historique...</p>
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#234c9e] border-t-transparent" />
+            <p className="text-xs text-[#5a6065] dark:text-slate-400">Loading attendance history...</p>
           </div>
         ) : filteredRecords.length === 0 ? (
           <div className="flex min-h-60 flex-col items-center justify-center p-8 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded bg-[#efefec] dark:bg-[#232830] text-[#7e848a] mb-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded bg-[#edf3ff] dark:bg-[#19273c] text-[#7e848a] mb-3">
               <CalendarDays className="h-6 w-6" />
             </div>
             <h3 className="font-serif text-base font-semibold text-[#1a1c1b] dark:text-slate-200">
-              {hasActiveFilters ? 'Aucune séance ne correspond aux critères' : 'Aucun historique enregistré'}
+              {hasActiveFilters ? 'No sessions match your filters' : 'No attendance history recorded'}
             </h3>
             <p className="mt-1 max-w-sm text-xs text-[#5a6065] dark:text-slate-400">
               {hasActiveFilters
-                ? 'Essayez de modifier vos filtres de matière ou de date pour afficher plus de résultats.'
-                : 'Les séances apparaîtront ici dès que l\'appel aura été validé par un professeur.'}
+                ? 'Change the subject or date filters to see more results.'
+                : 'Sessions will appear here once a professor confirms attendance.'}
             </p>
             {hasActiveFilters && (
               <button
                 onClick={handleResetFilters}
-                className="mt-4 px-4 py-2 rounded text-xs font-semibold text-[#1f3a5f] hover:text-[#152740] bg-[#f2f5f8] border border-[#1f3a5f]/20 dark:bg-[#1f3a5f]/30 dark:text-blue-300 transition-colors cursor-pointer"
+                className="mt-4 px-4 py-2 rounded text-xs font-semibold text-[#234c9e] hover:text-[#152740] bg-[#ecf3ff] border border-[#234c9e]/20 dark:bg-[#234c9e]/30 dark:text-blue-300 transition-colors cursor-pointer"
               >
                 Effacer les filtres
               </button>
@@ -346,21 +346,21 @@ export default function StudentAttendance() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#e2e2de] bg-[#fafaf8] dark:border-[#2c3138] dark:bg-[#181b1f] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
+              <thead className="border-b border-[#dbe4f1] bg-[#fafaf8] dark:border-[#28384e] dark:bg-[#0c1423] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
                 <tr>
                   <th scope="col" className="px-5 py-3.5">Date</th>
-                  <th scope="col" className="px-5 py-3.5">Matière / Cours</th>
+                  <th scope="col" className="px-5 py-3.5">Subject / course</th>
                   <th scope="col" className="px-5 py-3.5">Classe</th>
                   <th scope="col" className="px-5 py-3.5">Statut</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e2e2de] dark:divide-[#2c3138]">
+              <tbody className="divide-y divide-[#dbe4f1] dark:divide-[#28384e]">
                 {filteredRecords.map((record) => {
                   const isPresent = record.status === 'present';
                   const StatusIcon = isPresent ? CheckCircle2 : XCircle;
 
                   // Formatage de la date en français
-                  const formattedDate = new Date(record.session_date).toLocaleDateString('fr-FR', {
+                  const formattedDate = new Date(record.session_date).toLocaleDateString('en-GB', {
                     weekday: 'short',
                     day: 'numeric',
                     month: 'short',
@@ -370,7 +370,7 @@ export default function StudentAttendance() {
                   return (
                     <tr
                       key={record.attendance_id}
-                      className="hover:bg-[#fafaf8] dark:hover:bg-[#232830]/40 transition-colors"
+                      className="hover:bg-[#fafaf8] dark:hover:bg-[#19273c]/40 transition-colors"
                     >
                       {/* Date */}
                       <td className="whitespace-nowrap px-5 py-4 font-medium text-[#1a1c1b] dark:text-slate-200 tabular-nums">
@@ -383,14 +383,14 @@ export default function StudentAttendance() {
                       {/* Cours */}
                       <td className="px-5 py-4 text-[#1a1c1b] dark:text-slate-300">
                         <div className="flex items-center gap-2 font-medium">
-                          <BookOpen className="w-4 h-4 text-[#1f3a5f] dark:text-blue-400" />
-                          <span>{record.course_name || 'Cours standard'}</span>
+                          <BookOpen className="w-4 h-4 text-[#234c9e] dark:text-blue-400" />
+                          <span>{record.course_name || 'General course'}</span>
                         </div>
                       </td>
 
                       {/* Classe */}
                       <td className="px-5 py-4 text-xs text-[#5a6065] dark:text-slate-400">
-                        <span className="px-2 py-0.5 rounded border border-[#e2e2de] bg-[#fafaf8] dark:border-[#2c3138] dark:bg-[#14171a] font-medium">
+                        <span className="px-2 py-0.5 rounded border border-[#dbe4f1] bg-[#fafaf8] dark:border-[#28384e] dark:bg-[#080d17] font-medium">
                           {record.class || record.class_name || 'Toute classe'}
                         </span>
                       </td>
@@ -405,7 +405,7 @@ export default function StudentAttendance() {
                           }`}
                         >
                           <StatusIcon className="h-3.5 w-3.5" />
-                          {isPresent ? 'Présent' : 'Absent'}
+                          {isPresent ? 'Present' : 'Absent'}
                         </span>
                       </td>
                     </tr>

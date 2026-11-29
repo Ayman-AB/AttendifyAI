@@ -1,0 +1,128 @@
+.landingRoot {
+  font-family: var(--font-landing-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.landingDisplay {
+  font-family: var(--font-landing-display), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: 'ss01' on, 'cv11' on;
+}
+
+.landingMono {
+  font-family: var(--font-landing-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' on;
+}
+
+/* Single directional cobalt atmosphere behind Hero (zero expensive CSS blur passes) */
+.landingAmbientField {
+  background: radial-gradient(
+    ellipse 70% 45% at 72% 14%,
+    rgba(37, 99, 235, 0.11),
+    transparent 70%
+  );
+}
+
+:global(.dark) .landingAmbientField {
+  background: radial-gradient(
+    ellipse 72% 48% at 74% 12%,
+    rgba(37, 99, 235, 0.18),
+    transparent 70%
+  );
+}
+
+.landingDotGrid {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 24%, #000 28%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 24%, #000 28%, transparent 100%);
+}
+
+:global(.dark) .landingDotGrid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+}
+
+/* Gradient reserved strictly for the single word "seamlessly." */
+.landingWordGradient {
+  background: linear-gradient(125deg, #2563eb 0%, #3b82f6 55%, #0284c7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:global(.dark) .landingWordGradient {
+  background: linear-gradient(125deg, #60a5fa 0%, #93c5fd 55%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Pure GPU transform laser sweep inside Hero scanner */
+.landingLaserSweep {
+  animation: landingLaser 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes landingLaser {
+  0% {
+    transform: translate3d(0, 12px, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(0, 82px, 0);
+    opacity: 0;
+  }
+}
+
+/* Infinite smooth horizontal tech marquee */
+.landingMarqueeTrack {
+  display: flex;
+  width: max-content;
+  animation: landingMarquee 36s linear infinite;
+  will-change: transform;
+}
+
+.landingMarqueeWrap:hover .landingMarqueeTrack {
+  animation-play-state: paused;
+}
+
+@keyframes landingMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Biometric match pulse ring */
+.landingMatchPulse {
+  animation: landingMatchPulse 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes landingMatchPulse {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(9);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landingLaserSweep,
+  .landingMarqueeTrack,
+  .landingMatchPulse {
+    animation: none !important;
+    transform: none !important;
+  }
+}

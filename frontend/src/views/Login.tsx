@@ -7,6 +7,8 @@ import { motion } from 'framer-motion';
 import { LogIn, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Notification from '../components/Notification';
+import { PortalBrandIcon } from '../components/PortalSidebar';
+import { portalTheme } from '../components/landing/landingFonts';
 
 export default function Login() {
   const router = useRouter();
@@ -49,20 +51,19 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#f9f9f7] text-[#1a1c1b] dark:bg-[#14171a] dark:text-slate-100">
-      <header className="w-full border-b border-[#e2e2de] bg-white dark:border-[#2c3138] dark:bg-[#1b1f24]">
+    <div className={`${portalTheme} min-h-screen flex flex-col justify-between text-slate-900 dark:text-slate-100`}>
+      <header className="w-full border-b border-[#dbe4f1] bg-white dark:border-[#28384e] dark:bg-[#101a2b]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <Link href="/" className="flex items-baseline gap-2.5">
-            <span className="font-serif text-2xl font-semibold tracking-tight text-[#1f3a5f] dark:text-[#d5e3ff]">
-              AttendifyAI
-            </span>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
-              Academic Portal
+          <Link href="/" className="flex items-center gap-2.5">
+            <PortalBrandIcon />
+            <span className="flex flex-col leading-tight">
+              <span className="font-serif text-base font-semibold tracking-tight text-slate-950 dark:text-white">AttendifyAI</span>
+              <span className="text-xs text-slate-600 dark:text-slate-400">Academic Portal</span>
             </span>
           </Link>
           <Link
             href="/"
-            className="text-sm font-medium text-[#5a6065] transition-colors hover:text-[#1f3a5f] dark:text-slate-400 dark:hover:text-white"
+            className="text-sm font-medium text-[#5a6065] transition-colors hover:text-[#234c9e] dark:text-slate-400 dark:hover:text-white"
           >
             System Overview
           </Link>
@@ -75,7 +76,7 @@ export default function Login() {
           animate={{ opacity: 1, y: 0 }}
           className="w-full max-w-md"
         >
-          <div className="rounded-md border border-[#e2e2de] bg-white p-8 shadow-[0_1px_2px_rgba(26,26,26,0.04)] dark:border-[#2c3138] dark:bg-[#1b1f24]">
+          <div className="card p-6 sm:p-8">
             <div className="mb-6">
               <h1 className="font-serif text-2xl font-semibold tracking-tight text-[#1a1c1b] dark:text-white">
                 Sign in to your account
@@ -99,13 +100,15 @@ export default function Login() {
               )}
 
               <div className="mb-4">
-                <label className="mb-1.5 block text-sm font-medium text-[#1a1c1b] dark:text-slate-300">
+                <label htmlFor="sign-in-email" className="mb-1.5 block text-sm font-medium text-[#1a1c1b] dark:text-slate-300">
                   Institutional email
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7e848a]" />
                   <input
+                    id="sign-in-email"
                     type="email"
+                    autoComplete="username"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     className="input-field pl-9"
@@ -116,13 +119,15 @@ export default function Login() {
               </div>
 
               <div className="mb-6">
-                <label className="mb-1.5 block text-sm font-medium text-[#1a1c1b] dark:text-slate-300">
+                <label htmlFor="sign-in-password" className="mb-1.5 block text-sm font-medium text-[#1a1c1b] dark:text-slate-300">
                   Password
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7e848a]" />
                   <input
+                    id="sign-in-password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     className="input-field pl-9 pr-10"
@@ -155,7 +160,7 @@ export default function Login() {
                 )}
               </button>
 
-              <div className="mt-5 flex items-center justify-between border-t border-[#e2e2de] pt-4 text-xs text-[#5a6065] dark:border-[#2c3138] dark:text-slate-400">
+              <div className="mt-5 flex items-center justify-between border-t border-[#dbe4f1] pt-4 text-xs text-[#5a6065] dark:border-[#28384e] dark:text-slate-400">
                 <span>Student, Faculty, or Registrar ID</span>
                 <span className="font-medium text-[#43474e] dark:text-slate-300">Secured Portal</span>
               </div>
@@ -164,7 +169,7 @@ export default function Login() {
         </motion.div>
       </main>
 
-      <footer className="w-full border-t border-[#e2e2de] bg-white dark:border-[#2c3138] dark:bg-[#1b1f24]">
+      <footer className="w-full border-t border-[#dbe4f1] bg-white dark:border-[#28384e] dark:bg-[#101a2b]">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-6 py-4 text-xs text-[#5a6065] dark:text-slate-400 sm:flex-row">
           <span>AttendifyAI Academic Portal</span>
           <span>Institutional Roll-Call &amp; Facial Recognition System</span>

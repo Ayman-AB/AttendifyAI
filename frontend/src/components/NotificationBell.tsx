@@ -19,15 +19,15 @@ function formatRelativeTime(dateStr: string): string {
     const date = new Date(dateStr);
     const now = new Date();
     const diffMs = now.getTime() - date.getTime();
-    if (isNaN(diffMs) || diffMs < 0) return "à l'instant";
+    if (isNaN(diffMs) || diffMs < 0) return "just now";
     const diffSec = Math.floor(diffMs / 1000);
-    if (diffSec < 60) return "à l'instant";
+    if (diffSec < 60) return "just now";
     const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `il y a ${diffMin} min`;
+    if (diffMin < 60) return `${diffMin} min ago`;
     const diffHours = Math.floor(diffMin / 60);
-    if (diffHours < 24) return `il y a ${diffHours} h`;
+    if (diffHours < 24) return `${diffHours} hr ago`;
     const diffDays = Math.floor(diffHours / 24);
-    return `il y a ${diffDays} j`;
+    return `${diffDays} d ago`;
   } catch {
     return '';
   }
@@ -44,7 +44,7 @@ function getNotificationIcon(type: AppNotification['type']) {
     case 'justification_submitted':
       return <ClipboardList className="h-4 w-4 text-[#8a6d1d] dark:text-amber-400" />;
     default:
-      return <Bell className="h-4 w-4 text-[#1f3a5f] dark:text-blue-400" />;
+      return <Bell className="h-4 w-4 text-[#234c9e] dark:text-blue-400" />;
   }
 }
 
@@ -148,8 +148,8 @@ export default function NotificationBell() {
         onClick={() => setOpen((prev) => !prev)}
         className={`relative shrink-0 rounded transition-colors ${
           open
-            ? 'bg-[#f2f5f8] text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300'
-            : 'text-[#5a6065] hover:bg-[#efefec] hover:text-[#1a1c1b] dark:text-slate-300 dark:hover:bg-[#232830]'
+            ? 'bg-[#ecf3ff] text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300'
+            : 'text-[#5a6065] hover:bg-[#edf3ff] hover:text-[#1a1c1b] dark:text-slate-300 dark:hover:bg-[#19273c]'
         }`}
       >
         <Bell className="h-4 w-4" />
@@ -165,12 +165,12 @@ export default function NotificationBell() {
           id="notifications-panel"
           role="dialog"
           aria-labelledby="notifications-title"
-          className="absolute right-0 top-full z-[60] mt-2 w-[min(23rem,calc(100vw-2rem))] overflow-hidden rounded-md border-[#e2e2de] bg-white p-0 shadow-lg ring-0 dark:border-[#2c3138] dark:bg-[#1b1f24]"
+          className="absolute right-0 top-full z-[60] mt-2 w-[min(23rem,calc(100vw-2rem))] overflow-hidden rounded-md border-[#dbe4f1] bg-white p-0 shadow-lg ring-0 dark:border-[#28384e] dark:bg-[#101a2b]"
         >
-          <CardHeader className="flex grid-cols-none flex-col gap-2 border-b border-[#e2e2de] bg-[#fafaf8] px-4 py-3 dark:border-[#2c3138] dark:bg-[#181b1f]">
+          <CardHeader className="flex grid-cols-none flex-col gap-2 border-b border-[#dbe4f1] bg-[#fafaf8] px-4 py-3 dark:border-[#28384e] dark:bg-[#0c1423]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded bg-[#f2f5f8] text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+                <div className="flex h-9 w-9 items-center justify-center rounded bg-[#ecf3ff] text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300">
                   <BellRing className="h-4 w-4" />
                 </div>
                 <div>
@@ -201,7 +201,7 @@ export default function NotificationBell() {
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="text-xs font-medium text-[#1f3a5f] hover:text-[#152740] hover:underline dark:text-blue-300"
+                className="text-xs font-medium text-[#234c9e] hover:text-[#152740] hover:underline dark:text-blue-300"
               >
                 Tout marquer comme lu
               </button>
@@ -210,7 +210,7 @@ export default function NotificationBell() {
 
           {items.length === 0 ? (
             <CardContent className="px-5 py-8 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded bg-[#efefec] text-[#5a6065] dark:bg-[#232830] dark:text-slate-300">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded bg-[#edf3ff] text-[#5a6065] dark:bg-[#19273c] dark:text-slate-300">
                 <Bell className="h-5 w-5" />
               </div>
               <p className="mt-4 font-serif text-sm font-semibold text-[#1a1c1b] dark:text-white">
@@ -221,14 +221,14 @@ export default function NotificationBell() {
               </p>
             </CardContent>
           ) : (
-            <div className="max-h-96 divide-y divide-[#e2e2de] overflow-y-auto dark:divide-[#2c3138]">
+            <div className="max-h-96 divide-y divide-[#dbe4f1] overflow-y-auto dark:divide-[#28384e]">
               {items.map((item) => (
                 <button
                   key={item.notification_id}
                   type="button"
                   onClick={() => handleItemClick(item)}
-                  className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-[#fafaf8] dark:hover:bg-[#232830]/60 ${
-                    !item.is_read ? 'bg-[#f2f5f8]/60 dark:bg-[#1f3a5f]/15' : ''
+                  className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-[#fafaf8] dark:hover:bg-[#19273c]/60 ${
+                    !item.is_read ? 'bg-[#ecf3ff]/60 dark:bg-[#234c9e]/15' : ''
                   }`}
                 >
                   <div className="mt-0.5 shrink-0">
@@ -255,7 +255,7 @@ export default function NotificationBell() {
                   </div>
                   {!item.is_read && (
                     <span
-                      className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#1f3a5f] dark:bg-blue-400"
+                      className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#234c9e] dark:bg-blue-400"
                       aria-label="Unread"
                     />
                   )}

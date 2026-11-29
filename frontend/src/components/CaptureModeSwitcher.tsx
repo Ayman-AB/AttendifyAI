@@ -22,7 +22,7 @@ export default function CaptureModeSwitcher({ mode, onModeChange }: CaptureModeS
         }`}
       >
         <ScanFace className="w-4 h-4 shrink-0" />
-        <span>Pointeuse (individuel)</span>
+        <span>Individual check-in</span>
       </button>
 
       <button
@@ -35,7 +35,7 @@ export default function CaptureModeSwitcher({ mode, onModeChange }: CaptureModeS
         }`}
       >
         <Camera className="w-4 h-4 shrink-0" />
-        <span>Photo de groupe</span>
+        <span>Group photo</span>
       </button>
 
       <button
@@ -48,7 +48,7 @@ export default function CaptureModeSwitcher({ mode, onModeChange }: CaptureModeS
         }`}
       >
         <Upload className="w-4 h-4 shrink-0" />
-        <span>Importer une photo</span>
+        <span>Upload a photo</span>
       </button>
     </div>
   );

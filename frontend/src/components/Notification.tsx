@@ -41,6 +41,18 @@ export default function Notification({ type, message, onClose }: NotificationPro
   return null;
 }
 
+function validationMessage(control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) {
+  const { validity } = control;
+  if (validity.customError) return control.validationMessage;
+  if (validity.valueMissing) return 'Complete this required field.';
+  if (validity.typeMismatch && control instanceof HTMLInputElement && control.type === 'email') {
+    return 'Enter a valid email address.';
+  }
+  if (validity.tooShort && 'minLength' in control) return `Enter at least ${control.minLength} characters.`;
+  if (validity.tooLong && 'maxLength' in control) return `Enter no more than ${control.maxLength} characters.`;
+  return 'Enter a valid value for this field.';
+}
+
 export function ValidationToastListener() {
   useEffect(() => {
     const handleInvalid = (event: Event) => {
@@ -57,7 +69,8 @@ export function ValidationToastListener() {
       const firstInvalidControl = control.form?.querySelector(':invalid');
       if (firstInvalidControl && firstInvalidControl !== control) return;
 
-      toast.error(control.validationMessage, { id: 'attendify-native-validation' });
+      control.focus();
+      toast.error(validationMessage(control), { id: 'attendify-native-validation' });
     };
 
     document.addEventListener('invalid', handleInvalid, true);

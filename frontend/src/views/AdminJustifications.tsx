@@ -65,7 +65,7 @@ export default function AdminJustifications() {
 
   return (
     <div className="space-y-6">
-      <header className="border-b border-[#e2e2de] pb-5 dark:border-[#2c3138]">
+      <header className="border-b border-[#dbe4f1] pb-5 dark:border-[#28384e]">
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7e848a] dark:text-slate-400">
           Administrative Review
         </p>
@@ -93,10 +93,10 @@ export default function AdminJustifications() {
 
       {isLoading ? (
         <div className="flex min-h-56 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1f3a5f] border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#234c9e] border-t-transparent" />
         </div>
       ) : justifications.length === 0 ? (
-        <div className="flex min-h-48 flex-col items-center justify-center rounded-md border border-[#e2e2de] bg-white p-8 text-center dark:border-[#2c3138] dark:bg-[#1b1f24]">
+        <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-[#dbe4f1] bg-white shadow-sm p-8 text-center dark:border-[#28384e] dark:bg-[#101a2b]">
           <Clock3 className="h-8 w-8 text-[#7e848a]" />
           <h2 className="mt-3 font-serif text-lg font-semibold text-[#1a1c1b] dark:text-white">
             No justification requests
@@ -122,7 +122,7 @@ export default function AdminJustifications() {
             return (
               <article
                 key={item.justification_id}
-                className="rounded-md border border-[#e2e2de] bg-white p-6 dark:border-[#2c3138] dark:bg-[#1b1f24]"
+                className="rounded-xl border border-[#dbe4f1] bg-white shadow-sm p-6 dark:border-[#28384e] dark:bg-[#101a2b]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -140,14 +140,14 @@ export default function AdminJustifications() {
                   </span>
                 </div>
 
-                <div className="mt-4 grid gap-2 border-y border-[#e2e2de] py-3 text-xs text-[#5a6065] sm:grid-cols-2 dark:border-[#2c3138] dark:text-slate-300">
+                <div className="mt-4 grid gap-2 border-y border-[#dbe4f1] py-3 text-xs text-[#5a6065] sm:grid-cols-2 dark:border-[#28384e] dark:text-slate-300">
                   <p><span className="font-semibold text-[#1a1c1b] dark:text-white">Course:</span> {item.course_name || 'Not specified'}</p>
                   <p><span className="font-semibold text-[#1a1c1b] dark:text-white">Class:</span> {item.class_name || 'Not specified'}</p>
                   <p className="tabular-nums"><span className="font-semibold text-[#1a1c1b] dark:text-white">Absence date:</span> {new Date(item.session_date).toLocaleDateString()}</p>
                   <p className="tabular-nums"><span className="font-semibold text-[#1a1c1b] dark:text-white">Submitted:</span> {item.submitted_at ? new Date(item.submitted_at).toLocaleString() : 'Unknown'}</p>
                 </div>
 
-                <div className="mt-4 rounded border border-[#e2e2de] bg-[#fafaf8] p-4 dark:border-[#2c3138] dark:bg-[#14171a]">
+                <div className="mt-4 rounded border border-[#dbe4f1] bg-[#fafaf8] p-4 dark:border-[#28384e] dark:bg-[#080d17]">
                   <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
                     {reasonLabel(item.reason)}
                   </p>
@@ -161,7 +161,7 @@ export default function AdminJustifications() {
                     href={`/api/justifications/${item.justification_id}/evidence`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-[#1f3a5f] hover:underline dark:text-blue-300"
+                    className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-[#234c9e] hover:underline dark:text-blue-300"
                   >
                     <FileText className="h-4 w-4" />
                     Download {item.evidence_filename}
@@ -169,13 +169,13 @@ export default function AdminJustifications() {
                 )}
 
                 {item.admin_response && (
-                  <p className="mt-3 rounded border border-[#e2e2de] bg-[#fafaf8] px-3 py-2 text-xs text-[#5a6065] dark:border-[#2c3138] dark:bg-[#14171a] dark:text-slate-300">
+                  <p className="mt-3 rounded border border-[#dbe4f1] bg-[#fafaf8] px-3 py-2 text-xs text-[#5a6065] dark:border-[#28384e] dark:bg-[#080d17] dark:text-slate-300">
                     <span className="font-semibold text-[#1a1c1b] dark:text-white">Admin response:</span> {item.admin_response}
                   </p>
                 )}
 
                 {pending && (
-                  <div className="mt-4 space-y-3 border-t border-[#e2e2de] pt-4 dark:border-[#2c3138]">
+                  <div className="mt-4 space-y-3 border-t border-[#dbe4f1] pt-4 dark:border-[#28384e]">
                     <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300">
                       Response to student {item.justification_status === 'pending' ? '(required if rejecting)' : ''}
                       <textarea
@@ -186,7 +186,7 @@ export default function AdminJustifications() {
                           ...current,
                           [item.justification_id]: event.target.value,
                         }))}
-                        className="resize-y rounded border border-[#e2e2de] bg-white px-3 py-2 text-sm font-normal text-[#1a1c1b] focus:border-[#1f3a5f] focus:outline-none dark:border-[#2c3138] dark:bg-[#14171a] dark:text-white"
+                        className="resize-y rounded border border-[#dbe4f1] bg-white px-3 py-2 text-sm font-normal text-[#1a1c1b] focus:border-[#234c9e] focus:outline-none dark:border-[#28384e] dark:bg-[#080d17] dark:text-white"
                         placeholder="Optional for approval; explain a rejection."
                       />
                     </label>

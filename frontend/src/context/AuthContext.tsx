@@ -48,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               setError(null);
             } else {
               setStudent(null);
-              setError('Compte étudiant non lié');
+              setError('Student account is not linked');
             }
           } else {
             setStudent(null);
@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setError(null);
       } else {
         setStudent(null);
-        setError('Compte étudiant non lié');
+        setError('Student account is not linked');
       }
     } else {
       setStudent(null);

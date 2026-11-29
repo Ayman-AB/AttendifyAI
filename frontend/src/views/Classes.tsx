@@ -41,7 +41,7 @@ type AssignmentTarget = {
 };
 
 const inputClass =
-  'h-10 rounded border-[#e2e2de] bg-white shadow-none focus-visible:ring-[#1f3a5f]/20 dark:border-[#2c3138] dark:bg-[#14171a]';
+  'h-10 rounded border-[#dbe4f1] bg-white shadow-none focus-visible:ring-[#234c9e]/20 dark:border-[#28384e] dark:bg-[#080d17]';
 
 export default function Classes() {
   const [classes, setClasses] = useState<ClassRecord[]>([]);
@@ -169,7 +169,7 @@ export default function Classes() {
       animate={{ opacity: 1, y: 0 }}
       className="space-y-6"
     >
-      <section className="flex flex-col gap-4 border-b border-[#e2e2de] pb-5 dark:border-[#2c3138] sm:flex-row sm:items-end sm:justify-between">
+      <section className="flex flex-col gap-4 border-b border-[#dbe4f1] pb-5 dark:border-[#28384e] sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7e848a] dark:text-slate-400">
             Academic Cohorts
@@ -184,7 +184,7 @@ export default function Classes() {
         <Button
           type="button"
           onClick={() => setShowCreateDialog(true)}
-          className="h-10 rounded bg-[#1f3a5f] px-4 text-white shadow-none hover:bg-[#152740]"
+          className="h-10 rounded bg-[#234c9e] px-4 text-white shadow-none hover:bg-[#152740]"
         >
           <Plus className="mr-2 h-4 w-4" />
           Create class
@@ -195,8 +195,8 @@ export default function Classes() {
         <Notification type="error" message={directoryError} />
       )}
 
-      <Card className="overflow-hidden rounded-md border-[#e2e2de] shadow-none dark:border-[#2c3138]">
-        <CardContent className="border-b border-[#e2e2de] bg-[#fafaf8] p-4 dark:border-[#2c3138] dark:bg-[#181b1f]">
+      <Card className="overflow-hidden rounded-md border-[#dbe4f1] shadow-none dark:border-[#28384e]">
+        <CardContent className="border-b border-[#dbe4f1] bg-[#fafaf8] p-4 dark:border-[#28384e] dark:bg-[#0c1423]">
           <div className="relative max-w-md">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7e848a]" />
             <Input
@@ -211,7 +211,7 @@ export default function Classes() {
 
         {filteredClasses.length === 0 ? (
           <div className="flex min-h-72 flex-col items-center justify-center p-8 text-center">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded bg-[#f2f5f8] text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded bg-[#ecf3ff] text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300">
               <BookOpen className="h-6 w-6" />
             </div>
             <h2 className="font-serif text-lg font-semibold text-[#1a1c1b] dark:text-white">
@@ -226,7 +226,7 @@ export default function Classes() {
               <Button
                 type="button"
                 onClick={() => setShowCreateDialog(true)}
-                className="mt-5 rounded bg-[#1f3a5f] text-white hover:bg-[#152740]"
+                className="mt-5 rounded bg-[#234c9e] text-white hover:bg-[#152740]"
               >
                 <Plus className="mr-2 h-4 w-4" />
                 Create your first class
@@ -246,11 +246,11 @@ export default function Classes() {
               return (
                 <article
                   key={classGroup.id}
-                  className="rounded-md border border-[#e2e2de] bg-white p-5 transition-colors hover:border-[#1f3a5f]/40 dark:border-[#2c3138] dark:bg-[#1b1f24]"
+                  className="rounded-xl border border-[#dbe4f1] bg-white shadow-sm p-5 transition-colors hover:border-[#234c9e]/40 dark:border-[#28384e] dark:bg-[#101a2b]"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#f2f5f8] text-[#1f3a5f] dark:bg-[#1f3a5f]/30 dark:text-blue-300">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#ecf3ff] text-[#234c9e] dark:bg-[#234c9e]/30 dark:text-blue-300">
                         <BookOpen className="h-5 w-5" />
                       </div>
                       <div className="min-w-0">
@@ -273,7 +273,7 @@ export default function Classes() {
                     {classGroup.filiere_code === 'DEIS' && ' · Taught entirely in English'}
                   </p>
 
-                  <div className="mt-5 space-y-3 border-t border-[#e2e2de] pt-4 dark:border-[#2c3138]">
+                  <div className="mt-5 space-y-3 border-t border-[#dbe4f1] pt-4 dark:border-[#28384e]">
                     <div className="flex items-center justify-between text-xs text-[#5a6065] dark:text-slate-400">
                       <p className="flex items-center gap-2 font-medium">
                         <Users className="h-4 w-4" />
@@ -299,7 +299,7 @@ export default function Classes() {
                       type="button"
                       variant="outline"
                       onClick={() => openAssignments(classGroup, 'students')}
-                      className="rounded border-[#e2e2de] dark:border-[#2c3138]"
+                      className="rounded border-[#dbe4f1] dark:border-[#28384e]"
                     >
                       <UserRound className="mr-2 h-4 w-4" />
                       Add students
@@ -308,7 +308,7 @@ export default function Classes() {
                       type="button"
                       variant="outline"
                       onClick={() => openAssignments(classGroup, 'professors')}
-                      className="rounded border-[#e2e2de] dark:border-[#2c3138]"
+                      className="rounded border-[#dbe4f1] dark:border-[#28384e]"
                     >
                       <GraduationCap className="mr-2 h-4 w-4" />
                       Assign staff
@@ -328,7 +328,7 @@ export default function Classes() {
           if (!open) setClassError('');
         }}
       >
-        <DialogContent className="border-[#e2e2de] dark:border-[#2c3138] sm:max-w-lg">
+        <DialogContent className="border-[#dbe4f1] dark:border-[#28384e] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">Create a class</DialogTitle>
             <DialogDescription>
@@ -341,7 +341,7 @@ export default function Classes() {
             )}
             <div>
               <label htmlFor="class-filiere" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300">
-                Filière *
+                Program *
               </label>
               <select
                 id="class-filiere"
@@ -353,7 +353,7 @@ export default function Classes() {
                 className={`${inputClass} w-full rounded border px-3 text-sm`}
                 required
               >
-                <option value="">Select a filière</option>
+                <option value="">Select a program</option>
                 {filieres.map((filiere) => (
                   <option key={filiere.code} value={filiere.code}>
                     {filiere.code} — {filiere.name}
@@ -412,7 +412,7 @@ export default function Classes() {
               <Button
                 type="submit"
                 disabled={isSavingClass}
-                className="bg-[#1f3a5f] text-white hover:bg-[#152740]"
+                className="bg-[#234c9e] text-white hover:bg-[#152740]"
               >
                 {isSavingClass ? 'Creating...' : <><Plus className="mr-2 h-4 w-4" />Create class</>}
               </Button>
@@ -427,7 +427,7 @@ export default function Classes() {
           if (!open) setAssignmentTarget(null);
         }}
       >
-        <DialogContent className="max-h-[85vh] overflow-y-auto border-[#e2e2de] dark:border-[#2c3138] sm:max-w-lg">
+        <DialogContent className="max-h-[85vh] overflow-y-auto border-[#dbe4f1] dark:border-[#28384e] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">{assignmentHeading}</DialogTitle>
             <DialogDescription>
@@ -447,7 +447,7 @@ export default function Classes() {
           )}
 
           {assignmentPeople.length === 0 ? (
-            <div className="rounded border border-dashed border-[#c8c8c2] p-6 text-center text-sm text-[#5a6065] dark:border-[#2c3138] dark:text-slate-400">
+            <div className="rounded border border-dashed border-[#c8c8c2] p-6 text-center text-sm text-[#5a6065] dark:border-[#28384e] dark:text-slate-400">
               {assignmentTarget?.kind === 'students'
                 ? 'No students are registered yet.'
                 : 'No professors are registered yet.'}
@@ -488,7 +488,7 @@ export default function Classes() {
                 return (
                   <label
                     key={id}
-                    className="flex cursor-pointer items-center gap-3 rounded border border-[#e2e2de] p-3 hover:bg-[#fafaf8] dark:border-[#2c3138] dark:hover:bg-[#232830]/60"
+                    className="flex cursor-pointer items-center gap-3 rounded border border-[#dbe4f1] p-3 hover:bg-[#fafaf8] dark:border-[#28384e] dark:hover:bg-[#19273c]/60"
                   >
                     <input
                       type="checkbox"
@@ -500,7 +500,7 @@ export default function Classes() {
                             : [...current, id]
                         )
                       }
-                      className="h-4 w-4 rounded border-[#c8c8c2] text-[#1f3a5f] focus:ring-[#1f3a5f]"
+                      className="h-4 w-4 rounded border-[#c8c8c2] text-[#234c9e] focus:ring-[#234c9e]"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-[#1a1c1b] dark:text-white">
@@ -508,7 +508,7 @@ export default function Classes() {
                       </p>
                       <p className="truncate text-xs text-[#5a6065] dark:text-slate-400">{detail}</p>
                     </div>
-                    {checked && <Check className="h-4 w-4 text-[#1f3a5f] dark:text-blue-400" />}
+                    {checked && <Check className="h-4 w-4 text-[#234c9e] dark:text-blue-400" />}
                   </label>
                 );
               })}
@@ -529,7 +529,7 @@ export default function Classes() {
               type="button"
               onClick={saveAssignments}
               disabled={isSavingAssignments}
-              className="bg-[#1f3a5f] text-white hover:bg-[#152740]"
+              className="bg-[#234c9e] text-white hover:bg-[#152740]"
             >
               {isSavingAssignments ? 'Saving...' : 'Save selection'}
             </Button>
