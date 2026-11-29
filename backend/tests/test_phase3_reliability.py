@@ -28,27 +28,27 @@ class Phase3ReliabilityTests(BackendTestCase):
     # 1. Professor scoping on student routes
     # ---------------------------------------------------------
     def test_admin_sees_all_students(self):
-        s1 = {"student_id": 1, "student_name": "Alice", "class": "GI-2A", "email": "a@test.com", "created_at": "2026-01-01", "face_embeddings": "[]"}
-        s2 = {"student_id": 2, "student_name": "Bob", "class": "GI-2B", "email": "b@test.com", "created_at": "2026-01-01", "face_embeddings": "[]"}
-        with patch.object(Student, "get_all", return_value=[s1, s2]):
+        s1 = {"student_id": 1, "student_name": "Alice", "class": "GI-2A", "email": "a@test.com", "created_at": "2026-01-01", "photos_count": 0}
+        s2 = {"student_id": 2, "student_name": "Bob", "class": "GI-2B", "email": "b@test.com", "created_at": "2026-01-01", "photos_count": 0}
+        with patch.object(Student, "get_all_summary", return_value=[s1, s2]):
             res = students.get_all_students(CURRENT_USER)
             self.assertEqual(len(res["students"]), 2)
 
-        with patch.object(Student, "get_by_id", return_value=s2):
+        with patch.object(Student, "get_by_id_summary", return_value=s2):
             res_single = students.get_student(2, CURRENT_USER)
             self.assertEqual(res_single["student"]["student_id"], 2)
 
-        with patch.object(Student, "get_by_class", return_value=[s1]):
+        with patch.object(Student, "get_by_class_summary", return_value=[s1]):
             res_class = students.get_class_students("GI-2A", CURRENT_USER)
             self.assertEqual(len(res_class["students"]), 1)
 
     def test_professor_only_sees_students_in_own_classes(self):
         prof_user = {"user_id": 10, "role": "professor"}
-        s1 = {"student_id": 1, "student_name": "Alice", "class": "GI-2A", "email": "a@test.com", "created_at": "2026-01-01", "face_embeddings": "[]"}
-        s2 = {"student_id": 2, "student_name": "Bob", "class": "GI-2B", "email": "b@test.com", "created_at": "2026-01-01", "face_embeddings": "[]"}
+        s1 = {"student_id": 1, "student_name": "Alice", "class": "GI-2A", "email": "a@test.com", "created_at": "2026-01-01", "photos_count": 0}
+        s2 = {"student_id": 2, "student_name": "Bob", "class": "GI-2B", "email": "b@test.com", "created_at": "2026-01-01", "photos_count": 0}
 
         with (
-            patch.object(Student, "get_all", return_value=[s1, s2]),
+            patch.object(Student, "get_all_summary", return_value=[s1, s2]),
             patch.object(ClassGroup, "get_professor_student_ids", return_value={1}),
         ):
             res = students.get_all_students(prof_user)
@@ -63,7 +63,7 @@ class Phase3ReliabilityTests(BackendTestCase):
         # Class route: professor teaches GI-2A -> returns class students
         with (
             patch.object(ClassGroup, "professor_teaches_class_code", return_value=True),
-            patch.object(Student, "get_by_class", return_value=[s1]),
+            patch.object(Student, "get_by_class_summary", return_value=[s1]),
         ):
             res_class_ok = students.get_class_students("GI-2A", prof_user)
             self.assertEqual(len(res_class_ok["students"]), 1)
@@ -71,16 +71,16 @@ class Phase3ReliabilityTests(BackendTestCase):
 
     def test_professor_single_student_outside_scope_returns_403(self):
         prof_user = {"user_id": 10, "role": "professor"}
-        s2 = {"student_id": 2, "student_name": "Bob", "class": "GI-2B", "email": "b@test.com", "created_at": "2026-01-01", "face_embeddings": "[]"}
+        s2 = {"student_id": 2, "student_name": "Bob", "class": "GI-2B", "email": "b@test.com", "created_at": "2026-01-01", "photos_count": 0}
 
         with (
-            patch.object(Student, "get_by_id", return_value=s2),
+            patch.object(Student, "get_by_id_summary", return_value=s2),
             patch.object(ClassGroup, "professor_teaches_student", return_value=False),
         ):
             self.assert_http_error(403, students.get_student, 2, prof_user)
 
         with (
-            patch.object(Student, "get_by_id", return_value=s2),
+            patch.object(Student, "get_by_id_summary", return_value=s2),
             patch.object(ClassGroup, "professor_teaches_student", return_value=True),
         ):
             res = students.get_student(2, prof_user)

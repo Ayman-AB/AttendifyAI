@@ -27,7 +27,7 @@ class StudentRouteTests(BackendTestCase):
             students.StudentUpdateRequest.model_validate({"email": "not-an-email"})
 
     def test_student_registration_rejects_blank_name(self):
-        with patch.object(Student, "get_all") as get_students:
+        with patch.object(Student, "email_exists") as email_exists:
             self.assert_http_error(
                 400,
                 run_async,
@@ -38,7 +38,7 @@ class StudentRouteTests(BackendTestCase):
                     photos=[make_upload("face.png", b"photo")],
                 ),
             )
-        get_students.assert_not_called()
+        email_exists.assert_not_called()
 
     def test_face_data_reader_supports_legacy_list_and_object_formats(self):
         self.assertEqual(students._get_student_face_data({"face_embeddings": "[[1, 2]]"}), ([[1, 2]], []))
@@ -61,9 +61,9 @@ class StudentRouteTests(BackendTestCase):
             "class": "CS-1",
             "email": "student@example.com",
             "created_at": "2026-01-01",
-            "face_embeddings": json.dumps({"embeddings": [[1], [2]], "image_hashes": []}),
+            "photos_count": 2,
         }
-        with patch.object(Student, "get_all", return_value=[student]):
+        with patch.object(Student, "get_all_summary", return_value=[student]):
             result = students.get_all_students()
 
         self.assertEqual(result["students"][0]["photos_count"], 2)
@@ -72,7 +72,8 @@ class StudentRouteTests(BackendTestCase):
     def test_register_student_saves_face_embedding(self):
         upload = make_upload("face.png", b"unique-face")
         with (
-            patch.object(Student, "get_all", return_value=[]),
+            patch.object(Student, "email_exists", return_value=False),
+            patch.object(Student, "get_all_face_hashes", return_value=set()),
             patch.object(students, "validate_image_file", new=AsyncMock(return_value=(object(), ""))),
             patch.object(
                 students.face_engine,
@@ -100,14 +101,9 @@ class StudentRouteTests(BackendTestCase):
     def test_register_student_rejects_exact_duplicate_photo(self):
         image_bytes = b"already-used"
         image_hash = hashlib.sha256(image_bytes).hexdigest()
-        existing = {
-            "face_embeddings": json.dumps({
-                "embeddings": [[0.2]],
-                "image_hashes": [image_hash],
-            })
-        }
         with (
-            patch.object(Student, "get_all", return_value=[existing]),
+            patch.object(Student, "email_exists", return_value=False),
+            patch.object(Student, "get_all_face_hashes", return_value={image_hash}),
             patch.object(students, "validate_image_file", new=AsyncMock(return_value=(object(), ""))),
             patch.object(students.face_engine, "extract_face_embedding_from_image") as extract,
         ):
@@ -126,7 +122,8 @@ class StudentRouteTests(BackendTestCase):
     def test_register_student_rejects_duplicate_images_in_same_batch(self):
         image_bytes = b"same-photo-twice"
         with (
-            patch.object(Student, "get_all", return_value=[]),
+            patch.object(Student, "email_exists", return_value=False),
+            patch.object(Student, "get_all_face_hashes", return_value=set()),
             patch.object(students, "validate_image_file", new=AsyncMock(return_value=(object(), ""))),
             patch.object(
                 students.face_engine,
@@ -152,16 +149,9 @@ class StudentRouteTests(BackendTestCase):
 
     def test_register_student_rejects_existing_email_before_face_extraction(self):
         image_bytes = b"already-used"
-        image_hash = hashlib.sha256(image_bytes).hexdigest()
-        existing = {
-            "email": "existing@example.com",
-            "face_embeddings": json.dumps({
-                "embeddings": [[0.2]],
-                "image_hashes": [image_hash],
-            }),
-        }
         with (
-            patch.object(Student, "get_all", return_value=[existing]),
+            patch.object(Student, "email_exists", return_value=True) as email_exists,
+            patch.object(Student, "get_all_face_hashes") as get_hashes,
             patch.object(students, "validate_image_file", new=AsyncMock()) as validate_photo,
         ):
             with self.assertRaises(students.HTTPException) as ctx:
@@ -175,11 +165,14 @@ class StudentRouteTests(BackendTestCase):
                 )
         self.assertEqual(ctx.exception.status_code, 409)
         self.assertIn("already exists", ctx.exception.detail)
+        email_exists.assert_called_once_with("existing@example.com")
+        get_hashes.assert_not_called()
         validate_photo.assert_not_called()
 
     def test_register_student_reports_no_face_detected_clearly(self):
         with (
-            patch.object(Student, "get_all", return_value=[]),
+            patch.object(Student, "email_exists", return_value=False),
+            patch.object(Student, "get_all_face_hashes", return_value=set()),
             patch.object(students, "validate_image_file", new=AsyncMock(return_value=(object(), ""))),
             patch.object(
                 students.face_engine,
@@ -201,7 +194,7 @@ class StudentRouteTests(BackendTestCase):
         self.assertIn("No face detected", ctx.exception.detail)
 
     def test_get_student_returns_not_found(self):
-        with patch.object(Student, "get_by_id", return_value=None):
+        with patch.object(Student, "get_by_id_summary", return_value=None):
             self.assert_http_error(404, students.get_student, 100)
 
     def test_update_student_does_not_change_class_membership(self):
@@ -247,3 +240,25 @@ class StudentRouteTests(BackendTestCase):
         self.assertTrue(route_has_role_guard(students.router, "/api/students/register", "POST", ("admin",)))
         self.assertTrue(route_has_role_guard(students.router, "/api/students/update/{student_id}", "PUT", ("admin",)))
         self.assertTrue(route_has_role_guard(students.router, "/api/students/{student_id}", "DELETE", ("admin",)))
+
+    def test_student_get_all_face_hashes_reads_only_hashes_and_ignores_legacy_or_bad_rows(self):
+        from models import student as student_module
+
+        rows = [
+            {"face_embeddings": "[[0.1, 0.2]]"},
+            {"face_embeddings": "{invalid"},
+            {"face_embeddings": json.dumps({"embeddings": [[0.3]], "image_hashes": ["h1", "h2"]})},
+        ]
+        with patch.object(student_module.db, "fetch_all", return_value=rows) as fetch_all:
+            hashes = Student.get_all_face_hashes()
+
+        self.assertEqual(hashes, {"h1", "h2"})
+        sql = fetch_all.call_args.args[0]
+        self.assertIn("SELECT face_embeddings FROM students", sql)
+
+    def test_student_email_exists_queries_lowercase_email(self):
+        from models import student as student_module
+
+        with patch.object(student_module.db, "fetch_one", return_value={"1": 1}) as fetch_one:
+            self.assertTrue(Student.email_exists("  User@Example.COM "))
+        self.assertEqual(fetch_one.call_args.args[1], ("user@example.com",))

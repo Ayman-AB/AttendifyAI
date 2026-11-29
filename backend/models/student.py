@@ -70,6 +70,29 @@ class Student:
         finally:
             conn.close()
 
+    _SUMMARY_SELECT = """
+        SELECT
+            student_id,
+            student_name,
+            class,
+            email,
+            created_at,
+            user_id,
+            CASE
+                WHEN face_embeddings IS NULL OR TRIM(face_embeddings) = '' OR NOT JSON_VALID(face_embeddings) THEN 0
+                WHEN JSON_TYPE(face_embeddings) = 'OBJECT'
+                    THEN CASE
+                        WHEN JSON_TYPE(JSON_EXTRACT(face_embeddings, '$.embeddings')) = 'ARRAY'
+                            THEN JSON_LENGTH(face_embeddings, '$.embeddings')
+                        ELSE 0
+                    END
+                WHEN JSON_TYPE(face_embeddings) = 'ARRAY'
+                    THEN COALESCE(JSON_LENGTH(face_embeddings), 0)
+                ELSE 0
+            END AS photos_count
+        FROM students
+    """
+
     @staticmethod
     def get_by_id(student_id):
         """Récupérer un étudiant par ID"""
@@ -87,6 +110,62 @@ class Student:
         """Récupérer tous les étudiants d'une classe"""
         query = "SELECT * FROM students WHERE class = %s"
         return db.fetch_all(query, (class_name,))
+
+    @classmethod
+    def get_by_id_summary(cls, student_id):
+        """Récupérer un étudiant par ID sans charger face_embeddings."""
+        query = f"{cls._SUMMARY_SELECT} WHERE student_id = %s"
+        return db.fetch_one(query, (student_id,))
+
+    @classmethod
+    def get_all_summary(cls):
+        """Récupérer tous les étudiants sans charger face_embeddings."""
+        return db.fetch_all(cls._SUMMARY_SELECT)
+
+    @classmethod
+    def get_by_class_summary(cls, class_name):
+        """Récupérer les étudiants d'une classe sans charger face_embeddings."""
+        query = f"{cls._SUMMARY_SELECT} WHERE class = %s"
+        return db.fetch_all(query, (class_name,))
+
+    @staticmethod
+    def email_exists(email: str) -> bool:
+        """Vérifier si un email étudiant existe déjà (insensible à la casse)."""
+        normalized = (email or "").strip().lower()
+        if not normalized:
+            return False
+        return db.fetch_one(
+            "SELECT 1 FROM students WHERE LOWER(email) = %s LIMIT 1",
+            (normalized,),
+        ) is not None
+
+    @staticmethod
+    def get_all_face_hashes() -> set[str]:
+        """Charger uniquement la colonne face_embeddings et extraire les hashes d'images."""
+        rows = db.fetch_all(
+            "SELECT face_embeddings FROM students WHERE face_embeddings IS NOT NULL AND face_embeddings != ''"
+        ) or []
+        hashes: set[str] = set()
+        for row in rows:
+            raw = row.get("face_embeddings")
+            if not raw:
+                continue
+            if isinstance(raw, str):
+                if '"image_hashes"' not in raw:
+                    continue
+                try:
+                    parsed = json.loads(raw)
+                except ValueError:
+                    continue
+            elif isinstance(raw, dict):
+                parsed = raw
+            else:
+                continue
+            if isinstance(parsed, dict):
+                for image_hash in parsed.get("image_hashes") or []:
+                    if image_hash:
+                        hashes.add(image_hash)
+        return hashes
 
     @staticmethod
     def set_class(student_id, class_id):

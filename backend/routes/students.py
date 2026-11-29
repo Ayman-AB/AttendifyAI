@@ -144,9 +144,8 @@ async def register_student(
                 detail=f"You can upload at most {MAX_STUDENT_PHOTOS} photos"
             )
 
-        registered_students = await asyncio.to_thread(Student.get_all)
         normalized_email = email.lower()
-        if any((s.get("email") or "").strip().lower() == normalized_email for s in registered_students):
+        if await asyncio.to_thread(Student.email_exists, normalized_email):
             raise HTTPException(
                 status_code=409,
                 detail=f"A student with email '{email}' already exists",
@@ -155,11 +154,7 @@ async def register_student(
         # Store only face embeddings and exact-file hashes, never the uploaded images.
         all_embeddings = []
         image_hashes = []
-        known_hashes = {
-            image_hash
-            for registered_student in registered_students
-            for image_hash in _get_student_face_data(registered_student)[1]
-        }
+        known_hashes = await asyncio.to_thread(Student.get_all_face_hashes)
         batch_hashes: dict[str, str] = {}
         duplicate_registered_files: list[str] = []
         duplicates_skipped = 0
@@ -243,28 +238,33 @@ def _resolve_user(current_user: Any = None) -> dict:
     return {"user_id": 1, "role": "admin"}
 
 
+def _format_student_summary(student: dict) -> dict:
+    photos_count = student.get("photos_count")
+    if photos_count is None:
+        photos_count = len(_get_student_embeddings(student))
+    return {
+        'student_id': student['student_id'],
+        'name': student['student_name'],
+        'class': student['class'],
+        'email': student['email'],
+        'created_at': str(student['created_at']),
+        'photos_count': int(photos_count),
+    }
+
+
 @router.get("", response_model=StudentsListResponse, dependencies=[Depends(require_roles("admin", "professor"))])
 @router.get("/", response_model=StudentsListResponse, dependencies=[Depends(require_roles("admin", "professor"))])
 def get_all_students(current_user: Optional[dict] = Depends(get_current_user)):
     """Récupérer tous les étudiants"""
     user = _resolve_user(current_user)
     try:
-        students = Student.get_all() or []
+        students = Student.get_all_summary() or []
         if user.get("role") == "professor":
             allowed_ids = ClassGroup.get_professor_student_ids(user["user_id"])
             students = [s for s in students if s["student_id"] in allowed_ids]
         
         # Formater les réponses (sans les embeddings pour économiser la bande passante)
-        result = []
-        for student in students:
-            result.append({
-                'student_id': student['student_id'],
-                'name': student['student_name'],
-                'class': student['class'],
-                'email': student['email'],
-                'created_at': str(student['created_at']),
-                'photos_count': len(_get_student_embeddings(student))
-            })
+        result = [_format_student_summary(student) for student in students]
         
         return {"success": True, "students": result}
     except Exception as error:
@@ -276,7 +276,7 @@ def get_student(student_id: int, current_user: Optional[dict] = Depends(get_curr
     """Récupérer les détails d'un étudiant"""
     user = _resolve_user(current_user)
     try:
-        student = Student.get_by_id(student_id)
+        student = Student.get_by_id_summary(student_id)
         if not student:
             raise HTTPException(status_code=404, detail="Étudiant non trouvé")
         
@@ -286,14 +286,7 @@ def get_student(student_id: int, current_user: Optional[dict] = Depends(get_curr
         
         return {
             "success": True,
-            "student": {
-                'student_id': student['student_id'],
-                'name': student['student_name'],
-                'class': student['class'],
-                'email': student['email'],
-                'created_at': str(student['created_at']),
-                'photos_count': len(_get_student_embeddings(student))
-            }
+            "student": _format_student_summary(student),
         }
     except HTTPException:
         raise
@@ -350,18 +343,9 @@ def get_class_students(class_name: str, current_user: Optional[dict] = Depends(g
             if not ClassGroup.professor_teaches_class_code(user["user_id"], class_name):
                 return {"success": True, "class": class_name, "students": []}
         
-        students = Student.get_by_class(class_name) or []
+        students = Student.get_by_class_summary(class_name) or []
         
-        result = []
-        for s in students:
-            result.append({
-                'student_id': s['student_id'],
-                'name': s['student_name'],
-                'class': s['class'],
-                'email': s['email'],
-                'created_at': str(s['created_at']),
-                'photos_count': len(_get_student_embeddings(s))
-            })
+        result = [_format_student_summary(s) for s in students]
         
         return {"success": True, "class": class_name, "students": result}
     except Exception as error:
@@ -433,10 +417,7 @@ async def update_student_with_photos(
 
         current_embeddings, current_hashes = _get_student_face_data(student)
         remaining_slots = max(0, MAX_STUDENT_PHOTOS - len(current_embeddings))
-        known_hashes = set()
-        registered_students = await asyncio.to_thread(Student.get_all)
-        for registered_student in registered_students:
-            known_hashes.update(_get_student_face_data(registered_student)[1])
+        known_hashes = await asyncio.to_thread(Student.get_all_face_hashes)
 
         accepted_embeddings = []
         accepted_hashes = []
