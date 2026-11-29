@@ -3,9 +3,9 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Users, CheckCircle2, XCircle, Calendar, Upload, Camera,
-  Clock, ArrowRight, BookOpen, GraduationCap, AlertTriangle,
-  History, Scan, Eye, UserX, RotateCcw, ChevronRight, Sparkles,
+  CheckCircle2, XCircle, Upload, Camera,
+  Clock, BookOpen, AlertTriangle,
+  History, Eye, UserX, RotateCcw, ChevronRight,
   ExternalLink, Loader2
 } from 'lucide-react';
 import Link from 'next/link';
@@ -280,7 +280,7 @@ export default function ProfessorDashboard() {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="max-w-5xl mx-auto space-y-6 pb-12"
+      className="mx-auto w-full space-y-6 pb-12"
     >
       {notification && (
         <Notification
@@ -290,343 +290,42 @@ export default function ProfessorDashboard() {
         />
       )}
 
-      {/* ═══ 1. BANNIÈRE PRINCIPALE & LIEN DIRECT SCAN WEBCAM IA ═══ */}
-      <motion.div
-        variants={itemVariants}
-        className="relative overflow-hidden rounded-md border border-[#152740] bg-[#234c9e] p-6 sm:p-8 text-white"
-      >
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/10 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#d6e2f0] border border-white/15">
-              <Sparkles className="w-3.5 h-3.5 text-[#d6e2f0]" />
-              <span>Professor portal • AttendifyAI</span>
-            </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Bonjour, {user?.full_name || 'Professeur'}
-            </h1>
-            <p className="max-w-xl text-sm text-[#d6e2f0]">
-              {user?.department ? `${user.department} • ` : ''}
-              {user?.subject ? `Subject: ${user.subject}` : 'Manage attendance and verify presence with AI.'}
+      {activeTab === 'overview' ? (
+        <div className="mx-auto grid max-w-6xl gap-14 py-6 sm:py-12 lg:grid-cols-[minmax(0,1.65fr)_minmax(16rem,1fr)] lg:items-start lg:gap-20 lg:py-24">
+          <section className="max-w-2xl">
+            <h1 className="font-serif text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">Take attendance</h1>
+            <p className="mt-8 max-w-lg text-lg leading-8 text-[#5a6065] dark:text-slate-300">
+              Choose a class and course to begin. Then scan the students and review the attendance sheet.
             </p>
-          </div>
-
-          {/* LIEN DIRECT AVEC LE SCAN WEBCAM IA (TASK 4) */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-            <Link
-              href="/professor/verify"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-white text-[#234c9e] hover:bg-[#fafaf8] text-sm font-semibold transition-colors cursor-pointer group"
-            >
-              <Camera className="w-4 h-4 text-[#234c9e] group-hover:scale-105 transition-transform" />
-              <span>Lancer le Scan Webcam IA</span>
-              <ArrowRight className="w-4 h-4 text-[#234c9e]" />
+            <Link href="/professor/verify" className="mt-9 inline-flex min-h-[72px] items-center rounded bg-[#234c9e] px-5 font-semibold text-white hover:bg-[#193e87]">
+              Start guided attendance
             </Link>
+            <button type="button" onClick={() => setActiveTab('live-scan')} className="block mt-4 min-h-11 text-base text-[#234c9e] underline underline-offset-4 dark:text-blue-300">
+            Open quick scan
+          </button>
+          </section>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('live-scan')}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-white/10 hover:bg-white/20 text-white text-sm font-semibold border border-white/20 transition-colors cursor-pointer"
-            >
-              <Scan className="w-4 h-4" />
-              <span>Scan Direct ici</span>
-            </button>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* ═══ STATS RAPIDES EN HAUT ═══ */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div
-          onClick={() => setActiveTab('sessions')}
-          className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-5 hover:border-[#234c9e]/50 dark:hover:border-blue-500/40 transition cursor-pointer"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
-              Completed sessions
-            </span>
-            <div className="p-2 rounded bg-[#ecf3ff] dark:bg-[#234c9e]/30 text-[#234c9e] dark:text-blue-300 border border-[#234c9e]/15 dark:border-[#28384e]">
-              <Calendar className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="mt-3 font-serif text-3xl font-bold text-[#1a1c1b] dark:text-white tabular-nums">
-            {sessions.length}
-          </p>
-          <p className="mt-1.5 text-xs text-[#7e848a] flex items-center gap-1">
-            <span>View full history</span>
-            <ChevronRight className="w-3 h-3" />
-          </p>
-        </div>
-
-        <div
-          onClick={() => setActiveTab('absents')}
-          className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-5 hover:border-[#9b2c2c]/50 dark:hover:border-rose-700 transition cursor-pointer"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
-              Recorded absences
-            </span>
-            <div className="p-2 rounded bg-[#faf2f2] dark:bg-rose-950/40 text-[#9b2c2c] dark:text-rose-400 border border-[#9b2c2c]/20 dark:border-rose-900/50">
-              <UserX className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="mt-3 font-serif text-3xl font-bold text-[#9b2c2c] dark:text-rose-400 tabular-nums">
-            {absents.length}
-          </p>
-          <p className="mt-1.5 text-xs text-[#7e848a] flex items-center gap-1">
-            <span>View absent students</span>
-            <ChevronRight className="w-3 h-3" />
-          </p>
-        </div>
-
-        <div
-          onClick={() => setActiveTab('live-scan')}
-          className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-5 hover:border-[#2f6b4f]/50 dark:hover:border-emerald-700 transition cursor-pointer"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
-              Classes Actives
-            </span>
-            <div className="p-2 rounded bg-[#f2f7f4] dark:bg-emerald-950/40 text-[#2f6b4f] dark:text-emerald-400 border border-[#2f6b4f]/20 dark:border-emerald-900/50">
-              <GraduationCap className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="mt-3 font-serif text-3xl font-bold text-[#1a1c1b] dark:text-white tabular-nums">
-            {classes.length > 0 ? `${classes.length} classe(s)` : 'Toute la promo'}
-          </p>
-          <p className="mt-1.5 text-xs text-[#2f6b4f] dark:text-emerald-400 font-medium flex items-center gap-1">
-            <span>Take attendance now</span>
-            <ChevronRight className="w-3 h-3" />
-          </p>
-        </div>
-      </motion.div>
-
-      {/* ═══ ONGLETS DU TABLEAU DE BORD ═══ */}
-      <motion.div variants={itemVariants} className="flex flex-wrap items-center gap-1.5 border-b border-[#dbe4f1] dark:border-[#28384e] pb-3">
-        <button
-          type="button"
-          onClick={() => setActiveTab('overview')}
-          className={`flex items-center gap-2 px-4 py-2 rounded text-xs font-semibold transition-colors cursor-pointer ${
-            activeTab === 'overview'
-              ? 'bg-[#234c9e] text-white'
-              : 'text-[#5a6065] dark:text-slate-300 hover:bg-[#edf3ff] dark:hover:bg-[#19273c]'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          <span>Vue d&apos;ensemble</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('sessions')}
-          className={`flex items-center gap-2 px-4 py-2 rounded text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
-            activeTab === 'sessions'
-              ? 'bg-[#234c9e] text-white'
-              : 'text-[#5a6065] dark:text-slate-300 hover:bg-[#edf3ff] dark:hover:bg-[#19273c]'
-          }`}
-        >
-          <History className="w-4 h-4" />
-          <span>Session history ({sessions.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('absents')}
-          className={`flex items-center gap-2 px-4 py-2 rounded text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
-            activeTab === 'absents'
-              ? 'bg-[#234c9e] text-white'
-              : 'text-[#5a6065] dark:text-slate-300 hover:bg-[#edf3ff] dark:hover:bg-[#19273c]'
-          }`}
-        >
-          <UserX className="w-4 h-4" />
-          <span>Absences ({absents.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('live-scan')}
-          className={`flex items-center gap-2 px-4 py-2 rounded text-xs font-semibold transition-colors cursor-pointer ${
-            activeTab === 'live-scan'
-              ? 'bg-[#234c9e] text-white'
-              : 'text-[#5a6065] dark:text-slate-300 hover:bg-[#edf3ff] dark:hover:bg-[#19273c]'
-          }`}
-        >
-          <Camera className="w-4 h-4" />
-          <span>Scan Webcam IA direct</span>
-        </button>
-      </motion.div>
-
-      {/* ═══ CONTENU DE L'ONGLET : VUE D'ENSEMBLE ═══ */}
-      {activeTab === 'overview' && (
-        <div className="space-y-6">
-          {/* Quick Actions Card */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-6 rounded-md border border-[#234c9e]/25 dark:border-[#28384e] bg-[#ecf3ff]/60 dark:bg-[#101a2b] space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded bg-[#234c9e] text-white">
-                  <Camera className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-serif text-base font-bold text-[#1a1c1b] dark:text-white">
-                    Full-screen attendance
-                  </h3>
-                  <p className="text-xs text-[#5a6065] dark:text-slate-400">
-                    Step-by-step guide and HD preview
-                  </p>
-                </div>
-              </div>
-              <p className="text-xs text-[#5a6065] dark:text-slate-300 leading-relaxed">
-                Open the verification module to scan faces and save attendance.
-              </p>
-              <Link
-                href="/professor/verify"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded bg-[#234c9e] hover:bg-[#152740] text-white text-xs font-semibold transition-colors"
-              >
-                <span>Ouvrir le module d&apos;appel</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+          <nav aria-label="Class records" className="lg:pt-3">
+            <h2 className="mb-4 font-serif text-xl font-semibold">Class records</h2>
+            <div className="divide-y divide-[#dbe4f1] border-y border-[#dbe4f1] dark:divide-[#28384e] dark:border-[#28384e]">
+              <Link href="/professor/classes" className="flex min-h-[72px] items-center justify-between gap-4 py-3 hover:underline">
+                My classes <ChevronRight aria-hidden="true" className="h-4 w-4" />
               </Link>
-            </div>
-
-            <div className="p-6 rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded bg-[#f2f7f4] dark:bg-emerald-950/40 text-[#2f6b4f] dark:text-emerald-400">
-                  <Scan className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-serif text-base font-bold text-[#1a1c1b] dark:text-white">
-                    Quick scan
-                  </h3>
-                  <p className="text-xs text-[#5a6065] dark:text-slate-400">
-                    Start the webcam and take attendance from this page.
-                  </p>
-                </div>
-              </div>
-              <p className="text-xs text-[#5a6065] dark:text-slate-300 leading-relaxed">
-                Take attendance at the start of class from your dashboard.
-              </p>
-              <button
-                type="button"
-                onClick={() => setActiveTab('live-scan')}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded border border-[#dbe4f1] bg-[#fafaf8] hover:bg-[#edf3ff] dark:border-[#28384e] dark:bg-[#080d17] dark:hover:bg-[#19273c] text-[#1a1c1b] dark:text-white text-xs font-semibold transition-colors cursor-pointer"
-              >
-                <Camera className="w-3.5 h-3.5" />
-                <span>Start the webcam</span>
+              <button type="button" onClick={() => setActiveTab('sessions')} className="flex min-h-[72px] w-full items-center justify-between gap-4 py-3 hover:underline">
+                Session history <ChevronRight aria-hidden="true" className="h-4 w-4" />
+              </button>
+              <button type="button" onClick={() => setActiveTab('absents')} className="flex min-h-[72px] w-full items-center justify-between gap-4 py-3 hover:underline">
+                Absent students <ChevronRight aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
-          </div>
+          </nav>
 
-          {/* Deux colonnes : Résumé séances récentes & Absents récents */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Dernières séances */}
-            <div className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#dbe4f1] dark:border-[#28384e] pb-3">
-                <div className="flex items-center gap-2">
-                  <History className="w-4 h-4 text-[#234c9e] dark:text-blue-400" />
-                  <h3 className="font-serif text-sm font-bold text-[#1a1c1b] dark:text-white">Recent attendance sessions</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('sessions')}
-                  className="text-xs font-semibold text-[#234c9e] dark:text-blue-400 hover:underline flex items-center gap-0.5 cursor-pointer"
-                >
-                  <span>Tout voir</span>
-                  <ChevronRight className="w-3 h-3" />
-                </button>
-              </div>
 
-              {sessions.length === 0 ? (
-                <p className="text-xs text-[#7e848a] py-6 text-center">No attendance sessions yet</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {sessions.slice(0, 4).map((s) => (
-                    <div
-                      key={s.session_id}
-                      className="p-3 rounded border border-[#dbe4f1] dark:border-[#28384e] bg-[#fafaf8] dark:bg-[#080d17] flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <p className="text-xs font-bold text-[#1a1c1b] dark:text-white">
-                          {s.course_name}
-                        </p>
-                        <p className="text-[11px] text-[#7e848a] mt-0.5 tabular-nums">
-                          {s.session_date} • {s.class || 'Toute classe'}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <span className={`px-2 py-0.5 rounded border text-[10px] font-bold tabular-nums ${
-                          (s.attendance_rate ?? 100) >= 80
-                            ? 'border-[#2f6b4f]/30 bg-[#f2f7f4] text-[#2f6b4f] dark:bg-emerald-950 dark:text-emerald-300'
-                            : 'border-[#8a6d1d]/30 bg-[#faf6ed] text-[#8a6d1d] dark:bg-amber-950 dark:text-amber-300'
-                        }`}>
-                          {s.attendance_rate ?? 100}%
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleOpenSessionDetail(s.session_id)}
-                          className="h-7 text-xs text-[#234c9e] hover:text-[#152740] cursor-pointer"
-                        >
-                          <Eye className="w-3 h-3 mr-1" />
-                          Feuille
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Absences */}
-            <div className="rounded-md border border-[#dbe4f1] dark:border-[#28384e] bg-white dark:bg-[#101a2b] p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#dbe4f1] dark:border-[#28384e] pb-3">
-                <div className="flex items-center gap-2">
-                  <UserX className="w-4 h-4 text-[#9b2c2c] dark:text-rose-400" />
-                  <h3 className="font-serif text-sm font-bold text-[#1a1c1b] dark:text-white">Frequently absent students</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('absents')}
-                  className="text-xs font-semibold text-[#234c9e] dark:text-blue-400 hover:underline flex items-center gap-0.5 cursor-pointer"
-                >
-                  <span>Manage</span>
-                  <ChevronRight className="w-3 h-3" />
-                </button>
-              </div>
-
-              {absents.length === 0 ? (
-                <div className="py-6 text-center text-xs text-[#7e848a]">
-                  <CheckCircle2 className="w-6 h-6 mx-auto text-[#2f6b4f] mb-1" />
-                  <p className="font-medium text-[#1a1c1b] dark:text-slate-300">No absences recorded</p>
-                </div>
-              ) : (
-                <div className="space-y-2.5">
-                  {absents.slice(0, 4).map((st) => (
-                    <div
-                      key={st.student_id}
-                      className="p-3 rounded border border-[#9b2c2c]/20 dark:border-rose-900/30 bg-[#faf2f2]/60 dark:bg-rose-950/10 flex items-center justify-between gap-3"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded bg-[#faf2f2] text-[#9b2c2c] border border-[#9b2c2c]/25 dark:bg-rose-900/40 dark:text-rose-300 font-bold flex items-center justify-center text-xs">
-                          {st.student_name ? st.student_name.charAt(0).toUpperCase() : 'E'}
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold text-[#1a1c1b] dark:text-white leading-tight">
-                            {st.student_name}
-                          </p>
-                          <p className="text-[11px] text-[#7e848a] truncate max-w-[130px]">
-                            {st.class || 'General class'}
-                          </p>
-                        </div>
-                      </div>
-
-                      <span className="px-2 py-0.5 rounded text-xs font-bold bg-[#faf2f2] text-[#9b2c2c] dark:bg-rose-950 dark:text-rose-300 border border-[#9b2c2c]/30 dark:border-rose-900/50 tabular-nums">
-                        {st.total_absences} absence(s)
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
         </div>
+      ) : (
+        <button type="button" onClick={() => setActiveTab('overview')} className="min-h-11 text-sm font-semibold text-[#234c9e] underline underline-offset-4 dark:text-blue-300">
+          Back to dashboard
+        </button>
       )}
 
       {/* ═══ CONTENU DE L'ONGLET : VUE RAPIDE DES ABSENTS PAR CLASSE ═══ */}
@@ -701,7 +400,7 @@ export default function ProfessorDashboard() {
                       </span>
                       {st.last_absence_date && (
                         <p className="text-[10px] text-[#7e848a] mt-1 tabular-nums">
-                          Dernier : {st.last_absence_date}
+                          Last absence: {st.last_absence_date}
                         </p>
                       )}
                     </div>
@@ -736,7 +435,7 @@ export default function ProfessorDashboard() {
                 href="/professor/verify"
                 className="text-xs text-[#234c9e] dark:text-blue-400 font-semibold hover:underline inline-flex items-center gap-1"
               >
-                <span>Nouvel appel</span>
+                <span>Take attendance</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -752,7 +451,7 @@ export default function ProfessorDashboard() {
                     <TableRow className="bg-[#fafaf8] dark:bg-[#0c1423]">
                       <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em]">Date</TableHead>
                       <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em]">Course / subject</TableHead>
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em]">Classe</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em]">Class</TableHead>
                       <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em]">Attendance rate</TableHead>
                       <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em]">Present</TableHead>
                       <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em] text-right">Action</TableHead>
@@ -771,7 +470,7 @@ export default function ProfessorDashboard() {
                         </TableCell>
                         <TableCell className="text-xs">
                           <span className="px-2 py-0.5 rounded border border-[#dbe4f1] bg-[#fafaf8] dark:border-[#28384e] dark:bg-[#080d17] font-medium">
-                            {s.class || 'Toute classe'}
+                            {s.class || 'All classes'}
                           </span>
                         </TableCell>
                         <TableCell>
@@ -830,7 +529,7 @@ export default function ProfessorDashboard() {
                   </div>
                   <div>
                     <h2 className="font-serif text-lg font-bold text-[#1a1c1b] dark:text-white">
-                      Faire l&apos;appel automatique (Scan Webcam IA)
+                      Take attendance with the camera
                     </h2>
                     <p className="text-xs text-[#5a6065] dark:text-slate-400">
                       Take a live photo of the class to record attendance.
@@ -881,7 +580,7 @@ export default function ProfessorDashboard() {
                     onChange={(e) => setCourseName(e.target.value)}
                     disabled={kioskSessionActive}
                     className="input-field disabled:opacity-60"
-                    placeholder="Ex : Python, Vision IA..."
+                    placeholder="e.g., Python or Computer Vision"
                     required
                   />
                 </div>
@@ -1025,13 +724,13 @@ export default function ProfessorDashboard() {
                 </p>
               </div>
               <div className="p-3 rounded border border-[#9b2c2c]/30 dark:border-rose-900 bg-[#faf2f2] dark:bg-rose-950/30 text-center">
-                <span className="text-[11px] font-semibold text-[#9b2c2c] uppercase tracking-[0.04em]">Absents</span>
+                <span className="text-[11px] font-semibold text-[#9b2c2c] uppercase tracking-[0.04em]">Absent</span>
                 <p className="mt-1 font-serif text-xl font-bold text-[#9b2c2c] dark:text-rose-400 tabular-nums">
                   {selectedSessionDetail?.absent_count ?? 0}
                 </p>
               </div>
               <div className="p-3 rounded border border-[#dbe4f1] dark:border-[#28384e] bg-[#fafaf8] dark:bg-[#080d17] text-center">
-                <span className="text-[11px] font-semibold text-[#5a6065] uppercase tracking-[0.04em]">Total Effectif</span>
+                <span className="text-[11px] font-semibold text-[#5a6065] uppercase tracking-[0.04em]">Total students</span>
                 <p className="mt-1 font-serif text-xl font-bold text-[#1a1c1b] dark:text-white tabular-nums">
                   {selectedSessionDetail?.total ?? 0}
                 </p>

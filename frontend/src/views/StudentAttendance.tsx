@@ -308,7 +308,7 @@ export default function StudentAttendance() {
             >
               <option value="all">All statuses ({records.length})</option>
               <option value="present">Present only ({stats.presentCount})</option>
-              <option value="absent">Absents uniquement ({stats.absentCount})</option>
+              <option value="absent">Absent only ({stats.absentCount})</option>
             </select>
           </div>
         </div>
@@ -339,7 +339,7 @@ export default function StudentAttendance() {
                 onClick={handleResetFilters}
                 className="mt-4 px-4 py-2 rounded text-xs font-semibold text-[#234c9e] hover:text-[#152740] bg-[#ecf3ff] border border-[#234c9e]/20 dark:bg-[#234c9e]/30 dark:text-blue-300 transition-colors cursor-pointer"
               >
-                Effacer les filtres
+                Clear filters
               </button>
             )}
           </div>
@@ -350,8 +350,8 @@ export default function StudentAttendance() {
                 <tr>
                   <th scope="col" className="px-5 py-3.5">Date</th>
                   <th scope="col" className="px-5 py-3.5">Subject / course</th>
-                  <th scope="col" className="px-5 py-3.5">Classe</th>
-                  <th scope="col" className="px-5 py-3.5">Statut</th>
+                  <th scope="col" className="px-5 py-3.5">Class</th>
+                  <th scope="col" className="px-5 py-3.5">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#dbe4f1] dark:divide-[#28384e]">
@@ -391,7 +391,7 @@ export default function StudentAttendance() {
                       {/* Classe */}
                       <td className="px-5 py-4 text-xs text-[#5a6065] dark:text-slate-400">
                         <span className="px-2 py-0.5 rounded border border-[#dbe4f1] bg-[#fafaf8] dark:border-[#28384e] dark:bg-[#080d17] font-medium">
-                          {record.class || record.class_name || 'Toute classe'}
+                          {record.class || record.class_name || 'All classes'}
                         </span>
                       </td>
 

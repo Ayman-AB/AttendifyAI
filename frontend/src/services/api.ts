@@ -271,6 +271,34 @@ const englishMessages = new Map(Object.entries({
   'Votre justificatif a été refusé.': 'Your absence justification was rejected.',
 }));
 
+const catalogLabels = new Map<string, string>([
+  ['Cycle préparatoire', 'Preparatory Program'],
+  ['Sciences des Données, Big Data & Intelligence Artificielle', 'Data Science, Big Data and Artificial Intelligence'],
+  ['Sécurité IT et Confiance Numérique (Cybersecurity)', 'IT Security and Digital Trust (Cybersecurity)'],
+  ['Ingénierie Logicielle (Software Engineering)', 'Software Engineering'],
+  ["Management et Gouvernance des Systèmes d'Information", 'Information Systems Management and Governance'],
+  ['Classe préparatoire 1', 'Preparatory Year 1'],
+  ['Classe préparatoire 2', 'Preparatory Year 2'],
+]);
+
+function englishCatalogLabel(label: string) {
+  const year = /^Année ([1-3])$/.exec(label);
+  if (year) return `Year ${year[1]}`;
+  const className = /^(.+) - Année ([1-3])$/.exec(label);
+  if (className && catalogLabels.has(className[1])) {
+    return `${catalogLabels.get(className[1])} - Year ${className[2]}`;
+  }
+  return catalogLabels.get(label) ?? label;
+}
+
+function translateClass(group: AttendanceClassOption | ClassRecord) {
+  group.name = englishCatalogLabel(group.name);
+  if ('filiere_name' in group) {
+    group.filiere_name = englishCatalogLabel(group.filiere_name);
+    group.year = englishCatalogLabel(group.year);
+  }
+}
+
 function localizeApiMessage(message: string) {
   return englishMessages.get(message) ?? message
     .replace(/^Statut mis à jour : (present|absent)$/, 'Status updated to $1.')
@@ -343,6 +371,14 @@ async function request<T = any>(endpoint: string, options: RequestInit = {}): Pr
   }
 
   const body = await response.json();
+  if (endpoint.startsWith('/api/classes')) {
+    body.classes?.forEach(translateClass);
+    if (body.class) translateClass(body.class);
+    body.filieres?.forEach((program: FiliereOption) => {
+      program.name = englishCatalogLabel(program.name);
+      program.years.forEach(year => { year.label = englishCatalogLabel(year.label); });
+    });
+  }
   if (typeof body?.message === 'string') {
     body.message = localizeApiMessage(body.message);
   }

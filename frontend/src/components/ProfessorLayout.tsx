@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { flushSync } from 'react-dom';
+import styles from './ProfessorTheme.module.css';
 import { usePathname, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LayoutDashboard, Menu, X, Sun, Moon, LogOut, User, Scan } from 'lucide-react';
@@ -49,6 +51,14 @@ export default function ProfessorLayout({ children }: { children: React.ReactNod
     };
   }, [showProfileDropdown]);
 
+  const changeTheme = () => {
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      toggleTheme();
+      return;
+    }
+    document.startViewTransition(() => flushSync(toggleTheme));
+  };
+
   const handleLogout = () => {
     logout();
     router.push('/login');
@@ -72,7 +82,7 @@ export default function ProfessorLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className={`${portalTheme} min-h-screen text-slate-900 dark:text-slate-100 transition-colors duration-200`}>
+    <div className={`${portalTheme} ${styles.portal} min-h-screen text-slate-900 dark:text-slate-100 transition-colors duration-200`}>
       {/* Desktop Hover-Expandable Sliding Sidebar */}
       <PortalSidebar
         brandHref="/professor"
@@ -195,7 +205,7 @@ export default function ProfessorLayout({ children }: { children: React.ReactNod
               </div>
 
               <button
-                onClick={toggleTheme}
+                onClick={changeTheme}
                 className="rounded p-2 text-[#5a6065] hover:bg-[#edf3ff] hover:text-[#1a1c1b] dark:text-slate-400 dark:hover:bg-[#19273c] dark:hover:text-white transition-colors"
                 aria-label="Toggle theme"
               >

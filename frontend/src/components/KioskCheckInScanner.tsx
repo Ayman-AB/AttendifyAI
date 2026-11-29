@@ -200,7 +200,7 @@ export default function KioskCheckInScanner({
           setRecentMeta((prev) => ({
             ...prev,
             [scannedStudent.student_id]: {
-              time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+              time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
               confidence: scannedStudent.confidence,
             },
           }));
@@ -227,7 +227,7 @@ export default function KioskCheckInScanner({
       } else if (res.face_detected && !res.recognized) {
         setBanner({
           tone: 'warning',
-          title: 'Visage non reconnu',
+          title: 'Face not recognized',
           subtitle: res.message,
         });
       } else {
@@ -237,7 +237,7 @@ export default function KioskCheckInScanner({
             : {
                 tone: 'waiting',
                 title: 'Waiting for the next student...',
-                subtitle: 'Positionnez votre visage au centre du cadre.',
+                subtitle: 'Center your face in the frame.',
               }
         );
       }
@@ -246,7 +246,7 @@ export default function KioskCheckInScanner({
       const msg = error instanceof Error ? error.message : 'Could not analyze the face';
       setBanner({
         tone: 'warning',
-        title: 'Analyse interrompue',
+        title: 'Scan interrupted',
         subtitle: msg,
       });
       setAutoScanEnabled(false);
@@ -317,7 +317,7 @@ export default function KioskCheckInScanner({
 
         {!canStartSession && (
           <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
-            Renseignez la date, le nom du cours et la classe ci-dessus pour activer la pointeuse.
+            Enter a date, course name, and class to start check-in.
           </p>
         )}
 
@@ -418,10 +418,10 @@ export default function KioskCheckInScanner({
                   />
                   <span>
                     {isScanningFrame
-                      ? 'Analyse visage...'
+                      ? 'Scanning face...'
                       : autoScanEnabled
-                        ? 'POINTEUSE EN DIRECT'
-                        : 'EN PAUSE'}
+                        ? 'LIVE CHECK-IN'
+                        : 'PAUSED'}
                   </span>
                 </div>
 
@@ -429,7 +429,7 @@ export default function KioskCheckInScanner({
                 <button
                   type="button"
                   onClick={() => setSoundEnabled((v) => !v)}
-                  title={soundEnabled ? 'Couper le bip sonore' : 'Activer le bip sonore'}
+                  title={soundEnabled ? 'Mute check-in sound' : 'Enable check-in sound'}
                   className="absolute top-3 right-3 rounded border border-white/15 bg-[#1a1c1b]/80 p-2 text-white hover:bg-[#1a1c1b] transition"
                 >
                   {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
@@ -472,12 +472,12 @@ export default function KioskCheckInScanner({
               {autoScanEnabled ? (
                 <>
                   <Pause className="h-4 w-4" />
-                  <span>Mettre en pause</span>
+                  <span>Pause scanning</span>
                 </>
               ) : (
                 <>
                   <Play className="h-4 w-4" />
-                  <span>Reprendre auto-scan</span>
+                  <span>Resume scanning</span>
                 </>
               )}
             </button>
@@ -518,7 +518,7 @@ export default function KioskCheckInScanner({
           <div className="space-y-2 border-b border-[#dbe4f1] pb-3 dark:border-[#28384e]">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5a6065] dark:text-slate-400">
-                Progression en direct
+                Live progress
               </span>
               <span className="text-sm font-bold tabular-nums text-[#234c9e] dark:text-blue-300">
                 {checkedInStudents.length} / {totalStudents} ({progressPct}%)
@@ -555,7 +555,7 @@ export default function KioskCheckInScanner({
               }`}
             >
               <Users className="h-3.5 w-3.5" />
-              En attente ({pendingStudents.length})
+              Waiting ({pendingStudents.length})
             </button>
           </div>
 
@@ -619,7 +619,7 @@ export default function KioskCheckInScanner({
                     </p>
                   </div>
                   <span className="shrink-0 rounded border border-[#dbe4f1] bg-white px-2 py-0.5 text-[11px] font-medium text-[#5a6065] dark:border-[#28384e] dark:bg-[#101a2b] dark:text-slate-400">
-                    En attente
+                    Waiting
                   </span>
                 </div>
               ))

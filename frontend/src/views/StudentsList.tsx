@@ -822,7 +822,7 @@ export default function StudentsList() {
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 className={cn(inputClass, 'pl-3')}
-                placeholder="Ex: Jean Dupont"
+                placeholder="e.g., Alex Morgan"
                 required
               />
             </div>
@@ -836,7 +836,7 @@ export default function StudentsList() {
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 className={cn(inputClass, 'pl-3')}
-                placeholder="Ex: jean.dupont@email.com"
+                placeholder="e.g., alex.morgan@example.com"
                 required
               />
             </div>
@@ -973,7 +973,7 @@ export default function StudentsList() {
                     )
                   }
                   className={cn(inputClass, 'pl-3')}
-                  placeholder="Ex: Jean Dupont"
+                  placeholder="e.g., Alex Morgan"
                   required
                 />
               </div>
@@ -991,7 +991,7 @@ export default function StudentsList() {
                     )
                   }
                   className={cn(inputClass, 'pl-3')}
-                  placeholder="Ex: jean.dupont@email.com"
+                  placeholder="e.g., alex.morgan@example.com"
                   required
                 />
               </div>
@@ -1204,7 +1204,7 @@ export default function StudentsList() {
                 Attendance history for {historyStudent?.name}
               </DialogTitle>
               <DialogDescription className="text-xs text-[#5a6065] dark:text-slate-400 mt-0.5">
-                {historyStudent?.email} {historyStudent?.class ? `• Classe: ${historyStudent.class}` : ''}
+                {historyStudent?.email} {historyStudent?.class ? `• Class: ${historyStudent.class}` : ''}
               </DialogDescription>
             </div>
           </div>
@@ -1296,7 +1296,7 @@ export default function StudentsList() {
               </div>
 
               <div className="w-full sm:w-48">
-                <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-400 mb-1">Statut</label>
+                <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-400 mb-1">Status</label>
                 <select
                   value={historyStatusFilter}
                   onChange={(e) => setHistoryStatusFilter(e.target.value as any)}
@@ -1304,7 +1304,7 @@ export default function StudentsList() {
                 >
                   <option value="all">All statuses</option>
                   <option value="present">Present only</option>
-                  <option value="absent">Absents uniquement</option>
+                  <option value="absent">Absent only</option>
                 </select>
               </div>
 
@@ -1321,7 +1321,7 @@ export default function StudentsList() {
                     className="h-10 px-3 text-xs text-[#234c9e] hover:text-[#152740]"
                   >
                     <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
-                    Effacer
+                    Clear
                   </Button>
                 </div>
               )}
@@ -1344,7 +1344,7 @@ export default function StudentsList() {
                     <TableRow className="bg-[#fafaf8] dark:bg-[#0c1423]">
                       <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em] py-3.5">Date</TableHead>
                       <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em] py-3.5">Subject</TableHead>
-                      <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em] py-3.5">Statut</TableHead>
+                      <TableHead className="text-[11px] font-semibold uppercase tracking-[0.06em] py-3.5">Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

@@ -143,8 +143,8 @@ export default function AdminJustifications() {
                 <div className="mt-4 grid gap-2 border-y border-[#dbe4f1] py-3 text-xs text-[#5a6065] sm:grid-cols-2 dark:border-[#28384e] dark:text-slate-300">
                   <p><span className="font-semibold text-[#1a1c1b] dark:text-white">Course:</span> {item.course_name || 'Not specified'}</p>
                   <p><span className="font-semibold text-[#1a1c1b] dark:text-white">Class:</span> {item.class_name || 'Not specified'}</p>
-                  <p className="tabular-nums"><span className="font-semibold text-[#1a1c1b] dark:text-white">Absence date:</span> {new Date(item.session_date).toLocaleDateString()}</p>
-                  <p className="tabular-nums"><span className="font-semibold text-[#1a1c1b] dark:text-white">Submitted:</span> {item.submitted_at ? new Date(item.submitted_at).toLocaleString() : 'Unknown'}</p>
+                  <p className="tabular-nums"><span className="font-semibold text-[#1a1c1b] dark:text-white">Absence date:</span> {new Date(item.session_date).toLocaleDateString('en-GB')}</p>
+                  <p className="tabular-nums"><span className="font-semibold text-[#1a1c1b] dark:text-white">Submitted:</span> {item.submitted_at ? new Date(item.submitted_at).toLocaleString('en-GB') : 'Unknown'}</p>
                 </div>
 
                 <div className="mt-4 rounded border border-[#dbe4f1] bg-[#fafaf8] p-4 dark:border-[#28384e] dark:bg-[#080d17]">
