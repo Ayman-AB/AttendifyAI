@@ -153,29 +153,40 @@ class Student:
 
     @staticmethod
     def get_all_face_hashes() -> set[str]:
-        """Charger uniquement la colonne face_embeddings et extraire les hashes d'images."""
+        """Extraire uniquement $.image_hashes côté SQL et parser le résultat minimal."""
         rows = db.fetch_all(
-            "SELECT face_embeddings FROM students WHERE face_embeddings IS NOT NULL AND face_embeddings != ''"
+            """
+            SELECT CASE
+                     WHEN JSON_VALID(face_embeddings) AND JSON_TYPE(face_embeddings) = 'OBJECT'
+                       THEN JSON_EXTRACT(face_embeddings, '$.image_hashes')
+                     ELSE NULL
+                   END AS image_hashes
+            FROM students
+            WHERE face_embeddings IS NOT NULL AND face_embeddings != ''
+            """
         ) or []
         hashes: set[str] = set()
         for row in rows:
-            raw = row.get("face_embeddings")
-            if not raw:
+            raw = row.get("image_hashes")
+            if raw is None:
                 continue
+            if isinstance(raw, (bytes, bytearray)):
+                raw = bytes(raw).decode("utf-8", errors="ignore")
             if isinstance(raw, str):
-                if '"image_hashes"' not in raw:
+                raw = raw.strip()
+                if not raw:
                     continue
                 try:
                     parsed = json.loads(raw)
                 except ValueError:
                     continue
-            elif isinstance(raw, dict):
+            elif isinstance(raw, list):
                 parsed = raw
             else:
                 continue
-            if isinstance(parsed, dict):
-                for image_hash in parsed.get("image_hashes") or []:
-                    if image_hash:
+            if isinstance(parsed, list):
+                for image_hash in parsed:
+                    if isinstance(image_hash, str) and image_hash:
                         hashes.add(image_hash)
         return hashes
 

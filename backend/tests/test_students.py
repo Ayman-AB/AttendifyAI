@@ -245,16 +245,21 @@ class StudentRouteTests(BackendTestCase):
         from models import student as student_module
 
         rows = [
-            {"face_embeddings": "[[0.1, 0.2]]"},
-            {"face_embeddings": "{invalid"},
-            {"face_embeddings": json.dumps({"embeddings": [[0.3]], "image_hashes": ["h1", "h2"]})},
+            {"image_hashes": None},
+            {"image_hashes": ""},
+            {"image_hashes": "{invalid"},
+            {"image_hashes": "null"},
+            {"image_hashes": '["h1"]'},
+            {"image_hashes": b'["h2"]'},
+            {"image_hashes": bytearray(b'["h3"]')},
         ]
         with patch.object(student_module.db, "fetch_all", return_value=rows) as fetch_all:
             hashes = Student.get_all_face_hashes()
 
-        self.assertEqual(hashes, {"h1", "h2"})
+        self.assertEqual(hashes, {"h1", "h2", "h3"})
         sql = fetch_all.call_args.args[0]
-        self.assertIn("SELECT face_embeddings FROM students", sql)
+        self.assertIn("JSON_EXTRACT(face_embeddings, '$.image_hashes')", sql)
+        self.assertIn("JSON_TYPE(face_embeddings) = 'OBJECT'", sql)
 
     def test_student_email_exists_queries_lowercase_email(self):
         from models import student as student_module
