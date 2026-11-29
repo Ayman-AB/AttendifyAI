@@ -180,6 +180,22 @@ class Phase3ReliabilityTests(BackendTestCase):
         ):
             self.assert_http_error(401, auth.login, credentials, response)
 
+    def test_rate_limit_purges_expired_keys_periodically(self):
+        from utils import rate_limit
+
+        now = [1000.0]
+        with patch.object(rate_limit.time, "time", side_effect=lambda: now[0]):
+            rate_limit.clear_all_rate_limits()
+            for idx in range(rate_limit.RATE_LIMIT_CLEANUP_EVERY_OPS - 5):
+                rate_limit.record_failed_attempt(f"stale{idx}@example.com", "10.0.0.1")
+
+            self.assertGreater(len(rate_limit._failed_attempts), 10)
+            # Advance past the 5-minute window and trigger cleanup
+            now[0] += rate_limit.RATE_LIMIT_WINDOW_SECONDS + 10.0
+            rate_limit.check_rate_limit("fresh@example.com", "10.0.0.2")
+
+        self.assertEqual(rate_limit._failed_attempts, {})
+
     # ---------------------------------------------------------
     # 4. Dummy hash path for timing attack mitigation
     # ---------------------------------------------------------
