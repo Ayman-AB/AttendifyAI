@@ -30,6 +30,10 @@ cookies.txt
 # Logs
 *.log
 
+# TypeScript
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+
 # OS
 Thumbs.db
 Desktop.ini
