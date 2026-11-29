@@ -116,7 +116,7 @@ export default function WebcamCapture({ onCapture, onReset }: WebcamCaptureProps
             onClick={handleRetake}
             className="w-full btn-secondary py-2.5 px-5 flex items-center justify-center gap-2"
           >
-            🔄 Reprendre la photo
+            🔄 Retake photo
           </button>
         ) : (
           <button

@@ -1,0 +1,15 @@
+@media (prefers-reduced-motion: no-preference) {
+  :global(html):has(.portal)::view-transition-old(root),
+  :global(html):has(.portal)::view-transition-new(root) {
+    animation-duration: 280ms;
+    animation-timing-function: ease-in-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal,
+  .portal header,
+  .portal aside {
+    transition-duration: 0s;
+  }
+}

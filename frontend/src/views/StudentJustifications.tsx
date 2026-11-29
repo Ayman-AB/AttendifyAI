@@ -22,7 +22,7 @@ const filters: Array<{ value: AbsenceFilter; label: string }> = [
 ];
 
 function formatDate(value: string) {
-  return new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString(undefined, {
+  return new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

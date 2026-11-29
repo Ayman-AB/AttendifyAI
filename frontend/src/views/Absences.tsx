@@ -393,7 +393,7 @@ export default function Absences() {
                 </Card>
                 <Card size="sm" className="flex-row items-center justify-between gap-3 border-[#9b2c2c]/30 bg-[#faf2f2] px-4 py-3 shadow-none dark:border-rose-900 dark:bg-rose-950/30">
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9b2c2c] dark:text-rose-300">Absents</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9b2c2c] dark:text-rose-300">Absent</p>
                     <p className="mt-1 font-serif text-2xl font-semibold leading-none text-[#9b2c2c] dark:text-rose-300 tabular-nums">
                       {sessionDetail.absent_count}
                     </p>
@@ -430,7 +430,7 @@ export default function Absences() {
                         <TableRow>
                           <TableHead>Student</TableHead>
                           <TableHead>E-mail</TableHead>
-                          <TableHead className="text-right">Statut</TableHead>
+                          <TableHead className="text-right">Status</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -452,11 +452,11 @@ export default function Absences() {
 
             <DialogFooter className="mx-0 mb-0 rounded-none border-t border-[#dbe4f1] bg-[#fafaf8] px-6 py-4 dark:border-[#28384e] dark:bg-[#0c1423]">
               <Button variant="outline" onClick={() => setShowModal(false)}>
-                Fermer
+                Close
               </Button>
               <Button onClick={() => generatePDF(sessionDetail)}>
                 <FileDown data-icon="inline-start" />
-                Exporter PDF
+                Export PDF
               </Button>
             </DialogFooter>
           </DialogContent>

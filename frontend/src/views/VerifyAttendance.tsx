@@ -235,7 +235,7 @@ export default function VerifyAttendance() {
           className="flex items-center text-[#5a6065] dark:text-slate-400 hover:text-[#1a1c1b] dark:hover:text-white mb-4 transition-colors group text-xs font-semibold uppercase tracking-[0.06em] cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5 mr-1.5 group-hover:-translate-x-0.5 transition-transform" />
-          Retour
+          Back
         </button>
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -329,7 +329,7 @@ export default function VerifyAttendance() {
                     setFormData({ ...formData, course_name: e.target.value })
                   }
                   className="input-field"
-                  placeholder="Ex : Python, IA & Vision..."
+                  placeholder="e.g., Python or Computer Vision"
                   disabled={kioskSessionActive}
                   required
                 />
@@ -501,7 +501,7 @@ export default function VerifyAttendance() {
                   </div>
                   <div>
                     <h3 className="font-serif text-lg font-bold text-[#1a1c1b] dark:text-white">
-                      Comment lancer l&apos;appel IA ?
+                      How do I take attendance?
                     </h3>
                     <p className="text-xs text-[#5a6065] dark:text-slate-400">
                       Follow these four steps to verify attendance.
@@ -592,7 +592,7 @@ export default function VerifyAttendance() {
                 className="w-full btn-primary flex items-center justify-center gap-2 py-2.5 px-4 text-sm cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>C&apos;est compris, commencer !</span>
+                <span>Got it, start attendance</span>
               </button>
             </motion.div>
           </div>

@@ -124,10 +124,10 @@ export default function RegisterStudent() {
   const inputFields = [
     {
       id: 'name',
-      label: 'Nom Complet',
+      label: 'Full name',
       type: 'text',
       icon: User,
-      placeholder: 'Ex: Jean Dupont',
+      placeholder: 'e.g., Alex Morgan',
       required: true,
     },
     {
@@ -135,15 +135,15 @@ export default function RegisterStudent() {
       label: 'Email',
       type: 'email',
       icon: Mail,
-      placeholder: 'Ex: jean.dupont@email.com',
+      placeholder: 'e.g., alex.morgan@example.com',
       required: true,
     },
     {
       id: 'password',
-      label: 'Mot de passe initial',
+      label: 'Initial password',
       type: 'password',
       icon: Lock,
-      placeholder: "Definissez le mot de passe de l'etudiant",
+      placeholder: "Set the student's initial password",
       required: true,
     },
   ];
@@ -162,7 +162,7 @@ export default function RegisterStudent() {
           className="flex items-center text-[#5a6065] dark:text-slate-400 hover:text-[#1a1c1b] dark:hover:text-white mb-4 transition-colors group text-xs font-semibold uppercase tracking-[0.06em]"
         >
           <ArrowLeft className="w-3.5 h-3.5 mr-1.5 group-hover:-translate-x-0.5 transition-transform" />
-          Retour
+          Back
         </button>
 
         <div className="flex items-center gap-3 mb-2">
@@ -174,7 +174,7 @@ export default function RegisterStudent() {
               Student Enrollment
             </p>
             <h1 className="font-serif text-2xl font-bold tracking-tight text-[#1a1c1b] dark:text-white">
-              Enregistrer un etudiant
+              Register a student
             </h1>
             <p className="text-sm text-[#5a6065] dark:text-slate-400">
               Register a student and add photos for face verification.
@@ -184,7 +184,7 @@ export default function RegisterStudent() {
 
         {/* Info text */}
         <p className="text-xs text-[#7e848a] dark:text-slate-400 ml-12">
-          1 a 5 photos recommandees pour une meilleure precision
+          Use one to five clear photos for better recognition.
         </p>
       </motion.div>
 
@@ -279,18 +279,18 @@ export default function RegisterStudent() {
           <label className="block text-xs font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-300 mb-1.5">
             <div className="flex items-center gap-1.5">
               <Camera className="w-4 h-4" />
-              Photos de l'etudiant <span className="text-[#9b2c2c]">*</span>
+              Student photos <span className="text-[#9b2c2c]">*</span>
             </div>
           </label>
           <FileUpload
             multiple
             maxFiles={5}
             onChange={setPhotos}
-            label="Cliquez ou glissez pour telecharger 1 a 5 photos"
+            label="Click or drop one to five photos here"
           />
           <p className="text-xs text-[#7e848a] dark:text-slate-400 mt-2 flex items-center gap-1.5">
             <AlertCircle className="w-3.5 h-3.5" />
-            Utilisez des photos claires avec differents angles
+            Use clear photos taken from different angles.
           </p>
         </motion.div>
 
@@ -314,7 +314,7 @@ export default function RegisterStudent() {
             ) : (
               <>
                 <CheckCircle2 className="w-4 h-4" />
-                Enregistrer
+                Register
               </>
             )}
           </button>

@@ -137,7 +137,7 @@ export default function Dashboard() {
           Dashboard
         </h1>
         <p className="mt-1 text-sm text-[#5a6065] dark:text-slate-400">
-          Vue d&apos;ensemble du systeme de gestion de presence
+          Overview of attendance across your institution
         </p>
       </motion.div>
 

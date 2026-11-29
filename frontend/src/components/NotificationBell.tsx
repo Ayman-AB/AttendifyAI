@@ -203,7 +203,7 @@ export default function NotificationBell() {
                 onClick={handleMarkAllRead}
                 className="text-xs font-medium text-[#234c9e] hover:text-[#152740] hover:underline dark:text-blue-300"
               >
-                Tout marquer comme lu
+                Mark all as read
               </button>
             </div>
           </CardHeader>

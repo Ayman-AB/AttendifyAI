@@ -25,7 +25,7 @@ export default function FileUpload({
   maxFiles = 5,
   onChange,
   accept = 'image/*',
-  label = 'Telecharger des photos',
+  label = 'Upload photos',
 }: FileUploadProps) {
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -99,7 +99,7 @@ export default function FileUpload({
           <Upload className="h-7 w-7 text-[#7e848a] mx-auto mb-2" />
           <p className="text-sm font-medium text-[#1a1c1b] dark:text-slate-200">{label}</p>
           <p className="text-xs text-[#7e848a] dark:text-slate-400 mt-1">
-            {multiple ? `Maximum ${maxFiles} fichiers` : 'Un seul fichier'}
+            {multiple ? `Maximum ${maxFiles} files` : 'One file'}
           </p>
         </div>
       </label>

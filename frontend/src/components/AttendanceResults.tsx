@@ -91,7 +91,7 @@ export default function AttendanceResults({ results, onToggleStatus }: Attendanc
           <div className="bg-[#fafaf8] dark:bg-[#14171a] rounded p-3.5 border border-[#e2e2de] dark:border-[#2c3138]">
             <div className="flex items-center gap-2 mb-1">
               <Users className="h-4 w-4 text-[#5a6065] dark:text-slate-400" />
-              <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-400">Total Inscrits</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#5a6065] dark:text-slate-400">Students enrolled</p>
             </div>
             <p className="font-serif text-2xl font-bold text-[#1a1c1b] dark:text-white tabular-nums">
               {results.total_students}
@@ -143,7 +143,7 @@ export default function AttendanceResults({ results, onToggleStatus }: Attendanc
                 : 'text-[#5a6065] hover:text-[#1a1c1b] dark:hover:text-slate-300'
             }`}
           >
-            Tous ({results.total_students})
+            All ({results.total_students})
           </button>
           <button
             type="button"
@@ -165,7 +165,7 @@ export default function AttendanceResults({ results, onToggleStatus }: Attendanc
                 : 'text-[#5a6065] hover:text-[#1a1c1b] dark:hover:text-slate-300'
             }`}
           >
-            Absents ({results.absent})
+            Absent ({results.absent})
           </button>
         </div>
       </div>
@@ -231,7 +231,7 @@ export default function AttendanceResults({ results, onToggleStatus }: Attendanc
                         <button
                           type="button"
                           onClick={() => onToggleStatus(student.student_id, 'present')}
-                          title="Marquer comme absent"
+                          title="Mark absent"
                           className="p-1.5 text-[#5a6065] hover:text-[#9b2c2c] hover:bg-[#faf2f2] dark:hover:bg-rose-950/30 rounded transition"
                         >
                           <ArrowUpDown className="w-3.5 h-3.5" />
