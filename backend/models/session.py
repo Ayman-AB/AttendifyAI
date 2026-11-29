@@ -468,19 +468,23 @@ class Attendance:
         if not items:
             return []
 
+        unique_student_ids = list(dict.fromkeys(student_id for student_id, _ in items))
+        student_placeholders = ", ".join(["%s"] * len(unique_student_ids))
+        lock_params = (session_id, *unique_student_ids)
+
         for attempt in range(2):
             connection = db.get_connection()
             try:
                 cursor = connection.cursor(dictionary=True)
                 try:
                     cursor.execute(
-                        """
+                        f"""
                         SELECT attendance_id, student_id, status, manually_set
                         FROM attendance
-                        WHERE session_id = %s
+                        WHERE session_id = %s AND student_id IN ({student_placeholders})
                         FOR UPDATE
                         """,
-                        (session_id,),
+                        lock_params,
                     )
                     existing_by_student = {
                         row["student_id"]: dict(row)

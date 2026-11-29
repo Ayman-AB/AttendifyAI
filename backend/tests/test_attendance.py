@@ -552,13 +552,22 @@ class AttendanceRouteTests(BackendTestCase):
         with patch.object(session_module.db, "get_connection", return_value=conn):
             results = Attendance.record_scan_results_bulk(
                 77,
-                [(1, "present"), (2, "present"), (3, "present")],
+                [(1, "present"), (2, "present"), (3, "present"), (3, "present")],
             )
 
         self.assertEqual(
             results,
-            [(10, "present", "upgraded"), (11, "absent", "unchanged"), (12, "present", "created")],
+            [
+                (10, "present", "upgraded"),
+                (11, "absent", "unchanged"),
+                (12, "present", "created"),
+                (12, "present", "unchanged"),
+            ],
         )
+        first_sql, first_params = cursor.execute.call_args_list[0].args
+        self.assertIn("student_id IN (%s, %s, %s)", first_sql)
+        self.assertIn("FOR UPDATE", first_sql)
+        self.assertEqual(first_params, (77, 1, 2, 3))
         self.assertEqual(cursor.executemany.call_count, 2)
         conn.commit.assert_called_once()
 
