@@ -2,6 +2,17 @@ from models.database import db
 from core.security import hash_password
 import json
 
+
+def _invalidate_face_cache(class_name=None):
+    try:
+        from utils.face_recognition import face_engine
+
+        if face_engine is not None and hasattr(face_engine, "invalidate_cache"):
+            face_engine.invalidate_cache(class_name)
+    except Exception:
+        pass
+
+
 class Student:
     """Modèle pour les étudiants"""
 
@@ -59,6 +70,7 @@ class Student:
                     )
 
                 conn.commit()
+                _invalidate_face_cache(class_code or None)
                 return student_id
             finally:
                 cursor.close()
@@ -205,6 +217,7 @@ class Student:
                         (class_id, student_id),
                     )
                 conn.commit()
+                _invalidate_face_cache()
                 return True
             finally:
                 cursor.close()
@@ -275,6 +288,9 @@ class Student:
                 user_params.append(old_email)
                 db.execute_query(f"UPDATE users SET {', '.join(user_updates)} WHERE email = %s AND role = 'student'", user_params)
 
+        if face_embeddings is not None or name is not None:
+            _invalidate_face_cache()
+
         return True
 
     @staticmethod
@@ -283,6 +299,7 @@ class Student:
         query = "UPDATE students SET face_embeddings = %s WHERE student_id = %s"
         empty_face_data = json.dumps({"embeddings": [], "image_hashes": []})
         db.execute_query(query, (empty_face_data, student_id))
+        _invalidate_face_cache()
         return True
     
     @staticmethod
@@ -303,4 +320,5 @@ class Student:
         elif email:
             db.execute_query("DELETE FROM users WHERE email = %s AND role = 'student'", (email,))
 
+        _invalidate_face_cache()
         return True

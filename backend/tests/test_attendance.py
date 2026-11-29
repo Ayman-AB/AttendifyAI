@@ -402,14 +402,14 @@ class AttendanceRouteTests(BackendTestCase):
         with (
             patch.object(Session, "get_by_id", return_value=session_row),
             patch.object(ClassGroup, "professor_teaches_class_code", return_value=True),
-            patch.object(Student, "get_by_class", return_value=class_data["students"]),
+            patch.object(Student, "get_by_class_summary", return_value=class_data["students"]),
             patch.object(attendance, "validate_image_file", new=AsyncMock(return_value=(object(), ""))),
             patch.object(
                 attendance.face_engine,
                 "extract_face_embedding_from_image",
                 return_value=(None, "Aucun visage détecté"),
             ),
-            patch.object(Attendance, "get_by_session", return_value=[]),
+            patch.object(Attendance, "get_by_session", return_value=[]) as get_by_session,
             patch.object(Attendance, "record_scan_result") as record_scan,
         ):
             waiting = run_async(
@@ -417,6 +417,7 @@ class AttendanceRouteTests(BackendTestCase):
             )
         self.assertFalse(waiting["face_detected"])
         self.assertFalse(waiting["recognized"])
+        get_by_session.assert_called_once_with(77)
         record_scan.assert_not_called()
 
         # Frame recognizing Alice marks ONLY Alice present
@@ -424,7 +425,7 @@ class AttendanceRouteTests(BackendTestCase):
         with (
             patch.object(Session, "get_by_id", return_value=session_row),
             patch.object(ClassGroup, "professor_teaches_class_code", return_value=True),
-            patch.object(Student, "get_by_class", return_value=class_data["students"]),
+            patch.object(Student, "get_by_class_summary", return_value=class_data["students"]),
             patch.object(attendance, "validate_image_file", new=AsyncMock(return_value=(object(), ""))),
             patch.object(
                 attendance.face_engine,
@@ -433,7 +434,7 @@ class AttendanceRouteTests(BackendTestCase):
             ),
             patch.object(attendance, "_batch_match", return_value=({1}, {1: 0.92})),
             patch.object(Attendance, "record_scan_result", return_value=(501, "present", "created")) as record_scan,
-            patch.object(Attendance, "get_by_session", return_value=[alice_row]),
+            patch.object(Attendance, "get_by_session", return_value=[alice_row]) as get_by_session,
         ):
             scan_res = run_async(
                 attendance.scan_checkin_frame(77, make_upload("alice.jpg", b"face"), prof_user)
@@ -443,6 +444,7 @@ class AttendanceRouteTests(BackendTestCase):
         self.assertEqual(scan_res["student"]["student_id"], 1)
         self.assertEqual(scan_res["present_count"], 1)
         self.assertEqual(scan_res["pending_count"], 1)
+        get_by_session.assert_called_once_with(77)
         record_scan.assert_called_once_with(77, 1, "present")
 
         # Finish marks remaining unscanned Bob as absent and notifies Bob once
@@ -466,6 +468,66 @@ class AttendanceRouteTests(BackendTestCase):
         notify_absences.assert_called_once()
         self.assertEqual(len(notify_absences.call_args.args[1]), 1)
         self.assertEqual(notify_absences.call_args.args[1][0]["student_id"], 2)
+
+    def test_checkin_scan_uses_cache_key_and_single_roster_query(self):
+        session_row = {
+            "session_id": 88,
+            "session_date": "2026-03-10",
+            "course_name": "Vision AI",
+            "class": "CS-1",
+        }
+        prof_user = {"user_id": 4, "role": "professor"}
+        summary_students = [{"student_id": 1, "student_name": "Alice", "email": "alice@example.com"}]
+        with (
+            patch.object(Session, "get_by_id", return_value=session_row),
+            patch.object(ClassGroup, "professor_teaches_class_code", return_value=True),
+            patch.object(Student, "get_by_class_summary", return_value=summary_students),
+            patch.object(Student, "get_by_class") as full_get_by_class,
+            patch.object(attendance, "validate_image_file", new=AsyncMock(return_value=(object(), ""))),
+            patch.object(
+                attendance.face_engine,
+                "extract_face_embedding_from_image",
+                return_value=([0.1, 0.2], "Succès"),
+            ),
+            patch.object(attendance.face_engine, "batch_match", return_value=(set(), {})) as batch_match,
+            patch.object(Attendance, "get_by_session", return_value=[]) as get_by_session,
+        ):
+            res = run_async(
+                attendance.scan_checkin_frame(88, make_upload("unknown.jpg", b"face"), prof_user)
+            )
+        self.assertTrue(res["face_detected"])
+        self.assertFalse(res["recognized"])
+        self.assertEqual(batch_match.call_args.kwargs["cache_key"], "CS-1")
+        self.assertIsNotNone(batch_match.call_args.kwargs["students_loader"])
+        full_get_by_class.assert_not_called()
+        get_by_session.assert_called_once_with(88)
+
+    def test_student_and_class_mutations_invalidate_face_cache(self):
+        from models import student as student_module
+        from unittest.mock import MagicMock
+
+        with patch.object(student_module, "_invalidate_face_cache") as invalidate:
+            with patch.object(student_module.db, "execute_query"):
+                Student.clear_face_profiles(5)
+            invalidate.assert_called_once_with()
+
+            invalidate.reset_mock()
+            with (
+                patch.object(student_module.db, "fetch_one", return_value={"user_id": 9, "email": "a@example.com"}),
+                patch.object(student_module.db, "execute_query"),
+            ):
+                Student.update(5, face_embeddings={"embeddings": [], "image_hashes": []})
+                Student.delete(5)
+            self.assertEqual(invalidate.call_count, 2)
+
+            invalidate.reset_mock()
+            conn = MagicMock()
+            cursor = MagicMock()
+            cursor.fetchone.return_value = {"class_code": "CS-1"}
+            conn.cursor.return_value = cursor
+            with patch.object(student_module.db, "get_connection", return_value=conn):
+                Student.set_class(5, 3)
+            invalidate.assert_called_once_with()
 
 
 if __name__ == "__main__":

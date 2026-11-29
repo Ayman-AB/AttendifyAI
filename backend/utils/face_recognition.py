@@ -2,9 +2,13 @@ import cv2
 import numpy as np
 import json
 import os
+import threading
+import time
+from typing import Optional
 from config import get_settings
 
 settings = get_settings()
+MATRIX_CACHE_TTL_SECONDS = 60.0
 
 # Désactiver CUDA pour forcer CPU (résoudre les problèmes ONNX)
 os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
@@ -22,10 +26,33 @@ class FaceRecognitionEngine:
     
     def __init__(self):
         self.model = None
+        self._cache_lock = threading.Lock()
+        self._matrix_cache = {}
+        self._cache_epoch = 0
+        self._cache_ttl = MATRIX_CACHE_TTL_SECONDS
         if INSIGHTFACE_AVAILABLE:
             self.initialize_model()
         else:
             print("❌ InsightFace non disponible")
+
+    def _ensure_cache_state(self):
+        if not hasattr(self, "_cache_lock"):
+            self._cache_lock = threading.Lock()
+            self._matrix_cache = {}
+            self._cache_epoch = 0
+            self._cache_ttl = MATRIX_CACHE_TTL_SECONDS
+
+    def invalidate_cache(self, class_name: Optional[str] = None):
+        """Invalidate cached student embedding matrices (for a class or all classes)."""
+        self._ensure_cache_state()
+        with self._cache_lock:
+            self._cache_epoch += 1
+            if class_name is None:
+                self._matrix_cache.clear()
+                return
+            self._matrix_cache.pop(class_name, None)
+            if class_name != "All classes":
+                self._matrix_cache.pop("All classes", None)
     
     def initialize_model(self):
         """Initialiser le modèle InsightFace"""
@@ -169,14 +196,41 @@ class FaceRecognitionEngine:
                     n = np.linalg.norm(arr)
                     if n > 0:
                         matrix_rows.append(arr / n)
-                        student_mapping.append(student)
+                        student_mapping.append(
+                            {k: v for k, v in student.items() if k != 'face_embeddings'}
+                        )
             except Exception:
                 continue
         if not matrix_rows:
             return None, []
         return np.vstack(matrix_rows), student_mapping
 
-    def batch_match(self, embeddings, students_data, threshold=None):
+    def _get_or_build_matrix(self, students_data, cache_key=None, students_loader=None):
+        """Return cached normalized matrix and mapping for cache_key, or build and cache it."""
+        if not cache_key:
+            return self._build_student_matrix(students_data or [])
+
+        self._ensure_cache_state()
+        now = time.monotonic()
+        with self._cache_lock:
+            cached = self._matrix_cache.get(cache_key)
+            if cached is not None:
+                expires_at, matrix, student_mapping = cached
+                if now < expires_at:
+                    return matrix, student_mapping
+                self._matrix_cache.pop(cache_key, None)
+            epoch_before = self._cache_epoch
+
+        source_students = students_loader() if students_loader is not None else (students_data or [])
+        matrix, student_mapping = self._build_student_matrix(source_students or [])
+        expires_at = time.monotonic() + self._cache_ttl
+
+        with self._cache_lock:
+            if self._cache_epoch == epoch_before:
+                self._matrix_cache[cache_key] = (expires_at, matrix, student_mapping)
+        return matrix, student_mapping
+
+    def batch_match(self, embeddings, students_data, threshold=None, cache_key=None, students_loader=None):
         """Match ALL detected face embeddings against students in one matrix multiply.
 
         Builds the student matrix ONCE, then for each detected face computes
@@ -191,10 +245,14 @@ class FaceRecognitionEngine:
         detected_student_ids = set()
         confidence_map = {}
 
-        if not embeddings or not students_data:
+        if not embeddings or (not cache_key and not students_data):
             return detected_student_ids, confidence_map
 
-        matrix, student_mapping = self._build_student_matrix(students_data)
+        matrix, student_mapping = self._get_or_build_matrix(
+            students_data,
+            cache_key=cache_key,
+            students_loader=students_loader,
+        )
         if matrix is None:
             return detected_student_ids, confidence_map
 
@@ -216,18 +274,27 @@ class FaceRecognitionEngine:
 
         return detected_student_ids, confidence_map
 
-    def find_student_by_embedding(self, embedding, students_data, threshold=None):
+    def find_student_by_embedding(self, embedding, students_data, threshold=None, cache_key=None, students_loader=None):
         """Trouver l'étudiant correspondant basé sur l'embedding avec matching matriciel ultra-rapide.
 
         Delegates to batch_match (single embedding) so the matrix is built once
         and we keep the exact same return contract.
         """
-        similarity_threshold = threshold or settings.face_similarity_threshold
-        detected, confidence_map = self.batch_match([embedding], students_data, threshold)
+        detected, confidence_map = self.batch_match(
+            [embedding],
+            students_data,
+            threshold,
+            cache_key=cache_key,
+            students_loader=students_loader,
+        )
         if not detected:
             # Return best non-matching score for the caller
             try:
-                matrix, student_mapping = self._build_student_matrix(students_data)
+                matrix, student_mapping = self._get_or_build_matrix(
+                    students_data,
+                    cache_key=cache_key,
+                    students_loader=students_loader,
+                )
                 if matrix is None:
                     return None, 0.0
                 query = np.array(embedding, dtype=np.float32)
@@ -242,8 +309,17 @@ class FaceRecognitionEngine:
         best_sid = max(confidence_map, key=confidence_map.get)
         best_score = confidence_map[best_sid]
         matched_student = next(
-            (s for s in students_data if s.get('student_id') == best_sid), None
+            (s for s in (students_data or []) if s.get('student_id') == best_sid), None
         )
+        if matched_student is None and cache_key:
+            _, student_mapping = self._get_or_build_matrix(
+                students_data,
+                cache_key=cache_key,
+                students_loader=students_loader,
+            )
+            matched_student = next(
+                (s for s in student_mapping if s.get('student_id') == best_sid), None
+            )
         return matched_student, best_score
 
 # Instance globale

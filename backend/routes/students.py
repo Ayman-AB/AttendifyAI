@@ -211,6 +211,9 @@ async def register_student(
             raise HTTPException(status_code=400, detail="La classe sélectionnée est invalide") from e
         except ValueError as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
+
+        if hasattr(face_engine, "invalidate_cache"):
+            face_engine.invalidate_cache()
         
         return {
             "success": True,
@@ -462,6 +465,9 @@ async def update_student_with_photos(
                 raise HTTPException(status_code=400, detail="La classe sélectionnée est invalide") from error
             if not await asyncio.to_thread(Student.set_class, student_id, selected_class_id):
                 raise HTTPException(status_code=404, detail="Étudiant non trouvé")
+
+        if hasattr(face_engine, "invalidate_cache"):
+            face_engine.invalidate_cache()
 
         return {
             "success": True,

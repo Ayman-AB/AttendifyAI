@@ -86,7 +86,11 @@ def _resolve_attendance_scope(
     return class_name, students
 
 
-def _resolve_session_students(session_id: int, current_user: dict) -> tuple[dict, list]:
+def _resolve_session_students(
+    session_id: int,
+    current_user: dict,
+    include_embeddings: bool = True,
+) -> tuple[dict, list]:
     session = Session.get_by_id(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session non trouvée")
@@ -95,18 +99,28 @@ def _resolve_session_students(session_id: int, current_user: dict) -> tuple[dict
     if class_name == "All classes":
         if current_user["role"] != "admin":
             raise HTTPException(status_code=403, detail="Accès non autorisé")
-        students = Student.get_all()
+        students = Student.get_all() if include_embeddings else Student.get_all_summary()
     else:
         if current_user["role"] != "admin" and not ClassGroup.professor_teaches_class_code(
             current_user["user_id"],
             class_name,
         ):
             raise HTTPException(status_code=403, detail="Accès non autorisé")
-        students = Student.get_by_class(class_name)
+        students = (
+            Student.get_by_class(class_name)
+            if include_embeddings
+            else Student.get_by_class_summary(class_name)
+        )
 
     if not students:
         raise HTTPException(status_code=400, detail="Aucun étudiant inscrit dans cette session")
     return session, students
+
+
+def _load_session_students_with_embeddings(class_name: str) -> list:
+    if class_name == "All classes":
+        return Student.get_all() or []
+    return Student.get_by_class(class_name) or []
 
 
 def _build_checkin_roster(session_id: int, students: list) -> tuple[list, list]:
@@ -136,9 +150,17 @@ def _build_checkin_roster(session_id: int, students: list) -> tuple[list, list]:
             })
     return checked_in, pending
 
-def _batch_match(embeddings, students):
+def _batch_match(embeddings, students, cache_key=None, students_loader=None):
     try:
-        res = face_engine.batch_match(embeddings, students)
+        if cache_key is None and students_loader is None:
+            res = face_engine.batch_match(embeddings, students)
+        else:
+            res = face_engine.batch_match(
+                embeddings,
+                students,
+                cache_key=cache_key,
+                students_loader=students_loader,
+            )
         if isinstance(res, tuple) and len(res) == 2:
             detected, conf = res
             if isinstance(detected, (set, list)) and isinstance(conf, dict):
@@ -149,7 +171,15 @@ def _batch_match(embeddings, students):
     conf = {}
     for emb in embeddings:
         try:
-            student, score = face_engine.find_student_by_embedding(emb, students)
+            if cache_key is None and students_loader is None:
+                student, score = face_engine.find_student_by_embedding(emb, students)
+            else:
+                student, score = face_engine.find_student_by_embedding(
+                    emb,
+                    students,
+                    cache_key=cache_key,
+                    students_loader=students_loader,
+                )
             if student:
                 s_id = student['student_id']
                 detected.add(s_id)
@@ -252,7 +282,7 @@ async def verify_attendance(
         
         # Comparer les visages détectés avec les étudiants enregistrés
         detected_students, confidence_map = await asyncio.to_thread(
-            _batch_match, embeddings, students
+            _batch_match, embeddings, students, cache_key=class_name
         )
         
         # Enregistrer les présences dans MySQL et préparer les listes avec les identifiants
@@ -327,7 +357,10 @@ async def scan_checkin_frame(
 ):
     """Scanner un étudiant individuel devant la caméra sans marquer les autres absents."""
     try:
-        _, students = await asyncio.to_thread(_resolve_session_students, session_id, current_user)
+        session, students = await asyncio.to_thread(
+            _resolve_session_students, session_id, current_user, False
+        )
+        class_name = session["class"]
 
         img, message = await validate_image_file(frame)
         if img is None:
@@ -339,95 +372,85 @@ async def scan_checkin_frame(
         if embedding is None:
             if status == "Modèle IA non initialisé":
                 raise HTTPException(status_code=503, detail="Modèle IA non initialisé")
-            checked_in, pending = await asyncio.to_thread(_build_checkin_roster, session_id, students)
-            return {
+            response_payload = {
                 "success": True,
                 "face_detected": False,
                 "recognized": False,
                 "message": "En attente d'un visage devant la caméra...",
-                "present_count": len(checked_in),
-                "pending_count": len(pending),
-                "total_students": len(students),
-                "checked_in_students": checked_in,
-                "pending_students": pending,
             }
-
-        detected_students, confidence_map = await asyncio.to_thread(
-            _batch_match, [embedding], students
-        )
-        if not detected_students:
-            checked_in, pending = await asyncio.to_thread(_build_checkin_roster, session_id, students)
-            return {
-                "success": True,
-                "face_detected": True,
-                "recognized": False,
-                "message": "Visage non reconnu dans cette classe. Veuillez regarder face à la caméra.",
-                "present_count": len(checked_in),
-                "pending_count": len(pending),
-                "total_students": len(students),
-                "checked_in_students": checked_in,
-                "pending_students": pending,
-            }
-
-        matched_student_id = next(iter(detected_students))
-        matched_student = next(
-            (s for s in students if s["student_id"] == matched_student_id),
-            None,
-        )
-        if not matched_student:
-            checked_in, pending = await asyncio.to_thread(_build_checkin_roster, session_id, students)
-            return {
-                "success": True,
-                "face_detected": True,
-                "recognized": False,
-                "message": "Étudiant hors du périmètre de cette séance",
-                "present_count": len(checked_in),
-                "pending_count": len(pending),
-                "total_students": len(students),
-                "checked_in_students": checked_in,
-                "pending_students": pending,
-            }
-
-        attendance_id, recorded_status, action = await asyncio.to_thread(
-            Attendance.record_scan_result,
-            session_id,
-            matched_student_id,
-            "present",
-        )
-        if action == "upgraded":
-            await asyncio.to_thread(retract_absence, attendance_id)
-
-        confidence = confidence_map.get(matched_student_id, 1.0)
-        already_checked_in = action == "unchanged" and recorded_status == "present"
-        if recorded_status == "absent":
-            scan_message = f"{matched_student['student_name']} est verrouillé manuellement comme absent"
-        elif already_checked_in:
-            scan_message = f"{matched_student['student_name']} déjà pointé"
         else:
-            scan_message = f"Présence validée pour {matched_student['student_name']}"
+            detected_students, confidence_map = await asyncio.to_thread(
+                _batch_match,
+                [embedding],
+                students,
+                cache_key=class_name,
+                students_loader=lambda: _load_session_students_with_embeddings(class_name),
+            )
+            if not detected_students:
+                response_payload = {
+                    "success": True,
+                    "face_detected": True,
+                    "recognized": False,
+                    "message": "Visage non reconnu dans cette classe. Veuillez regarder face à la caméra.",
+                }
+            else:
+                matched_student_id = next(iter(detected_students))
+                matched_student = next(
+                    (s for s in students if s["student_id"] == matched_student_id),
+                    None,
+                )
+                if not matched_student:
+                    response_payload = {
+                        "success": True,
+                        "face_detected": True,
+                        "recognized": False,
+                        "message": "Étudiant hors du périmètre de cette séance",
+                    }
+                else:
+                    attendance_id, recorded_status, action = await asyncio.to_thread(
+                        Attendance.record_scan_result,
+                        session_id,
+                        matched_student_id,
+                        "present",
+                    )
+                    if action == "upgraded":
+                        await asyncio.to_thread(retract_absence, attendance_id)
+
+                    confidence = confidence_map.get(matched_student_id, 1.0)
+                    already_checked_in = action == "unchanged" and recorded_status == "present"
+                    if recorded_status == "absent":
+                        scan_message = f"{matched_student['student_name']} est verrouillé manuellement comme absent"
+                    elif already_checked_in:
+                        scan_message = f"{matched_student['student_name']} déjà pointé"
+                    else:
+                        scan_message = f"Présence validée pour {matched_student['student_name']}"
+
+                    response_payload = {
+                        "success": True,
+                        "face_detected": True,
+                        "recognized": True,
+                        "already_checked_in": already_checked_in,
+                        "action": action,
+                        "message": scan_message,
+                        "student": {
+                            "attendance_id": attendance_id,
+                            "student_id": matched_student_id,
+                            "name": matched_student["student_name"],
+                            "email": matched_student.get("email", ""),
+                            "status": recorded_status,
+                            "confidence": confidence,
+                        },
+                    }
 
         checked_in, pending = await asyncio.to_thread(_build_checkin_roster, session_id, students)
-        return {
-            "success": True,
-            "face_detected": True,
-            "recognized": True,
-            "already_checked_in": already_checked_in,
-            "action": action,
-            "message": scan_message,
-            "student": {
-                "attendance_id": attendance_id,
-                "student_id": matched_student_id,
-                "name": matched_student["student_name"],
-                "email": matched_student.get("email", ""),
-                "status": recorded_status,
-                "confidence": confidence,
-            },
+        response_payload.update({
             "present_count": len(checked_in),
             "pending_count": len(pending),
             "total_students": len(students),
             "checked_in_students": checked_in,
             "pending_students": pending,
-        }
+        })
+        return response_payload
     except HTTPException:
         raise
     except Exception as error:

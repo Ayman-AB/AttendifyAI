@@ -349,6 +349,9 @@ class ClassGroup:
         finally:
             conn.close()
 
+        from models.student import _invalidate_face_cache
+        _invalidate_face_cache()
+
         class_group = next(
             class_group for class_group in ClassGroup.get_all()
             if class_group["id"] == class_id
