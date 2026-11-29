@@ -772,34 +772,38 @@ def get_absents_summary(
             params.append(class_name)
 
         query = f"""
-            SELECT 
-                s.student_id,
-                s.student_name,
-                s.email,
-                s.class,
-                COUNT(a.attendance_id) AS total_absences,
-                MAX(sess.session_date) AS last_absence_date,
-                (
-                    SELECT s_sub.course_name 
-                    FROM attendance a_sub 
-                    JOIN sessions s_sub ON s_sub.session_id = a_sub.session_id 
-                    LEFT JOIN justifications j_sub ON j_sub.attendance_id = a_sub.attendance_id
-                    WHERE a_sub.student_id = s.student_id
-                      AND a_sub.status = 'absent'
-                      AND (j_sub.status IS NULL OR j_sub.status <> 'approved')
-                    ORDER BY s_sub.session_date DESC, s_sub.session_id DESC 
-                    LIMIT 1
-                ) AS last_course
-            FROM students s
-            {prof_join}
-            JOIN attendance a ON s.student_id = a.student_id
-            JOIN sessions sess ON a.session_id = sess.session_id
-            LEFT JOIN justifications j ON j.attendance_id = a.attendance_id
-            WHERE a.status = 'absent'
-              AND (j.status IS NULL OR j.status != 'approved')
-              {prof_where}
-            GROUP BY s.student_id, s.student_name, s.email, s.class
-            ORDER BY total_absences DESC, s.student_name ASC
+            SELECT
+                student_id,
+                student_name,
+                email,
+                class,
+                total_absences,
+                last_absence_date,
+                last_course
+            FROM (
+                SELECT
+                    s.student_id,
+                    s.student_name,
+                    s.email,
+                    s.class,
+                    COUNT(a.attendance_id) OVER (PARTITION BY s.student_id) AS total_absences,
+                    MAX(sess.session_date) OVER (PARTITION BY s.student_id) AS last_absence_date,
+                    sess.course_name AS last_course,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY s.student_id
+                        ORDER BY sess.session_date DESC, sess.session_id DESC
+                    ) AS rn
+                FROM students s
+                {prof_join}
+                JOIN attendance a ON s.student_id = a.student_id
+                JOIN sessions sess ON a.session_id = sess.session_id
+                LEFT JOIN justifications j ON j.attendance_id = a.attendance_id
+                WHERE a.status = 'absent'
+                  AND (j.status IS NULL OR j.status != 'approved')
+                  {prof_where}
+            ) ranked
+            WHERE rn = 1
+            ORDER BY total_absences DESC, student_name ASC
         """
         rows = db.fetch_all(query, tuple(params) if params else None)
         absents = []
