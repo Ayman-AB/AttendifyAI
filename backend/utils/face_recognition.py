@@ -65,7 +65,8 @@ class FaceRecognitionEngine:
             # TODO verify why he import all insightface
             self.model = insightface.app.FaceAnalysis(
                 name=settings.face_detection_model,
-                providers=['CPUExecutionProvider']  # Forcer CPU
+                providers=['CPUExecutionProvider'],  # Forcer CPU
+                allowed_modules=['detection', 'recognition'],
             )
             self.model.prepare(ctx_id=-1)  # -1 pour CPU uniquement
             print(f"✅ Modèle {settings.face_detection_model} initialisé (CPU Mode)")
