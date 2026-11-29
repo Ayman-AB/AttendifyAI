@@ -56,10 +56,12 @@ export default function ProfessorLayout({ children }: { children: React.ReactNod
 
   const navItems = [
     { path: '/professor', icon: LayoutDashboard, label: 'Dashboard' },
+    { path: '/professor/classes', icon: User, label: 'My classes' },
     { path: '/professor/verify', icon: Scan, label: 'Camera scan' },
   ];
 
-  const activeNav = navItems.find((item) => item.path === pathname);
+  const navPath = pathname.startsWith('/professor/classes/') ? '/professor/classes' : pathname;
+  const activeNav = navItems.find((item) => item.path === navPath);
 
   if (isLoading || role !== 'professor') {
     return (
@@ -77,7 +79,7 @@ export default function ProfessorLayout({ children }: { children: React.ReactNod
         portalSubtitle="Faculty Portal"
         navAriaLabel="Professor navigation"
         sections={[{ title: 'Instruction', items: navItems }]}
-        pathname={pathname}
+        pathname={navPath}
         onLogout={handleLogout}
         isPinned={isSidebarPinned}
         onTogglePin={() => setIsSidebarPinned((prev) => !prev)}
@@ -236,7 +238,7 @@ export default function ProfessorLayout({ children }: { children: React.ReactNod
 
                   {navItems.map((item) => {
                     const Icon = item.icon;
-                    const isActive = pathname === item.path;
+                    const isActive = navPath === item.path;
                     return (
                       <Link
                         key={item.path}
