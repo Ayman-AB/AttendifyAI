@@ -1,85 +1,60 @@
+<p align="center"><img src="frontend/public/attendifyai-logo.png" width="440" alt="AttendifyAI Academic Portal"></p>
+
 # AttendifyAI
 
-AI-powered student attendance system using facial recognition.
+AttendifyAI is a university attendance portal built around a class roster. A professor can take attendance from a group photo or check students in individually with a webcam. Students can then review their own records and submit an explanation for a missed class.
 
-## Quick start
+## What each user can do
 
-Windows (cmd):
-```cmd
-copy .env.example .env
+| Role | Workflow |
+| --- | --- |
+| Administrator | Create classes, enroll students, assign professors, review attendance sheets and approve or reject absence justifications. |
+| Professor | Open **My classes**, select a class, take attendance, review the results and correct a student's status when needed. |
+| Student | Check attendance by course and date, submit an absence justification with an optional attachment and read the decision. |
+
+## Run locally with Docker
+
+Install Git and Docker with the Compose plugin. On Windows or macOS, start Docker Desktop before running these commands.
+
+```sh
+git clone https://github.com/Ayman-AB/AttendifyAI.git
+cd AttendifyAI
 ```
 
-Linux/Mac:
-```bash
-cp .env.example .env
+On the first setup, create a root `.env` from [.env.example](.env.example). In PowerShell, run `Copy-Item .env.example .env`. On Linux or macOS, run `cp .env.example .env`. Set your admin email and password, database passwords and a random `JWT_SECRET`. Keep the default database name, `student_attendance`, to match [base.sql](base.sql).
+
+```sh
+docker compose up -d --build
+docker compose ps
 ```
 
-Then:
-```bash
-docker compose up --build
-```
-- Open http://localhost:3000/login
-- Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your `.env`
+Open the [local portal](http://localhost:3000/login) and sign in with the admin account configured for your installation. The first build downloads the face recognition model and can take several minutes. To check readiness, open the [API health endpoint](http://localhost:5000/api/health) or run `docker compose logs --tail=100 backend`.
 
-Notes:
-- The first build takes several minutes (InsightFace and the model download).
-- .env must be named exactly ".env" (not ".env.txt"), with no quotes or spaces around "=".
-- Dev defaults only: change JWT_SECRET and the passwords before any real deployment.
-- If the repo ever goes public: rotate JWT_SECRET, the admin password and the MySQL passwords, then run docker compose down -v.
+## Try a complete attendance session
 
-### Manual Setup
+1. **Prepare a demo class.** As an administrator, create a class, assign a professor and enroll a test student with a reference photo suitable for the demo.
+2. **Take attendance.** As the assigned professor, choose **Start guided attendance**, enter the course and select the class. Use a group photo or start individual check-in. In individual mode, finish the session to record absences for students who did not check in.
+3. **Read the result.** Open the attendance sheet or **My classes**. Sign in as the student to see the same session from their perspective.
+4. **Try an absence appeal.** For a session the test student missed, submit a justification from their account. Review it as an administrator, then return to the student portal to see the decision.
 
-Backend:
-```bash
-cd backend
-pip install -r requirements.txt
-cp .env.example .env
-# Configure .env with your MySQL credentials
-python app.py
-```
+## How it fits together
 
-Frontend:
-```bash
-cd frontend
-npm install
-npm run dev
-```
+| Service | Implementation | Local access |
+| --- | --- | --- |
+| Web portal | Next.js App Router, React, TypeScript and Tailwind CSS | Port 3000 |
+| API and recognition | FastAPI, InsightFace, ONNX Runtime and OpenCV on CPU | Port 5000 |
+| Database | MySQL 8 for users, assignments, sessions and attendance records | Port 3306 on loopback |
 
-Database:
-- Import `base.sql` into MySQL
+The browser calls the API through the frontend. The backend verifies the user's role, processes attendance and persists results in MySQL. Authentication uses bcrypt and a JWT in an HTTP-only cookie.
 
-## Tech Stack
+Docker keeps the database and uploaded attachments in named volumes. Run `docker compose down` to stop the stack while retaining those volumes. To start it again, run `docker compose up -d`.
 
-Backend: FastAPI, InsightFace, MySQL, OpenCV
-Frontend: React, TypeScript, Vite, TailwindCSS
+## Sharing a live demo
 
-## Before Deploying
+A public demo needs a running frontend, API and database. A Linux virtual machine with Docker Compose is a straightforward fit for these three services. Use a dedicated demo database and accounts with fictional records. Keep administrator credentials private.
 
-Before deploying AttendifyAI to production, ensure the following requirements and hardening steps are completed:
-
-1. **Set `FLASK_DEBUG=false`**: Setting `FLASK_DEBUG=false` disables debug mode, activates secure cookie attributes, and enforces strict validation of security credentials on backend startup.
-2. **Set a Strong `JWT_SECRET`**: Replace development JWT keys with a cryptographically secure random string (e.g., generated with `python -c "import secrets; print(secrets.token_hex(32))"`). Non-debug runs will refuse default development keys.
-3. **Set Strong `ADMIN_PASSWORD` and Database Passwords**: Set a strong `ADMIN_PASSWORD` (non-debug runs refuse default passwords such as `admin123`, `adminpassword123`, or `change-me-dev-only`), as well as strong `MYSQL_PASSWORD` and `MYSQL_ROOT_PASSWORD`.
-4. **Do Not Expose MySQL Port 3306**: In `docker-compose.yml`, MySQL is bound strictly to `127.0.0.1:3306:3306` (loopback only) to prevent public network access. In production, remove host port mapping entirely so the database is only accessible over the internal Docker network (`attendify_network`).
-5. **Login Rate Limiting**: `/api/auth/login` uses in-app rate limiting (in-memory per `(email, client IP)` per backend worker). When deploying behind a reverse proxy (Nginx, Caddy, Cloudflare) or across multiple workers, also configure proxy rate limiting and trusted client IP forwarding so limits remain consistent and do not apply to a single shared proxy IP.
-6. **Frontend Production Build (`Dockerfile.prod`)**:
-   - The production frontend build (`frontend/Dockerfile.prod`) executes `npm ci`, `npm run build`, and `npm start`.
-   - The production build requires TypeScript compilation checks (`npx tsc --noEmit`) to pass.
-   - The production build requires outbound network access during image compilation to download Google Fonts via `next/font/google` (Inter font configured in `src/app/layout.tsx`).
-
-## Environment Variables
-
-Backend `.env` file:
-```
-MYSQL_HOST=localhost
-MYSQL_USER=root
-MYSQL_PASSWORD=
-MYSQL_DATABASE=student_attendance
-MYSQL_PORT=3306
-FLASK_DEBUG=true
-SECRET_KEY=your-secret-key
-```
+For deployment, use the [production frontend Dockerfile](frontend/Dockerfile.prod), remove development source bind mounts and configure the frontend's API routing for the deployed backend. Set `FLASK_DEBUG=false`, supply fresh secrets and set `FRONTEND_ORIGIN` to your public HTTPS origin. Put the app behind an HTTPS reverse proxy and keep MySQL and the backend on the private Docker network. Browsers require a secure context for webcam access outside localhost. [Browser camera requirements](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia#privacy_and_security)
 
 ## License
 
-MIT
+Project code: MIT. The pretrained face recognition model has its own upstream usage terms. [InsightFace licensing](https://github.com/deepinsight/insightface#license)
