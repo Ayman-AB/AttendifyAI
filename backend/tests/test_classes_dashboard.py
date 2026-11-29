@@ -68,6 +68,76 @@ class ClassRoutesTests(BackendTestCase):
             )
         )
 
+    def test_get_all_uses_separate_queries_without_cartesian_join(self):
+        from models import class_group as class_group_module
+
+        class_rows = [
+            {
+                "class_id": 1,
+                "class_name": "Classe préparatoire 1",
+                "class_code": "CP-1",
+                "filiere_code": "CP",
+                "filiere_name": "Cycle préparatoire",
+                "year": "1",
+                "academic_term": "",
+            },
+            {
+                "class_id": 2,
+                "class_name": "Cyber - Année 1",
+                "class_code": "SITCN-1",
+                "filiere_code": "SITCN",
+                "filiere_name": "Sécurité IT",
+                "year": "1",
+                "academic_term": "",
+            },
+        ]
+        student_rows = [
+            {"class_id": 1, "student_id": 10},
+            {"class_id": 1, "student_id": 10},
+            {"class_id": 1, "student_id": 11},
+        ]
+        prof_rows = [
+            {"class_id": 1, "professor_id": 5},
+            {"class_id": 2, "professor_id": 6},
+        ]
+        with patch.object(
+            class_group_module.db,
+            "fetch_all",
+            side_effect=[class_rows, student_rows, prof_rows],
+        ) as fetch_all:
+            result = ClassGroup.get_all()
+
+        self.assertEqual(fetch_all.call_count, 3)
+        self.assertNotIn("LEFT JOIN", fetch_all.call_args_list[0].args[0])
+        self.assertEqual(result[0]["student_ids"], [10, 11])
+        self.assertEqual(result[0]["professor_ids"], [5])
+        self.assertEqual(result[1]["student_ids"], [])
+        self.assertEqual(result[1]["professor_ids"], [6])
+
+    def test_get_by_id_loads_only_target_class(self):
+        from models import class_group as class_group_module
+
+        row = {
+            "class_id": 7,
+            "class_name": "Year 1",
+            "class_code": "IL-1",
+            "filiere_code": "IL",
+            "filiere_name": "Ingénierie",
+            "year": "1",
+            "academic_term": "",
+        }
+        with patch.object(
+            class_group_module.db,
+            "fetch_all",
+            side_effect=[[row], [{"class_id": 7, "student_id": 21}], [{"class_id": 7, "professor_id": 3}]],
+        ) as fetch_all:
+            item = ClassGroup.get_by_id(7)
+
+        self.assertEqual(item["id"], 7)
+        self.assertEqual(item["student_ids"], [21])
+        self.assertEqual(item["professor_ids"], [3])
+        self.assertTrue(all(call.args[1] == (7,) for call in fetch_all.call_args_list))
+
 
 class DashboardRouteTests(BackendTestCase):
     def test_stats_cast_attendance_rate_to_float(self):

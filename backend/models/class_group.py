@@ -118,29 +118,56 @@ class ClassGroup:
         }
 
     @staticmethod
-    def get_all():
-        query = """
-            SELECT c.class_id, c.class_name, c.class_code, c.filiere_code,
-                   c.filiere_name, c.year, c.academic_term,
-                   cs.student_id, cp.professor_id
-            FROM classes c
-            LEFT JOIN class_students cs ON cs.class_id = c.class_id
-            LEFT JOIN class_professors cp ON cp.class_id = c.class_id
-            ORDER BY c.filiere_code, c.year, c.class_id
-        """
-        rows = db.fetch_all(query)
+    def _load_classes(class_id=None):
+        where_clause = "WHERE class_id = %s" if class_id is not None else ""
+        params = (class_id,) if class_id is not None else None
 
-        classes_by_id = {}
-        for row in rows:
-            class_id = row["class_id"]
-            if class_id not in classes_by_id:
-                classes_by_id[class_id] = ClassGroup._format_class(row)
-            class_group = classes_by_id[class_id]
-            if row["student_id"] is not None and row["student_id"] not in class_group["student_ids"]:
-                class_group["student_ids"].append(row["student_id"])
-            if row["professor_id"] is not None and row["professor_id"] not in class_group["professor_ids"]:
-                class_group["professor_ids"].append(row["professor_id"])
+        class_rows = db.fetch_all(
+            f"""
+            SELECT class_id, class_name, class_code, filiere_code,
+                   filiere_name, year, academic_term
+            FROM classes
+            {where_clause}
+            ORDER BY filiere_code, year, class_id
+            """,
+            params,
+        ) or []
+        if not class_rows:
+            return []
+
+        classes_by_id = {
+            row["class_id"]: ClassGroup._format_class(row) for row in class_rows
+        }
+
+        queries = (
+            ("class_students", "student_id", "student_ids"),
+            ("class_professors", "professor_id", "professor_ids"),
+        )
+        for table_name, id_col, target_key in queries:
+            rows = db.fetch_all(
+                f"SELECT class_id, {id_col} FROM {table_name} {where_clause} ORDER BY class_id, {id_col}",
+                params,
+            ) or []
+            seen_by_class: dict[int, set[int]] = {}
+            for row in rows:
+                cid = row["class_id"]
+                item_id = row[id_col]
+                if cid in classes_by_id and item_id is not None:
+                    seen = seen_by_class.setdefault(cid, set())
+                    if item_id not in seen:
+                        seen.add(item_id)
+                        classes_by_id[cid][target_key].append(item_id)
+
         return list(classes_by_id.values())
+
+    @staticmethod
+    def get_all():
+        return ClassGroup._load_classes()
+
+    @staticmethod
+    def get_by_id(class_id):
+        classes = ClassGroup._load_classes(class_id=class_id)
+        return classes[0] if classes else None
 
     @staticmethod
     def get_attendance_options(user_id, role):
@@ -366,11 +393,7 @@ class ClassGroup:
         from models.student import _invalidate_face_cache
         _invalidate_face_cache()
 
-        class_group = next(
-            class_group for class_group in ClassGroup.get_all()
-            if class_group["id"] == class_id
-        )
-        return class_group
+        return ClassGroup.get_by_id(class_id)
 
     @staticmethod
     def set_professor_classes(professor_id, class_ids):
