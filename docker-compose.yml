@@ -62,6 +62,8 @@ services:
       start_period: 40s
 
   # Frontend
+  # Note (démo / production) : utiliser frontend/Dockerfile.prod (build Next.js optimisé)
+  # et définir FLASK_DEBUG=false sur le service backend au lieu des valeurs de développement par défaut.
   frontend:
     build:
       context: ./frontend
