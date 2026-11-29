@@ -35,8 +35,8 @@ class AttendanceRouteTests(BackendTestCase):
             patch.object(Session, "create", return_value=22),
             patch.object(
                 Attendance,
-                "record_scan_result",
-                side_effect=[
+                "record_scan_results_bulk",
+                return_value=[
                     (101, "present", "created"),
                     (102, "absent", "created"),
                 ],
@@ -57,7 +57,7 @@ class AttendanceRouteTests(BackendTestCase):
         self.assertEqual((result["present"], result["absent"]), (1, 1))
         self.assertEqual(result["present_students"][0]["confidence"], 0.92)
         self.assertEqual(result["absent_students"][0]["student_id"], 2)
-        self.assertEqual(record_scan.call_count, 2)
+        record_scan.assert_called_once_with(22, [(1, "present"), (2, "absent")])
         notify_absences.assert_called_once_with(
             {"course_name": "Math", "session_date": "2026-03-10"},
             result["absent_students"],
@@ -82,14 +82,14 @@ class AttendanceRouteTests(BackendTestCase):
             patch.object(Session, "create", return_value=22),
             patch.object(
                 Attendance,
-                "record_scan_result",
-                side_effect=[
+                "record_scan_results_bulk",
+                return_value=[
                     (101, "present", "upgraded"),
                     (102, "absent", "created"),
                 ],
             ),
             patch.object(attendance, "notify_absences") as notify_absences,
-            patch.object(attendance, "retract_absence") as retract_absence,
+            patch.object(attendance, "retract_absences") as retract_absences,
         ):
             result = run_async(
                 attendance.verify_attendance(
@@ -104,7 +104,7 @@ class AttendanceRouteTests(BackendTestCase):
 
         self.assertEqual(result["upgraded_students"], [result["present_students"][0]])
         self.assertEqual(result["upgraded_students"][0]["attendance_id"], 101)
-        retract_absence.assert_called_once_with(101)
+        retract_absences.assert_called_once_with([101])
         notify_absences.assert_called_once_with(
             {"course_name": "Math", "session_date": "2026-03-10"},
             [result["absent_students"][0]],
@@ -454,15 +454,16 @@ class AttendanceRouteTests(BackendTestCase):
             patch.object(Student, "get_by_class", return_value=class_data["students"]),
             patch.object(
                 Attendance,
-                "record_scan_result",
-                side_effect=[(501, "present", "unchanged"), (502, "absent", "created")],
-            ),
+                "record_scan_results_bulk",
+                return_value=[(501, "present", "unchanged"), (502, "absent", "created")],
+            ) as record_bulk,
             patch.object(attendance, "notify_absences") as notify_absences,
         ):
             finished = attendance.finish_checkin_session(
                 attendance.CheckInFinishRequest(session_id=77),
                 prof_user,
             )
+        record_bulk.assert_called_once_with(77, [(1, "absent"), (2, "absent")])
         self.assertEqual(finished["present"], 1)
         self.assertEqual(finished["absent"], 1)
         notify_absences.assert_called_once()
@@ -528,6 +529,62 @@ class AttendanceRouteTests(BackendTestCase):
             with patch.object(student_module.db, "get_connection", return_value=conn):
                 Student.set_class(5, 3)
             invalidate.assert_called_once_with()
+
+    def test_record_scan_results_bulk_batches_inserts_upgrades_and_retries_1062(self):
+        from unittest.mock import MagicMock
+        from models import session as session_module
+        from models import notification as notification_module
+
+        class DupError(Exception):
+            errno = 1062
+
+        conn = MagicMock()
+        cursor = MagicMock()
+        conn.cursor.return_value = cursor
+        cursor.fetchall.side_effect = [
+            [
+                {"attendance_id": 10, "student_id": 1, "status": "absent", "manually_set": False},
+                {"attendance_id": 11, "student_id": 2, "status": "absent", "manually_set": True},
+            ],
+            [{"attendance_id": 12, "student_id": 3, "status": "present"}],
+        ]
+
+        with patch.object(session_module.db, "get_connection", return_value=conn):
+            results = Attendance.record_scan_results_bulk(
+                77,
+                [(1, "present"), (2, "present"), (3, "present")],
+            )
+
+        self.assertEqual(
+            results,
+            [(10, "present", "upgraded"), (11, "absent", "unchanged"), (12, "present", "created")],
+        )
+        self.assertEqual(cursor.executemany.call_count, 2)
+        conn.commit.assert_called_once()
+
+        # Verify concurrent 1062 duplicate error triggers rollback + single retry
+        conn2 = MagicMock()
+        cursor2 = MagicMock()
+        conn2.cursor.return_value = cursor2
+        cursor2.fetchall.side_effect = [
+            [],
+            [{"attendance_id": 20, "student_id": 4, "status": "present", "manually_set": False}],
+        ]
+        cursor2.executemany.side_effect = [DupError("Duplicate")]
+
+        with patch.object(session_module.db, "get_connection", return_value=conn2):
+            retried = Attendance.record_scan_results_bulk(77, [(4, "present")])
+        self.assertEqual(retried, [(20, "present", "unchanged")])
+        conn2.rollback.assert_called_once()
+
+        # Verify single DELETE ... IN (...) in retract_absences
+        with patch.object(notification_module.db, "execute_query") as exec_query:
+            notification_module.retract_absences([])
+            exec_query.assert_not_called()
+            notification_module.retract_absences([101, 102])
+            exec_query.assert_called_once()
+            self.assertIn("IN (%s, %s)", exec_query.call_args.args[0])
+            self.assertEqual(exec_query.call_args.args[1], (101, 102))
 
 
 if __name__ == "__main__":

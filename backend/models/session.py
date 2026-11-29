@@ -464,6 +464,124 @@ class Attendance:
         raise RuntimeError("Could not reconcile attendance after duplicate insert")
 
     @staticmethod
+    def record_scan_results_bulk(session_id, items):
+        if not items:
+            return []
+
+        for attempt in range(2):
+            connection = db.get_connection()
+            try:
+                cursor = connection.cursor(dictionary=True)
+                try:
+                    cursor.execute(
+                        """
+                        SELECT attendance_id, student_id, status, manually_set
+                        FROM attendance
+                        WHERE session_id = %s
+                        FOR UPDATE
+                        """,
+                        (session_id,),
+                    )
+                    existing_by_student = {
+                        row["student_id"]: dict(row)
+                        for row in (cursor.fetchall() or [])
+                    }
+
+                    to_insert = []
+                    to_upgrade = []
+                    results = [None] * len(items)
+                    seen_inserts = {}
+
+                    for idx, (student_id, target_status) in enumerate(items):
+                        existing = existing_by_student.get(student_id)
+                        if existing:
+                            action = "unchanged"
+                            effective_status = existing["status"]
+                            if (
+                                not existing["manually_set"]
+                                and existing["status"] == "absent"
+                                and target_status == "present"
+                            ):
+                                to_upgrade.append((existing["attendance_id"],))
+                                existing["status"] = "present"
+                                effective_status = "present"
+                                action = "upgraded"
+                            results[idx] = (
+                                existing["attendance_id"],
+                                effective_status,
+                                action,
+                            )
+                        elif student_id in seen_inserts:
+                            insert_pos, prev_status = seen_inserts[student_id]
+                            effective = (
+                                "present"
+                                if prev_status == "present" or target_status == "present"
+                                else "absent"
+                            )
+                            seen_inserts[student_id] = (insert_pos, effective)
+                            to_insert[insert_pos] = (session_id, student_id, effective)
+                            results[idx] = ("__DUP__", student_id)
+                        else:
+                            insert_pos = len(to_insert)
+                            seen_inserts[student_id] = (insert_pos, target_status)
+                            to_insert.append((session_id, student_id, target_status))
+                            results[idx] = ("__NEW__", student_id)
+
+                    if to_insert:
+                        try:
+                            cursor.executemany(
+                                """
+                                INSERT INTO attendance (session_id, student_id, status)
+                                VALUES (%s, %s, %s)
+                                """,
+                                to_insert,
+                            )
+                        except Exception as error:
+                            connection.rollback()
+                            if getattr(error, "errno", None) == 1062 and attempt == 0:
+                                continue
+                            raise
+
+                        inserted_sids = [row[1] for row in to_insert]
+                        placeholders = ", ".join(["%s"] * len(inserted_sids))
+                        cursor.execute(
+                            f"""
+                            SELECT attendance_id, student_id, status
+                            FROM attendance
+                            WHERE session_id = %s AND student_id IN ({placeholders})
+                            """,
+                            (session_id, *inserted_sids),
+                        )
+                        inserted_map = {
+                            row["student_id"]: row for row in (cursor.fetchall() or [])
+                        }
+                        for idx, entry in enumerate(results):
+                            if isinstance(entry, tuple) and entry[0] == "__NEW__":
+                                row = inserted_map[entry[1]]
+                                results[idx] = (row["attendance_id"], row["status"], "created")
+                            elif isinstance(entry, tuple) and entry[0] == "__DUP__":
+                                row = inserted_map[entry[1]]
+                                results[idx] = (row["attendance_id"], row["status"], "unchanged")
+
+                    if to_upgrade:
+                        cursor.executemany(
+                            """
+                            UPDATE attendance
+                            SET status = 'present'
+                            WHERE attendance_id = %s AND manually_set = FALSE
+                            """,
+                            to_upgrade,
+                        )
+
+                    connection.commit()
+                    return results
+                finally:
+                    cursor.close()
+            finally:
+                connection.close()
+        raise RuntimeError("Could not reconcile bulk attendance after duplicate insert")
+
+    @staticmethod
     def get_by_session(session_id):
         return db.fetch_all(
             """

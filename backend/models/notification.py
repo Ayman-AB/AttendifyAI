@@ -103,6 +103,18 @@ def retract_absence(attendance_id: int):
         print(f"⚠️ retract_absence: {e}")
 
 
+def retract_absences(attendance_ids: List[int]):
+    ids = [aid for aid in (attendance_ids or []) if aid is not None]
+    if not ids:
+        return
+    try:
+        placeholders = ", ".join(["%s"] * len(ids))
+        query = f"DELETE FROM notifications WHERE type = 'absence_recorded' AND entity_type = 'attendance' AND entity_id IN ({placeholders})"
+        db.execute_query(query, tuple(ids))
+    except Exception as e:
+        print(f"⚠️ retract_absences: {e}")
+
+
 def notify_justification_submitted(justification_id: int, student_name: str):
     try:
         admin_ids = Notification.admin_user_ids()

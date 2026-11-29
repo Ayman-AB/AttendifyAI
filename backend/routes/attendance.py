@@ -4,7 +4,7 @@ from pydantic import BaseModel
 from models.student import Student
 from models.session import Session, Attendance
 from models.class_group import ClassGroup
-from models.notification import notify_absences, retract_absence
+from models.notification import notify_absences, retract_absence, retract_absences
 from utils.face_recognition import face_engine
 from utils.file_handler import validate_image_file
 from core.deps import get_current_user, require_roles
@@ -202,16 +202,18 @@ def _persist_verify_attendance(
     absent_students = []
     upgraded_students = []
     new_absent_students = []
+    upgraded_ids = []
 
-    for student in students:
-        is_present = student['student_id'] in detected_students
-        status = 'present' if is_present else 'absent'
-        attendance_id, recorded_status, action = Attendance.record_scan_result(
-            session_id,
+    scan_items = [
+        (
             student['student_id'],
-            status,
+            'present' if student['student_id'] in detected_students else 'absent',
         )
+        for student in students
+    ]
+    scan_results = Attendance.record_scan_results_bulk(session_id, scan_items)
 
+    for student, (attendance_id, recorded_status, action) in zip(students, scan_results):
         record = {
             'attendance_id': attendance_id,
             'student_id': student['student_id'],
@@ -226,11 +228,14 @@ def _persist_verify_attendance(
             present_students.append(record)
             if action == "upgraded":
                 upgraded_students.append(record)
-                retract_absence(attendance_id)
+                upgraded_ids.append(attendance_id)
         else:
             absent_students.append(record)
             if action == "created":
                 new_absent_students.append(record)
+
+    if upgraded_ids:
+        retract_absences(upgraded_ids)
 
     notify_absences(
         {"course_name": course_name, "session_date": session_date},
@@ -470,12 +475,10 @@ def finish_checkin_session(
         absent_students = []
         new_absent_students = []
 
-        for student in students:
-            attendance_id, recorded_status, action = Attendance.record_scan_result(
-                data.session_id,
-                student["student_id"],
-                "absent",
-            )
+        scan_items = [(student["student_id"], "absent") for student in students]
+        scan_results = Attendance.record_scan_results_bulk(data.session_id, scan_items)
+
+        for student, (attendance_id, recorded_status, action) in zip(students, scan_results):
             record = {
                 "attendance_id": attendance_id,
                 "student_id": student["student_id"],
