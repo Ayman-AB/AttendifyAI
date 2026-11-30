@@ -25,24 +25,51 @@
 
 ## Quick start
 
-You need **Git** and **Docker Compose**. On Windows or macOS, start Docker Desktop first.
+You need **Docker Desktop** installed and running.
+
+### Option 1: One-Click Starter Kit (Pre-built Docker Hub images)
+
+The easiest way to run AttendifyAI without compiling source code or configuring environments. Pre-built production images (`souhaibha/attendifyai-backend:1.0` and `souhaibha/attendifyai-frontend:1.0`) are pulled automatically.
+
+- **Windows:** Double-click [`docker-kit/start.bat`](docker-kit/start.bat)
+- **macOS / Linux:** Run `cd docker-kit && ./start.sh`
+- **Stop:** Double-click [`docker-kit/stop.bat`](docker-kit/stop.bat) or run `docker compose down` inside `docker-kit`.
+
+Once healthy, the portal opens automatically at **[http://localhost:3000](http://localhost:3000)**.
+
+### Option 2: Build from Local Source (Development Stack)
+
+If you have cloned the repository and want to build the containers from local source code:
 
 ```sh
+# 1. Clone repository
 git clone https://github.com/Ayman-AB/AttendifyAI.git
 cd AttendifyAI
-```
 
-Copy [.env.example](.env.example) to `.env` in the repository root. Use `Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` in a Unix shell. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `JWT_SECRET` and the two MySQL passwords before starting. Keep `MYSQL_DATABASE=student_attendance` to match the initialization script.
+# 2. Configure environment
+# Windows PowerShell: Copy-Item .env.example .env
+# Unix / macOS:       cp .env.example .env
+cp .env.example .env
 
-```sh
+# 3. Build and launch
 docker compose up -d --build
 docker compose ps
 ```
 
-**[Open the local portal](http://localhost:3000/login)** and sign in with the administrator account configured for your installation.
+- **Frontend Portal:** [http://localhost:3000](http://localhost:3000)
+- **Backend API Docs:** [http://localhost:5000/docs](http://localhost:5000/docs)
+- **To stop:** `docker compose down`
+
+### Demo Credentials
+
+| Role | Email | Password | Scope |
+| :--- | :--- | :--- | :--- |
+| **Administrator** | `admin@attendify.local` | `change-me-dev-only` | Student enrollment, class ledger, absence justifications |
+| **Professor** | `prof@attendify.com` | `prof123` | Facial recognition check-in, course session records |
+| **Student** | *(Self-registered)* | *(Set at registration)* | Register via Admin with a face photo, then sign in |
 
 > [!NOTE]
-> The first build downloads the InsightFace model into the backend image. If the portal opens before recognition is ready, check [API health](http://localhost:5000/api/health) and run `docker compose logs --tail=100 backend`.
+> The first start downloads the InsightFace model into the backend image (or pulls the pre-packaged layer). If the portal opens before recognition is ready, check [API health](http://localhost:5000/api/health) and run `docker compose logs --tail=100 backend`.
 
 ## Walk through a session
 
