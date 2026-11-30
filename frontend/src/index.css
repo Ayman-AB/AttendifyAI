@@ -51,6 +51,9 @@
   }
 
   :root {
+    --font-landing-display: 'Bricolage Grotesque', var(--font-serif), ui-sans-serif, system-ui, sans-serif;
+    --font-landing-sans: 'Geist', var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    --font-landing-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     --background: #f9f9f7;
     --foreground: #1a1c1b;
     --card: #ffffff;
