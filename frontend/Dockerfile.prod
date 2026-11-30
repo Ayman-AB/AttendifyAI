@@ -16,7 +16,9 @@ COPY . .
 # Build Next.js application for production
 # Note: Production build requires TypeScript typecheck (npx tsc --noEmit) to pass
 # and outbound network access for Google Fonts (next/font/google).
-RUN npm run build
+ARG BACKEND_URL=http://backend:5000
+ENV BACKEND_URL=$BACKEND_URL
+RUN npx next build --webpack
 
 # Stage 2: Production runtime stage
 FROM node:20-alpine AS runner
