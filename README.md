@@ -31,9 +31,9 @@ You need **Docker Desktop** installed and running.
 
 The easiest way to run AttendifyAI without compiling source code or configuring environments. Pre-built production images (`souhaibha/attendifyai-backend:1.0` and `souhaibha/attendifyai-frontend:1.0`) are pulled automatically.
 
-- **Windows:** Double-click [`docker-kit/start.bat`](docker-kit/start.bat)
-- **macOS / Linux:** Run `cd docker-kit && ./start.sh`
-- **Stop:** Double-click [`docker-kit/stop.bat`](docker-kit/stop.bat) or run `docker compose down` inside `docker-kit`.
+- **Windows:** Double-click [`starter-kit/start.bat`](starter-kit/start.bat)
+- **macOS / Linux:** Run `cd starter-kit && ./start.sh`
+- **Stop:** Double-click [`starter-kit/stop.bat`](starter-kit/stop.bat) or run `docker compose down` inside `starter-kit`.
 
 Once healthy, the portal opens automatically at **[http://localhost:3000](http://localhost:3000)**.
 
