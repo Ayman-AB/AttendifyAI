@@ -18,8 +18,7 @@ services:
       start_period: 15s
 
   backend:
-    image: attendifyai-backend:1.0
-    pull_policy: never
+    image: souhaibha/attendifyai-backend:1.0
     restart: unless-stopped
     environment:
       PYTHONUNBUFFERED: "1"
@@ -47,8 +46,7 @@ services:
       start_period: 20s
 
   frontend:
-    image: attendifyai-frontend:1.0
-    pull_policy: never
+    image: souhaibha/attendifyai-frontend:1.0
     restart: unless-stopped
     ports:
       - "3000:3000"
@@ -72,4 +70,3 @@ volumes:
 networks:
   default:
     name: attendify_network
-

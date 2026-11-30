@@ -2,40 +2,29 @@
 set -e
 
 echo "========================================================"
-echo "AttendifyAI - D?marrage de l'application"
+echo "AttendifyAI - Démarrage de l'application"
 echo "========================================================"
 
 if ! docker info >/dev/null 2>&1; then
-    echo "ERREUR : Docker Desktop n'est pas lanc?."
-    echo "Veuillez d?marrer Docker Desktop et r?essayer."
+    echo "ERREUR : Docker Desktop n'est pas lancé."
+    echo "Veuillez démarrer Docker Desktop et réessayer."
     exit 1
 fi
 
-IMAGES_MISSING=0
-docker image inspect attendifyai-backend:1.0 >/dev/null 2>&1 || IMAGES_MISSING=1
-docker image inspect attendifyai-frontend:1.0 >/dev/null 2>&1 || IMAGES_MISSING=1
-docker image inspect mysql:8.0 >/dev/null 2>&1 || IMAGES_MISSING=1
-
-if [ "$IMAGES_MISSING" -eq 1 ]; then
-    if [ -f "attendifyai-images.tar" ]; then
-        echo "Chargement des images Docker depuis attendifyai-images.tar..."
-        docker load -i attendifyai-images.tar
-    else
-        echo "ERREUR : Les images Docker sont absentes et attendifyai-images.tar est introuvable."
-        exit 1
-    fi
-fi
-
 echo "Lancement des conteneurs AttendifyAI..."
+echo "Au premier démarrage, Docker va télécharger les images (~1.5 Go)."
+echo "Cela peut prendre quelques minutes selon votre connexion."
+echo ""
+
 docker compose up -d
 
-echo "Attente de la disponibilit? des services (jusqu'? 3 minutes)..."
+echo "Attente de la disponibilité des services (jusqu'à 3 minutes)..."
 RETRIES=0
 MAX_RETRIES=36
 while [ $RETRIES -lt $MAX_RETRIES ]; do
     if curl -s -f http://localhost:3000/api/health >/dev/null 2>&1; then
         echo "========================================================"
-        echo "AttendifyAI est pr?t !"
+        echo "AttendifyAI est prêt !"
         echo "========================================================"
         if command -v xdg-open >/dev/null 2>&1; then
             xdg-open http://localhost:3000
@@ -49,4 +38,4 @@ while [ $RETRIES -lt $MAX_RETRIES ]; do
     sleep 5
 done
 
-echo "D?lai d'attente d?pass?. V?rifiez l'?tat avec 'docker compose ps' ou acc?dez ? http://localhost:3000"
+echo "Délai dépassé. Vérifiez 'docker compose ps' ou accédez à http://localhost:3000"
